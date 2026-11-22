@@ -75,19 +75,24 @@ this function as well as against the 1.8 m scale figures.
   time, never in parallel, because of memory limits.
 - Keep a short changelog of rounds in git or the final report, not in the docs.
 
-## State after round 10
+## State after round 14
 
-- **Rendered rounds:** `renders/iter_005` to `iter_010` (main, `_eye`, `_plan`,
-  `_scale`); each round is a git commit. Round 10 is the baseline.
-- **Strongest view:** eye level. The main camera (52 px/m) is underexposed, and
-  much detail does not read there: crows (about 26 px, dark on dark), ruts,
-  plinth, wall damage.
-- **Static only:** no animation, physics or colliders. Rain streaks face the
-  reference camera, and the puddles in front of the fires in `cobble_wet.py`
-  are placed for that camera's view. Both are single-camera tricks to replace
-  for the game.
-- **No interiors:** walls and towers are solid; lit windows and the lit door
-  are shallow fake rooms; the gate opens into solid stone.
+- **Rendered rounds:** `renders/iter_005` to `iter_014` (main, `_eye`, `_plan`,
+  `_scale`); each round is a git commit. Round 14 is the baseline.
+- **Garrison function:** gate passage with portcullis and murder holes, bridge
+  and road to the north gate, cookhouse, forge, stable, weapon rack, well,
+  trough, gallows, tower doors onto the wall-walks, wall stair, west ditch.
+- **Strongest view:** eye level. At the main camera, round 14 has the most
+  content but a flat, hazy, blue value range; round 10 had the stronger mood.
+  Next target: round 14's content with round 10's darks and a concentrated
+  warm pool (less ambient and fog inside the walls, haze kept outside).
+- **Open look issues:** torch flames and their wall glow, eave drip strands
+  that read as wires, stiff cart and banner, merlon proportions, putlog holes
+  that read as noise at the main camera, trees too close to the walls.
+- **Game readiness:** smoke and flames follow scene time; puddles, lights and
+  drips work from any angle. Rain streaks still face the reference camera. No
+  colliders, no interiors beyond the shallow lit rooms behind doors and
+  windows.
 
 ## Patterns in the outside reviews
 
