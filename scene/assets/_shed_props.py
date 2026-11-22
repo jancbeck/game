@@ -1,14 +1,22 @@
-"""Things inside the shed: workbench, anvil, tool rack, shelves, jars, logs, crate, rope.
+"""Things in the cookhouse: provisions on the beams, work table, shelves, firewood, barrels, pots.
 
 All positions are shed space (X east, Y toward the tower wall, Z up). The tower face is at
-y = 2.13 for x < 1.35, the curtain wall at x = -2.15.
+y = 2.13, the curtain wall at x = -2.15 and the board wall on the right at x = 2.09. The bread
+oven (see _shed_hearth) fills the front bay left of the brazier; the brazier itself stands at
+(1.25, -1.37) and its smoke must stay clear.
 """
 
 import math
 
 from . import _shed_geo as geo
+from . import _shed_roof as roof
 
 WALL_Y = 2.13
+EAST_X = 2.07          # inner face of the board wall on the right
+
+
+def header_bottom(x):
+    return roof.surface(x, roof.Y_P) - roof.UNDER - roof.HEADER_H
 
 
 # ---- small things --------------------------------------------------------------------------
@@ -39,6 +47,12 @@ def pot(kit, mats, root, name, loc, r=0.12, h=0.16, handle=True):
                   major_segments=14, minor_segments=4, parent=root)
 
 
+def bowl(kit, mats, root, name, loc, r=0.1, h=0.07, mat=None):
+    x, y, z = loc
+    kit.cylinder(name, r * 0.6, h, (x, y, z + h / 2), mat=mat or mats["wood_old"], radius_top=r, segments=12,
+                 parent=root)
+
+
 def sack(kit, mats, root, name, loc, rot_z=0, s=1.0):
     """Slumped grain sack with a tied neck."""
     x, y, z = loc
@@ -52,66 +66,181 @@ def sack(kit, mats, root, name, loc, rot_z=0, s=1.0):
               parent=g)
 
 
-def rope_coil_hanging(kit, mats, root, loc):
-    """Coil hung on a peg in the curtain wall, plane facing the shed (+X)."""
-    x, y, z = loc
-    kit.cylinder("coil_peg", 0.016, 0.16, (x + 0.08, y, z + 0.17), (0, 90, 0), mats["iron"], segments=8,
-                 parent=root)
-    for i in range(7):
-        r = 0.17 + 0.012 * (i % 3)
-        kit.torus(f"coil_{i}", r, 0.017, (x + 0.05 + 0.028 * i, y + 0.004 * (i % 2), z + 0.01 - 0.01 * (i % 2)),
-                  (0, 90, 0), mats["rope"], major_segments=18, minor_segments=5, parent=root)
-    kit.torus("coil_band", 0.18, 0.01, (x + 0.15, y, z - 0.02), (0, 90, 0), mats["rope"], major_segments=18,
+def barrel(kit, mats, root, name, x, y, h=0.82, r=0.3, lid=True):
+    wo, iron = mats["wood_old"], mats["iron"]
+    kit.cylinder(f"{name}_lo", r * 0.9, h * 0.36, (x, y, h * 0.18), mat=wo, radius_top=r, segments=16, parent=root)
+    kit.cylinder(f"{name}_mid", r, h * 0.28, (x, y, h * 0.5), mat=wo, segments=16, parent=root)
+    kit.cylinder(f"{name}_hi", r, h * 0.36, (x, y, h * 0.82), mat=wo, radius_top=r * 0.9, segments=16, parent=root)
+    for n, (z, rr) in enumerate(((0.1, 0.9), (0.3, 0.98), (0.7, 0.98), (0.9, 0.9))):
+        kit.torus(f"{name}_hoop_{n}", r * rr + 0.006, 0.012, (x, y, z * h), mat=iron, major_segments=16,
+                  minor_segments=4, parent=root)
+    if lid:
+        kit.cylinder(f"{name}_lid", r * 0.9, 0.03, (x, y, h + 0.012), mat=wo, segments=16, bevel=0.004, parent=root)
+
+
+def bucket(kit, mats, root, name, x, y, z=0.0):
+    wo, iron = mats["wood_old"], mats["iron"]
+    kit.cylinder(f"{name}_body", 0.15, 0.3, (x, y, z + 0.15), mat=wo, radius_top=0.18, segments=14, parent=root)
+    kit.torus(f"{name}_hoop", 0.17, 0.008, (x, y, z + 0.24), mat=iron, major_segments=14, minor_segments=4,
+              parent=root)
+    kit.torus(f"{name}_bail", 0.18, 0.006, (x, y, z + 0.3), (90, 0, 0), mats["rope"], major_segments=14,
               minor_segments=4, parent=root)
-    kit.beam("coil_tail", (x + 0.16, y, z - 0.17), (x + 0.2, y + 0.04, z - 0.5), (0.03, 0.03), mats["rope"],
+
+
+def stool(kit, mats, rng, root, name, x, y, h=0.4):
+    wo, wd = mats["wood_old"], mats["wood_dark"]
+    for n in range(3):
+        a = math.radians(90 + 120 * n + rng.uniform(-8, 8))
+        kit.beam(f"{name}_leg_{n}", (x + 0.1 * math.cos(a), y + 0.1 * math.sin(a), 0.0),
+                 (x + 0.15 * math.cos(a), y + 0.15 * math.sin(a), h), (0.04, 0.04), wd, parent=root)
+    kit.cylinder(f"{name}_seat", 0.17, 0.04, (x, y, h + 0.02), mat=wo, segments=12, bevel=0.004, parent=root)
+
+
+# ---- provisions hung from beams --------------------------------------------------------------
+
+class Provisions:
+    """Hams, sausages, herbs and onions, collected into five objects so a row of them stays cheap."""
+
+    def __init__(self, rng):
+        self.rng = rng
+        self.rope, self.meat, self.herb, self.onion, self.iron = (geo.Mesh() for _ in range(5))
+
+    def hook(self, x, y, z):
+        self.iron.cyl((x, y, z), (x, y, z - 0.07), 0.007, sides=5)
+
+    def ham(self, x, y, ztop, s=1.0):
+        self.hook(x, y, ztop)
+        cord = 0.14 * s
+        self.rope.cyl((x, y, ztop), (x, y, ztop - cord), 0.006, sides=5)
+        zc = ztop - cord - 0.17 * s
+        self.meat.ellipsoid((x, y, zc), (0.095 * s, 0.085 * s, 0.17 * s), (self.rng.uniform(-6, 6), 0, 0))
+        self.meat.cyl((x, y, zc - 0.12 * s), (x, y, zc - 0.26 * s), 0.036 * s, 0.026 * s, sides=7)
+        self.rope.cyl((x, y, zc + 0.1 * s), (x, y, zc + 0.125 * s), 0.052 * s, sides=8)
+
+    def sausages(self, x, y, ztop, n=4):
+        self.hook(x, y, ztop)
+        self.rope.cyl((x, y, ztop), (x, y, ztop - 0.07), 0.005, sides=5)
+        zs = ztop - 0.07
+        self.rope.cyl((x - 0.13, y, zs), (x + 0.13, y, zs), 0.007, sides=5)
+        for i in range(n):
+            xi = x - 0.1 + 0.2 * i / max(1, n - 1)
+            ln = self.rng.uniform(0.2, 0.28)
+            self.meat.cyl((xi, y, zs), (xi + self.rng.uniform(-0.01, 0.01), y, zs - ln), 0.024, 0.022, sides=7)
+
+    def herbs(self, x, y, ztop, n=3):
+        self.hook(x, y, ztop)
+        self.rope.cyl((x, y, ztop), (x, y, ztop - 0.05), 0.005, sides=5)
+        zs = ztop - 0.05
+        self.rope.cyl((x - 0.11, y, zs), (x + 0.11, y, zs), 0.007, sides=5)
+        for i in range(n):
+            xi = x - 0.09 + 0.18 * i / max(1, n - 1)
+            ln = self.rng.uniform(0.26, 0.36)
+            self.herb.cyl((xi, y, zs - 0.01), (xi + self.rng.uniform(-0.02, 0.02), y, zs - ln), 0.07, 0.014, sides=7,
+                          twist=i)
+            self.herb.cyl((xi, y, zs - ln), (xi, y, zs - ln + 0.015), 0.07, sides=7)
+
+    def onions(self, x, y, ztop, n=6):
+        self.hook(x, y, ztop)
+        self.rope.cyl((x, y, ztop), (x, y, ztop - 0.1 - 0.075 * n), 0.007, sides=5)
+        for i in range(n):
+            self.onion.ellipsoid((x + (0.028 if i % 2 else -0.028), y, ztop - 0.1 - 0.075 * i),
+                                 (0.05, 0.05, 0.043), segments=8)
+
+    def finish(self, mats, root):
+        self.rope.finish("prov_cord", mats["rope"], root)
+        self.meat.finish("prov_meat", mats["cloth_red"], root, smooth=True)
+        self.herb.finish("prov_herbs", mats["burlap"], root)
+        self.onion.finish("prov_onions", mats["straw"], root, smooth=True)
+        self.iron.finish("prov_hooks", mats["iron"], root)
+
+
+def front_provisions(kit, mats, rng, root):
+    """Hung from the front header, clear of the oven mouth, and a pole of provisions across the rafters inside."""
+    p = Provisions(rng)
+    y = roof.Y_P - 0.03
+    for x, kind, s in ((-0.14, "herbs", 1), (0.1, "ham", 1), (0.3, "herbs", 1), (0.95, "onions", 1),
+                       (1.14, "sausages", 1), (1.36, "ham", 1.0), (1.58, "herbs", 1), (1.78, "ham", 0.9)):
+        zt = header_bottom(x)
+        if kind == "ham":
+            p.ham(x, y, zt, s)
+        elif kind == "sausages":
+            p.sausages(x, y, zt)
+        elif kind == "herbs":
+            p.herbs(x, y, zt)
+        else:
+            p.onions(x, y, zt)
+    p.finish(mats, root)
+    # a pole across the rafters inside carries the rest of the winter store
+    q = Provisions(rng)
+    yp, zp = 0.3, 2.95
+    kit.beam("store_pole", (-1.95, yp, zp), (1.65, yp, zp + 0.02), (0.06, 0.06), mats["wood_dark"], bevel=0.008,
              parent=root)
+    for n, x in enumerate((-1.75, 1.6)):
+        top = roof.surface(x, yp) - roof.UNDER
+        kit.cylinder(f"store_hanger_{n}", 0.009, top - zp, (x, yp, (top + zp) / 2), mat=mats["iron"], segments=5,
+                     parent=root)
+    for x, kind in ((-1.5, "ham"), (-1.15, "herbs"), (-0.8, "ham"), (-0.4, "sausages"), (-0.05, "ham"),
+                    (0.35, "onions"), (0.7, "sausages"), (1.05, "herbs"), (1.35, "ham")):
+        zt = zp - 0.03
+        if kind == "ham":
+            q.ham(x, yp, zt, rng.uniform(0.85, 1.1))
+        elif kind == "sausages":
+            q.sausages(x, yp, zt)
+        elif kind == "herbs":
+            q.herbs(x, yp, zt)
+        else:
+            q.onions(x, yp, zt)
+    q.finish(mats, root)
 
 
-# ---- hung tools ----------------------------------------------------------------------------
+# ---- wall racks, shelves ---------------------------------------------------------------------
 
-def _peg(kit, mats, root, name, x, z, y=WALL_Y - 0.11):
-    kit.cylinder(name, 0.012, 0.09, (x, y - 0.04, z), (90, 0, 0), mats["iron"], segments=8, parent=root)
+def _peg(kit, mats, root, name, x, y, z, along="x"):
+    if along == "x":
+        kit.cylinder(name, 0.012, 0.1, (x, y, z), (0, 90, 0), mats["iron"], segments=8, parent=root)
+    else:
+        kit.cylinder(name, 0.012, 0.1, (x, y, z), (90, 0, 0), mats["iron"], segments=8, parent=root)
 
 
-def tool_rack(kit, mats, rng, root, x0=-0.1, x1=1.3, z=1.75):
-    """Board on the tower wall with pegs and a hammer, tongs, saw and axe hung from it."""
+def east_rack(kit, mats, rng, root):
+    """Peg board on the right wall with the cooking tools hung from it: ladle, skimmer, cleaver, whisk, tongs."""
     wd, wo, iron = mats["wood_dark"], mats["wood_old"], mats["iron"]
-    y = WALL_Y - 0.05
-    kit.box("rack_board", (x1 - x0, 0.045, 0.13), ((x0 + x1) / 2, y, z), (0, 0, 0), wd, bevel=0.008, parent=root)
-    for n, xb in enumerate((x0 + 0.04, x1 - 0.04)):
-        kit.cylinder(f"rack_nail_{n}", 0.014, 0.02, (xb, y - 0.03, z), (90, 0, 0), iron, segments=8, parent=root)
-    yy = y - 0.09
-    # hammer: handle down, iron head across the top
-    xh = x0 + 0.15
-    _peg(kit, mats, root, "peg_hammer", xh, z - 0.05, y - 0.02)
-    kit.beam("hammer_handle", (xh, yy, z - 0.07), (xh + 0.01, yy, z - 0.48), (0.032, 0.026), wo, bevel=0.005,
-             parent=root)
-    kit.box("hammer_head", (0.15, 0.045, 0.055), (xh, yy, z - 0.1), (0, 0, 2), iron, bevel=0.006, parent=root)
-    # tongs: two long jaws crossing at a rivet
-    xt = x0 + 0.42
-    _peg(kit, mats, root, "peg_tongs", xt, z - 0.05, y - 0.02)
-    for s in (-1, 1):
-        kit.beam(f"tong_arm_{s}", (xt + s * 0.012, yy, z - 0.07), (xt - s * 0.045, yy, z - 0.62), (0.016, 0.013),
-                 iron, bevel=0.002, parent=root)
-    kit.cylinder("tong_rivet", 0.011, 0.025, (xt, yy, z - 0.12), (90, 0, 0), iron, segments=8, parent=root)
-    # saw: wooden grip over a long thin blade
-    xs = x0 + 0.72
-    _peg(kit, mats, root, "peg_saw", xs, z - 0.05, y - 0.02)
-    kit.box("saw_grip", (0.035, 0.03, 0.13), (xs, yy, z - 0.14), (0, 0, 0), wo, bevel=0.005, parent=root)
-    kit.box("saw_blade", (0.1, 0.006, 0.5), (xs + 0.045, yy, z - 0.42), (0, 0, -1.5), iron, parent=root)
-    # axe
-    xa = x0 + 1.05
-    _peg(kit, mats, root, "peg_axe", xa, z - 0.05, y - 0.02)
-    kit.beam("axe_handle", (xa, yy, z - 0.06), (xa - 0.01, yy, z - 0.66), (0.03, 0.025), wo, bevel=0.005,
-             parent=root)
-    kit.box("axe_head", (0.17, 0.03, 0.11), (xa + 0.06, yy, z - 0.1), (0, 0, -8), iron, bevel=0.006, parent=root)
-    kit.box("axe_eye", (0.05, 0.05, 0.07), (xa, yy, z - 0.1), (0, 0, 0), iron, bevel=0.004, parent=root)
+    z = 1.62
+    kit.box("east_rack_board", (0.04, 2.1, 0.12), (EAST_X - 0.02, 0.45, z), (0, 0, 0), wd, bevel=0.006, parent=root)
+    x = EAST_X - 0.1
+    for n, y in enumerate((-0.5, -0.2, 0.1, 0.4, 0.7, 1.0, 1.3)):
+        _peg(kit, mats, root, f"east_peg_{n}", x + 0.05, y, z - 0.01)
+    # ladle
+    kit.beam("ladle_handle", (x, -0.5, z - 0.03), (x, -0.5, z - 0.5), (0.014, 0.014), wo, parent=root)
+    kit.cylinder("ladle_bowl", 0.05, 0.04, (x, -0.5, z - 0.53), mat=iron, radius_top=0.065, segments=10, parent=root)
+    # skimmer: a flat dish on a long handle
+    kit.beam("skimmer_handle", (x, -0.2, z - 0.03), (x, -0.2, z - 0.45), (0.014, 0.014), wo, parent=root)
+    kit.cylinder("skimmer_dish", 0.075, 0.01, (x, -0.2, z - 0.5), (0, 90, 0), iron, segments=14, parent=root)
+    # cleaver and a knife
+    kit.box("cleaver_blade", (0.012, 0.16, 0.12), (x, 0.1, z - 0.13), (0, 0, 0), iron, bevel=0.002, parent=root)
+    kit.box("cleaver_grip", (0.025, 0.03, 0.11), (x, 0.1, z - 0.02), (0, 0, 0), wo, parent=root)
+    # whisk of birch twigs
+    kit.cylinder("whisk", 0.04, 0.3, (x, 0.4, z - 0.2), mat=mats["straw"], radius_top=0.012, segments=8, parent=root)
+    # pot and a pan hung by their handles
+    pot(kit, mats, root, "rack_pot", (x - 0.12, 0.7, z - 0.4), 0.1, 0.12, handle=False)
+    kit.beam("pan_handle", (x, 1.0, z - 0.03), (x, 1.0, z - 0.4), (0.02, 0.012), iron, parent=root)
+    kit.cylinder("pan", 0.12, 0.03, (x - 0.03, 1.0, z - 0.52), mat=iron, radius_top=0.13, segments=14, parent=root)
+    # shelf under it with crocks
+    z2 = 1.0
+    kit.box("east_shelf", (0.26, 1.2, 0.035), (EAST_X - 0.13, 0.95, z2), mat=wo, bevel=0.006, parent=root)
+    for b, yb in enumerate((0.4, 1.5)):
+        kit.beam(f"east_bracket_{b}", (EAST_X - 0.01, yb, z2 - 0.22), (EAST_X - 0.2, yb, z2 - 0.02), (0.035, 0.035),
+                 wd, bevel=0.004, parent=root)
+    jar(kit, mats, root, "east_jar_a", (EAST_X - 0.14, 0.55, z2 + 0.0175), 0.065, 0.2)
+    jar(kit, mats, root, "east_jar_b", (EAST_X - 0.15, 0.85, z2 + 0.0175), 0.08, 0.17)
+    jar(kit, mats, root, "east_jar_c", (EAST_X - 0.14, 1.15, z2 + 0.0175), 0.06, 0.15, covered=False)
+    bowl(kit, mats, root, "east_bowl", (EAST_X - 0.14, 1.4, z2 + 0.0175), 0.09, 0.07)
 
 
 def wall_shelves(kit, mats, rng, root):
-    """Two shelves on the tower wall over the bench and one on the curtain wall, loaded with crocks and pots."""
-    wd, wo, iron = mats["wood_dark"], mats["wood_old"], mats["iron"]
-    for n, (z, x0, x1) in enumerate(((1.42, -1.85, -0.35), (1.82, -1.7, -0.6))):
+    """Two shelves on the tower wall left of the hearth, and two on the curtain wall."""
+    wd, wo = mats["wood_dark"], mats["wood_old"]
+    for n, (z, x0, x1) in enumerate(((1.35, -1.85, -0.45), (1.8, -1.7, -0.6))):
         w = x1 - x0
         xc = (x0 + x1) / 2
         kit.box(f"tower_shelf_{n}", (w, 0.24, 0.035), (xc, WALL_Y - 0.13, z), (0, 0, 0), wo, bevel=0.006,
@@ -119,211 +248,156 @@ def wall_shelves(kit, mats, rng, root):
         for b, xb in enumerate((x0 + 0.12, x1 - 0.12)):
             kit.beam(f"tower_bracket_{n}_{b}", (xb, WALL_Y - 0.03, z - 0.2), (xb, WALL_Y - 0.22, z - 0.02),
                      (0.035, 0.035), wd, bevel=0.004, parent=root)
-    # lower shelf: crocks and a pot
-    z = 1.42 + 0.0175
-    jar(kit, mats, root, "shelf_jar_a", (-1.7, WALL_Y - 0.14, z), 0.075, 0.2)
-    jar(kit, mats, root, "shelf_jar_b", (-1.5, WALL_Y - 0.12, z), 0.06, 0.15)
-    pot(kit, mats, root, "shelf_pot", (-1.1, WALL_Y - 0.15, z), 0.12, 0.15)
-    jar(kit, mats, root, "shelf_jar_c", (-0.72, WALL_Y - 0.14, z), 0.07, 0.17, covered=False)
-    kit.cylinder("shelf_keg", 0.09, 0.2, (-0.5, WALL_Y - 0.14, z + 0.1), mat=wo, segments=12, bevel=0.004,
-                 parent=root)
-    kit.torus("shelf_keg_hoop", 0.093, 0.008, (-0.5, WALL_Y - 0.14, z + 0.05), mat=iron, major_segments=12,
-              minor_segments=4, parent=root)
-    # upper shelf: jars and a leaning plank
-    z = 1.82 + 0.0175
+    z = 1.35 + 0.0175
+    pot(kit, mats, root, "shelf_pot_a", (-1.7, WALL_Y - 0.14, z), 0.1, 0.13)
+    pot(kit, mats, root, "shelf_pot_b", (-1.38, WALL_Y - 0.15, z), 0.12, 0.15)
+    jar(kit, mats, root, "shelf_jar_a", (-1.05, WALL_Y - 0.14, z), 0.07, 0.17)
+    bowl(kit, mats, root, "shelf_bowl_a", (-0.78, WALL_Y - 0.14, z), 0.1, 0.07)
+    bowl(kit, mats, root, "shelf_bowl_b", (-0.78, WALL_Y - 0.14, z + 0.07), 0.095, 0.07)
+    z = 1.8 + 0.0175
     jar(kit, mats, root, "up_jar_a", (-1.5, WALL_Y - 0.13, z), 0.06, 0.14)
     jar(kit, mats, root, "up_jar_b", (-1.32, WALL_Y - 0.14, z), 0.07, 0.19)
-    pot(kit, mats, root, "up_pot", (-0.95, WALL_Y - 0.14, z), 0.1, 0.12, handle=False)
-    # curtain wall shelf
+    jar(kit, mats, root, "up_jar_c", (-1.12, WALL_Y - 0.14, z), 0.065, 0.16, covered=False)
     for n, z in enumerate((1.05, 1.55)):
         kit.box(f"wall_shelf_{n}", (0.26, 1.5 - 0.3 * n, 0.035), (-2.15 + 0.14, 0.6 + 0.15 * n, z), (0, 0, 0), wo,
                 bevel=0.006, parent=root)
-        for b, yb in enumerate((-0.05 + 0.15 * n, 1.25 + 0.0 * n)):
+        for b, yb in enumerate((-0.05 + 0.15 * n, 1.25)):
             kit.beam(f"wall_bracket_{n}_{b}", (-2.12, yb, z - 0.2), (-1.95, yb, z - 0.02), (0.035, 0.035), wd,
                      bevel=0.004, parent=root)
     jar(kit, mats, root, "wall_jar_a", (-1.98, 0.1, 1.0675), 0.07, 0.17)
     pot(kit, mats, root, "wall_pot_a", (-1.98, 0.5, 1.0675), 0.1, 0.13)
     jar(kit, mats, root, "wall_jar_b", (-1.98, 0.95, 1.0675), 0.065, 0.14, covered=False)
-    jar(kit, mats, root, "wall_jar_c", (-1.98, 0.35, 1.5675), 0.06, 0.15)
+    bowl(kit, mats, root, "wall_bowl_a", (-1.98, 0.35, 1.5675), 0.09, 0.07)
     jar(kit, mats, root, "wall_jar_d", (-1.98, 0.75, 1.5675), 0.075, 0.2)
 
 
-# ---- workbench -----------------------------------------------------------------------------
+# ---- work table ------------------------------------------------------------------------------
 
-def workbench(kit, mats, rng, root):
+def work_table(kit, mats, rng, root):
     wo, wd, iron = mats["wood_old"], mats["wood_dark"], mats["iron"]
-    x0, x1, y0, y1, top = -1.85, -0.1, 1.38, 2.0, 0.92
+    x0, x1, y0, y1, top = -1.8, -0.5, 0.3, 1.1, 0.9
     xc, yc = (x0 + x1) / 2, (y0 + y1) / 2
     for n, (px, py) in enumerate(((x0 + 0.08, y0 + 0.07), (x1 - 0.08, y0 + 0.07), (x0 + 0.08, y1 - 0.07),
                                   (x1 - 0.08, y1 - 0.07))):
-        kit.beam(f"bench_leg_{n}", (px, py, 0.0), (px + rng.uniform(-0.008, 0.008), py, top - 0.04), (0.09, 0.09),
+        kit.beam(f"table_leg_{n}", (px, py, 0.0), (px + rng.uniform(-0.008, 0.008), py, top - 0.04), (0.09, 0.09),
                  wd, bevel=0.008, parent=root)
     for n, y in enumerate((y0 + 0.07, y1 - 0.07)):
-        kit.box(f"bench_rail_{n}", (x1 - x0, 0.05, 0.1), (xc, y, top - 0.1), mat=wd, bevel=0.006, parent=root)
-    kit.box("bench_stretcher", (x1 - x0, 0.05, 0.06), (xc, y0 + 0.07, 0.3), mat=wd, bevel=0.006, parent=root)
-    for n, x in enumerate((x0 + 0.08, x1 - 0.08)):
-        kit.box(f"bench_cross_{n}", (0.05, y1 - y0 - 0.1, 0.06), (x, yc, 0.3), mat=wd, bevel=0.006, parent=root)
-    # under shelf: two loose boards
-    for n, (dx, dy) in enumerate(((0.0, 0.0), (0.2, 0.02))):
-        kit.box(f"bench_low_{n}", (0.7, 0.26, 0.03), (xc - 0.5 + dx + n * 0.8, yc - 0.02 + dy, 0.28), (0, 0, rng.uniform(-3, 3)),
-                wo, bevel=0.005, parent=root)
-    # top planks, one cracked and one cupped
-    ws = (0.2, 0.19, 0.21)
+        kit.box(f"table_rail_{n}", (x1 - x0, 0.05, 0.1), (xc, y, top - 0.1), mat=wd, bevel=0.006, parent=root)
+    kit.box("table_shelf", (x1 - x0 - 0.1, y1 - y0 - 0.1, 0.03), (xc, yc, 0.3), mat=wo, bevel=0.005, parent=root)
     y = y0 - 0.01
-    for n, w in enumerate(ws):
-        kit.box(f"bench_top_{n}", (x1 - x0 + 0.05 - (0.14 if n == 1 else 0.0), w, 0.045),
-                (xc - (0.07 if n == 1 else 0.0), y + w / 2, top), (rng.uniform(-0.4, 0.4), rng.uniform(-0.3, 0.3), 0),
-                wo if n != 1 else wd, bevel=0.008, parent=root)
+    for n, w in enumerate((0.2, 0.19, 0.21, 0.2)):
+        kit.box(f"table_top_{n}", (x1 - x0 + 0.05, w, 0.045), (xc, y + w / 2, top),
+                (rng.uniform(-0.3, 0.3), rng.uniform(-0.3, 0.3), 0), wo if n != 2 else wd, bevel=0.008, parent=root)
         y += w + 0.012
-    # vise on the left end
-    kit.box("vise_body", (0.1, 0.1, 0.17), (x0 + 0.15, y0 + 0.02, top + 0.11), mat=iron, bevel=0.008, parent=root)
-    kit.box("vise_jaw", (0.1, 0.03, 0.12), (x0 + 0.15, y0 - 0.04, top + 0.17), mat=iron, bevel=0.005, parent=root)
-    kit.cylinder("vise_screw", 0.014, 0.18, (x0 + 0.15, y0 - 0.1, top + 0.13), (90, 0, 0), iron, segments=8, parent=root)
-    kit.box("vise_bar", (0.14, 0.02, 0.02), (x0 + 0.15, y0 - 0.19, top + 0.13), (0, 0, 0), iron, parent=root)
-    # on the bench: plank half planed, hammer, chisels, a pot and a crock
-    kit.box("work_plank", (0.7, 0.16, 0.03), (-1.0, 1.62, top + 0.037), (0, 0, 8), wo, bevel=0.006, parent=root)
-    kit.beam("bench_hammer_h", (-0.55, 1.58, top + 0.035), (-0.38, 1.66, top + 0.035), (0.03, 0.026), wo, bevel=0.004,
-             parent=root)
-    kit.box("bench_hammer_head", (0.05, 0.12, 0.05), (-0.54, 1.575, top + 0.055), (0, 0, 35), iron, bevel=0.005,
+    zt = top + 0.0225
+    # board with a loaf being cut, cleaver stuck in the board, a knife
+    kit.box("cutting_board", (0.42, 0.28, 0.035), (-1.35, 0.62, zt + 0.0175), (0, 0, 6), wd, bevel=0.006, parent=root)
+    loaves = geo.Mesh()
+    for n, (lx, ly, ang) in enumerate(((-0.95, 0.55, 20), (-0.82, 0.72, -10), (-0.9, 0.9, 35))):
+        loaves.ellipsoid((lx, ly, zt + 0.06), (0.14, 0.09, 0.065), (0, 0, ang), segments=10)
+    loaves.ellipsoid((-1.32, 0.62, zt + 0.1), (0.12, 0.08, 0.06), (0, 0, 8), segments=10)
+    loaves.finish("loaves", mats["straw"], root, smooth=True)
+    kit.box("table_cleaver", (0.15, 0.012, 0.1), (-1.5, 0.7, zt + 0.1), (0, 0, 12), iron, parent=root)
+    kit.box("table_knife", (0.2, 0.02, 0.008), (-1.18, 0.42, zt + 0.06), (0, 0, -25), iron, parent=root)
+    kit.box("table_cloth", (0.34, 0.26, 0.012), (-0.65, 0.5, zt + 0.006), (0, 0, -8), mats["cloth_emblem"],
             parent=root)
-    for n in range(3):
-        a = -20 + n * 14
-        kit.box(f"chisel_{n}", (0.22, 0.02, 0.016), (-0.35 + 0.0 * n, 1.8 + 0.045 * n, top + 0.03), (0, 0, a), iron,
-                parent=root)
-        kit.box(f"chisel_grip_{n}", (0.09, 0.03, 0.03), (-0.2 + 0.0 * n, 1.8 + 0.045 * n + 0.015 * n, top + 0.04),
-                (0, 0, a), wo, bevel=0.004, parent=root)
-    pot(kit, mats, root, "bench_pot", (-1.55, 1.82, top + 0.0225), 0.1, 0.13)
-    jar(kit, mats, root, "bench_jar", (-1.3, 1.85, top + 0.0225), 0.06, 0.15, covered=False)
+    bowl(kit, mats, root, "table_bowl_a", (-1.7, 0.45, zt), 0.1, 0.07)
+    bowl(kit, mats, root, "table_bowl_b", (-1.7, 0.45, zt + 0.07), 0.095, 0.07)
+    pot(kit, mats, root, "table_pot", (-1.62, 0.92, zt), 0.1, 0.13)
+    jar(kit, mats, root, "table_jug", (-0.62, 0.93, zt), 0.06, 0.22, covered=False)
+    kit.cylinder("rolling_pin", 0.022, 0.32, (-1.25, 0.95, zt + 0.022), (0, 90, 4), wo, segments=8, parent=root)
+    onions = geo.Mesh()
+    for n in range(5):
+        onions.ellipsoid((-1.05 + rng.uniform(-0.07, 0.07), 1.0 + rng.uniform(-0.04, 0.04), zt + 0.045 + 0.02 * (n % 2)),
+                         (0.05, 0.05, 0.043), segments=8)
+    onions.finish("table_onions", mats["burlap"], root, smooth=True)
 
 
-# ---- smithy floor ----------------------------------------------------------------------------
+def front_table(kit, mats, rng, root):
+    """Low prep table in the front bay, in front of the oven: it shows under the header at the main camera."""
+    wo, wd, iron = mats["wood_old"], mats["wood_dark"], mats["iron"]
+    x0, x1, y0, y1, top = -0.1, 0.7, -1.62, -1.0, 0.88
+    xc = (x0 + x1) / 2
+    for n, (px, py) in enumerate(((x0 + 0.06, y0 + 0.06), (x1 - 0.06, y0 + 0.06), (x0 + 0.06, y1 - 0.06),
+                                  (x1 - 0.06, y1 - 0.06))):
+        kit.beam(f"ftable_leg_{n}", (px, py, 0.0), (px, py, top - 0.04), (0.08, 0.08), wd, bevel=0.008, parent=root)
+    kit.box("ftable_rail", (x1 - x0, 0.04, 0.09), (xc, y0 + 0.06, top - 0.09), mat=wd, bevel=0.005, parent=root)
+    y = y0 - 0.01
+    for n, w in enumerate((0.21, 0.2, 0.21)):
+        kit.box(f"ftable_top_{n}", (x1 - x0 + 0.05, w, 0.045), (xc, y + w / 2, top),
+                (rng.uniform(-0.3, 0.3), rng.uniform(-0.3, 0.3), 0), wo if n != 1 else wd, bevel=0.008, parent=root)
+        y += w + 0.01
+    zt = top + 0.0225
+    loaves = geo.Mesh()
+    for lx, ly, ang in ((0.0, -1.2, 15), (0.17, -1.14, -20), (0.08, -1.32, 40)):
+        loaves.ellipsoid((lx, ly, zt + 0.065), (0.14, 0.09, 0.07), (0, 0, ang), segments=10)
+    loaves.finish("ftable_loaves", mats["straw"], root, smooth=True)
+    kit.box("ftable_cloth", (0.3, 0.24, 0.014), (0.46, -1.32, zt + 0.007), (0, 0, 10), mats["cloth_emblem"],
+            parent=root)
+    pot(kit, mats, root, "ftable_pot", (0.55, -1.12, zt), 0.12, 0.15)
+    bowl(kit, mats, root, "ftable_bowl_a", (-0.0, -1.5, zt), 0.1, 0.07)
+    bowl(kit, mats, root, "ftable_bowl_b", (-0.0, -1.5, zt + 0.07), 0.095, 0.07)
+    kit.box("ftable_cleaver", (0.15, 0.012, 0.1), (0.33, -1.5, zt + 0.1), (0, 0, 8), iron, parent=root)
 
-def anvil(kit, mats, rng, root, loc=(-0.15, -0.55)):
-    """Anvil on a stump, horn toward -X."""
+
+# ---- firewood --------------------------------------------------------------------------------
+
+def log_rick(kit, mats, rng, root, name, x_c, y_front, depth, cols, rows, d=0.15):
+    """Split logs with their ends facing the front (-Y), cols wide and rows high, ragged at the top."""
+    ma, mb = geo.Mesh(), geo.Mesh()
+    for row in range(rows):
+        n = cols - (row % 2)
+        for c in range(n):
+            if row >= rows - 2 and rng.random() < 0.35:
+                continue
+            x = x_c + (c - (n - 1) / 2) * d + rng.uniform(-0.01, 0.01)
+            z = d * 0.5 + row * d * 0.88
+            r = rng.uniform(0.058, 0.074)
+            y0 = y_front + rng.uniform(-0.03, 0.03)
+            length = depth + rng.uniform(-0.06, 0.03)
+            (ma if rng.random() < 0.6 else mb).cyl((x, y0, z), (x + rng.uniform(-0.01, 0.01), y0 + length, z), r,
+                                                    r * 0.96, sides=7, twist=rng.uniform(0, 6))
+    ma.finish(f"{name}_a", mats["wood_old"], root)
+    mb.finish(f"{name}_b", mats["wood_dark"], root)
+
+
+def chopping_block(kit, mats, rng, root, loc=(1.12, -0.2)):
+    """Log round with the cleaver in it and split kindling around."""
     x, y = loc
     wo, iron = mats["wood_old"], mats["iron"]
-    h = 0.52
-    kit.cylinder("stump", 0.25, h, (x, y, h / 2), (rng.uniform(-1, 1), rng.uniform(-1, 1), 0), wo, segments=16,
-                 radius_top=0.23, bevel=0.01, parent=root)
-    for n, a in enumerate((20, 140, 250)):
-        ax, ay = x + 0.25 * math.cos(math.radians(a)), y + 0.25 * math.sin(math.radians(a))
-        kit.box(f"stump_gash_{n}", (0.035, 0.05, 0.12), (ax, ay, 0.12 + 0.12 * n), (0, 0, a), mats["wood_dark"], parent=root)
-    kit.torus("stump_hoop", 0.245, 0.012, (x, y, 0.03), mat=iron, major_segments=16, minor_segments=4, parent=root)
-    z = h
-    kit.box("anvil_foot", (0.34, 0.2, 0.06), (x, y, z + 0.03), mat=iron, bevel=0.008, parent=root)
-    kit.box("anvil_waist", (0.18, 0.14, 0.14), (x, y, z + 0.13), mat=iron, bevel=0.008, parent=root)
-    kit.box("anvil_face", (0.46, 0.17, 0.07), (x + 0.02, y, z + 0.235), mat=iron, bevel=0.008, parent=root)
-    kit.cylinder("anvil_horn", 0.07, 0.3, (x - 0.38, y, z + 0.235), (0, 90, 0), iron, segments=10, radius_top=0.012,
-                 bevel=0.003, parent=root)
-    kit.box("anvil_heel", (0.12, 0.15, 0.05), (x + 0.28, y, z + 0.19), mat=iron, bevel=0.006, parent=root)
-    # a pair of tongs and a hammer left on the face
-    kit.beam("anvil_tongs", (x - 0.05, y - 0.03, z + 0.28), (x + 0.3, y - 0.2, z + 0.1), (0.02, 0.016), iron,
-             parent=root)
-    kit.beam("anvil_hammer_h", (x + 0.1, y + 0.02, z + 0.285), (x + 0.28, y + 0.0, z + 0.285), (0.03, 0.025), wo,
-             bevel=0.004, parent=root)
-    kit.box("anvil_hammer_head", (0.05, 0.05, 0.1), (x + 0.1, y + 0.02, z + 0.31), (0, 0, 0), iron, bevel=0.005,
-            parent=root)
-
-
-def quench_tub(kit, mats, rng, root, loc=(-1.0, -0.95)):
-    """Stave tub of dark water with a hoop or two."""
-    x, y = loc
-    wo, wd, iron = mats["wood_old"], mats["wood_dark"], mats["iron"]
-    r, h = 0.27, 0.42
-    kit.cylinder("tub_body", r, h, (x, y, h / 2), mat=wo, radius_top=r * 1.05, segments=18, bevel=0.006,
-                 parent=root)
-    kit.cylinder("tub_water", r * 1.0, 0.02, (x, y, h - 0.06), mat=wd, segments=18, parent=root)
-    for n, z in enumerate((0.06, 0.34)):
-        kit.torus(f"tub_hoop_{n}", r * (1.0 + 0.05 * z / h) + 0.008, 0.012, (x, y, z), mat=iron, major_segments=18,
-                  minor_segments=4, parent=root)
-    kit.beam("tub_tongs", (x - 0.15, y + 0.1, h + 0.0), (x + 0.33, y + 0.22, 0.17), (0.02, 0.016), iron, parent=root)
-
-
-def chopping_block(kit, mats, rng, root, loc=(0.8, 0.45)):
-    """Stump with an axe wedged in it, split kindling around."""
-    x, y = loc
-    wo, wd, iron = mats["wood_old"], mats["wood_dark"], mats["iron"]
-    h = 0.42
-    kit.cylinder("block", 0.22, h, (x, y, h / 2), (0, 0, 0), wo, segments=14, radius_top=0.2, bevel=0.01,
-                 parent=root)
-    kit.beam("block_axe_handle", (x + 0.02, y, h + 0.1), (x + 0.4, y - 0.05, h + 0.52), (0.03, 0.026), wo,
-             bevel=0.005, parent=root)
-    kit.box("block_axe_head", (0.04, 0.12, 0.15), (x + 0.0, y, h + 0.04), (0, 0, 0), iron, bevel=0.006, parent=root)
-    for n in range(5):
+    h = 0.5
+    kit.cylinder("block", 0.2, h, (x, y, h / 2), mat=wo, radius_top=0.19, segments=14, bevel=0.01, parent=root)
+    kit.box("block_cleaver", (0.2, 0.014, 0.12), (x + 0.02, y, h + 0.05), (0, 0, 12), iron, bevel=0.002, parent=root)
+    kit.box("block_cleaver_grip", (0.1, 0.03, 0.03), (x + 0.16, y + 0.02, h + 0.09), (0, 0, 12), wo, parent=root)
+    kind = geo.Mesh()
+    for n in range(7):
         a = rng.uniform(0, 360)
-        d = rng.uniform(0.3, 0.55)
-        kit.beam(f"kindling_{n}", (x + d * math.cos(math.radians(a)), y + d * math.sin(math.radians(a)), 0.025),
-                 (x + d * math.cos(math.radians(a)) + rng.uniform(-0.2, 0.2),
-                  y + d * math.sin(math.radians(a)) + rng.uniform(-0.2, 0.2), 0.03), (0.05, 0.04),
-                 wo if n % 2 else wd, bevel=0.005, parent=root)
-
-
-def log_stack(kit, mats, rng, root, x=1.78, y0=-0.05, y1=0.95):
-    """Split logs stacked against the right wall, ends facing the room."""
-    wo, wd = mats["wood_old"], mats["wood_dark"]
-    n = 0
-    z = 0.075
-    for row in range(4):
-        cols = int((y1 - y0) / 0.15) - (row % 2)
-        for c in range(cols):
-            if row == 3 and rng.random() < 0.45:
-                continue
-            yy = y0 + 0.075 + c * 0.15 + (0.075 if row % 2 else 0.0)
-            kit.cylinder(f"log_{n}", 0.068 + rng.uniform(-0.01, 0.012), 0.5 + rng.uniform(-0.08, 0.04),
-                         (x + rng.uniform(-0.04, 0.03), yy, z), (0, 90, rng.uniform(-3, 3)),
-                         wo if rng.random() < 0.65 else wd, segments=8, bevel=0.004, parent=root)
-            n += 1
-        z += 0.125
-
-
-def crate_and_sacks(kit, mats, rng, root):
-    wo, wd = mats["wood_old"], mats["wood_dark"]
-    g = kit.group("crate", (1.55, 1.58, 0), parent=root)
-    g.rotation_euler = (0, 0, math.radians(9))
-    w, d, h = 0.7, 0.5, 0.42
-    kit.box("crate_bottom", (w, d, 0.04), (0, 0, 0.02), mat=wo, bevel=0.008, parent=g)
-    for sy in (-1, 1):
-        kit.box(f"crate_side_{sy}", (w, 0.04, h), (0, sy * (d / 2 - 0.02), h / 2 + 0.02), mat=wo, bevel=0.01, parent=g)
-    kit.box("crate_end_a", (0.04, d - 0.08, h), (-(w / 2 - 0.02), 0, h / 2 + 0.02), mat=wd, bevel=0.01, parent=g)
-    kit.box("crate_end_b", (0.04, d - 0.08, h - 0.14), (w / 2 - 0.02, 0, (h - 0.14) / 2 + 0.02), mat=wo, bevel=0.01,
-            parent=g)
-    kit.box("crate_lid", (0.5, 0.17, 0.03), (0.1, -0.05, h + 0.06), (0, 5, 16), wo, bevel=0.008, parent=g)
-    sack(kit, mats, root, "sack_a", (1.55, 0.95, 0.0), rot_z=-30, s=0.85)
-    sack(kit, mats, root, "sack_b", (0.6, 1.85, 0.0), rot_z=15, s=0.8)
-
-
-def leaning_planks(kit, mats, rng, root):
-    wo, wd = mats["wood_old"], mats["wood_dark"]
-    for n, (y, lean, wid) in enumerate(((-1.55, 0.28, 0.2), (-1.3, 0.32, 0.17), (-1.1, 0.25, 0.22))):
-        top_z = 1.55 - 0.1 * n
-        kit.beam(f"lean_plank_{n}", (-2.0 + lean, y, 0.03), (-2.08, y + 0.02 * n, top_z), (0.19 if n == 1 else wid, 0.028),
-                 wo if n != 1 else wd, bevel=0.005, roll_deg=90, parent=root)
+        dist = rng.uniform(0.28, 0.5)
+        px, py = x + dist * math.cos(math.radians(a)), y + dist * math.sin(math.radians(a))
+        kind.box((rng.uniform(0.25, 0.4), 0.045, 0.04), (px, py, 0.022), (0, 0, rng.uniform(0, 180)))
+    kind.finish("kindling", wo, root)
 
 
 def litter(kit, mats, rng, root):
-    """Straw bedding, wood chips and charcoal on the floor."""
-    straw = geo.Mesh()
-    for _ in range(110):
-        a = rng.uniform(0, math.pi)
-        r = 0.5 * math.sqrt(rng.random())
-        t = rng.uniform(0, 2 * math.pi)
-        px, py = -1.45 + r * math.cos(t) * 1.1, -1.25 + r * math.sin(t)
-        ln = rng.uniform(0.18, 0.4)
-        straw.box((ln, 0.008, 0.006), (px, py, 0.004 + 0.012 * rng.random() * (1.0 - r)), (0, rng.uniform(-8, 8), math.degrees(a)))
-    straw.finish("straw_bedding", mats["straw"], root)
+    """Straw, onion skins and bones on the floor, charcoal by the hearth."""
+    coal = geo.Mesh()
+    for _ in range(36):
+        px, py = rng.gauss(0.5, 0.45), rng.uniform(0.8, 1.0)
+        s = rng.uniform(0.012, 0.03)
+        coal.box((s, s * rng.uniform(0.6, 1.2), s * 0.7), (px, py, s * 0.3),
+                 (rng.uniform(-30, 30), rng.uniform(-30, 30), rng.uniform(0, 180)))
+    coal.finish("charcoal", mats["iron"], root)
     chips = geo.Mesh()
-    for _ in range(45):
-        px, py = rng.gauss(-0.9, 0.55), rng.gauss(1.0, 0.5)
-        if px > -0.3 or py < 0.4:
+    for _ in range(40):
+        px, py = rng.uniform(0.55, 1.9), rng.uniform(-0.8, 0.5)
+        if (px - 1.12) ** 2 + (py + 0.2) ** 2 > 0.7:
             continue
         chips.box((rng.uniform(0.03, 0.08), rng.uniform(0.012, 0.03), 0.006), (px, py, 0.004),
                   (rng.uniform(-10, 10), 0, rng.uniform(0, 180)))
     chips.finish("wood_chips", mats["wood_old"], root)
-    coal = geo.Mesh()
-    for _ in range(40):
-        px, py = rng.gauss(-0.15, 0.3), rng.gauss(-0.55, 0.28)
-        if (px + 0.15) ** 2 + (py + 0.55) ** 2 < 0.07:
-            continue
-        s = rng.uniform(0.012, 0.035)
-        coal.box((s, s * rng.uniform(0.6, 1.2), s * 0.7), (px, py, s * 0.3), (rng.uniform(-30, 30), rng.uniform(-30, 30), rng.uniform(0, 180)))
-    coal.finish("charcoal", mats["iron"], root)
+    straw = geo.Mesh()
+    for _ in range(70):
+        px, py = rng.uniform(-1.9, 0.0), rng.uniform(-0.5, 1.0)
+        straw.box((rng.uniform(0.15, 0.35), 0.008, 0.006), (px, py, 0.004 + 0.01 * rng.random()),
+                  (0, rng.uniform(-8, 8), rng.uniform(0, 180)))
+    straw.finish("floor_straw", mats["straw"], root)

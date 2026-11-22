@@ -155,21 +155,44 @@ def build_block(name, b, mats, heights, merlon):
                     stone, bevel=0.03)
         n = max(1, int((length + merlon["gap"]) // step))
         start = -(n - 1) * step / 2
+        inward = -off.normalized() if off.length > 1e-6 else Vector((0, 0, 0))
+        rz = b.get("rot_z", 0)
         for i in range(n):
             p = Vector((cx, cy, 0)) + off + along * (start + i * step)
-            # hand-laid and weathered: no two merlons quite alike, a few broken down
-            mh = merlon["h"] * rng.uniform(0.9, 1.1)
+            # a fallen merlon leaves a stump and its stones on the wall-walk
+            if rng.random() < merlon.get("missing", 0.0):
+                kit.box(f"merlon_{name}_{edge}_{i}_stump", (merlon["w"] * 0.9, md * 0.9, 0.12),
+                        (p.x, p.y, h + ph + 0.06), (0, 0, rz + rng.uniform(-4, 4)), stone, bevel=0.03)
+                for k in range(rng.randint(2, 4)):
+                    q = p + inward * rng.uniform(0.5, 1.1) + along * rng.uniform(-0.5, 0.5)
+                    s = rng.uniform(0.16, 0.3)
+                    kit.box(f"merlon_{name}_{edge}_{i}_rubble{k}", (s, s * 0.8, s * 0.6),
+                            (q.x, q.y, h + s * 0.3), (rng.uniform(-15, 15), rng.uniform(-15, 15), rng.uniform(0, 90)),
+                            stone, bevel=0.03)
+                continue
+            # hand-laid and weathered: no two merlons quite alike, a few broken down or leaning
+            mh = merlon["h"] * rng.uniform(0.85, 1.12)
             tilt = (rng.uniform(-1.5, 1.5), rng.uniform(-1.5, 1.5))
             broken = rng.random() < merlon.get("broken", 0.0)
             if broken:
                 mh *= rng.uniform(0.35, 0.7)
                 tilt = (rng.uniform(-6, 6), rng.uniform(-6, 6))
-            mw = merlon["w"] * rng.uniform(0.92, 1.06)
+            elif rng.random() < merlon.get("leaning", 0.0):
+                tilt = (rng.uniform(-4, 4), rng.uniform(-4, 4))
+            mw = merlon["w"] * rng.uniform(0.88, 1.08)
             size = (mw, md, mh) if along == ux else (md, mw, mh)
             kit.box(f"merlon_{name}_{edge}_{i}", size, (p.x, p.y, h + ph + mh / 2),
-                    (*tilt, b.get("rot_z", 0) + rng.uniform(-2, 2)), stone, bevel=0.05)
+                    (*tilt, rz + rng.uniform(-2, 2)), stone, bevel=0.05)
+            top = h + ph + mh
+            # coping stone: a slightly wider slab that sheds rain, on most intact merlons
+            if not broken and rng.random() < merlon.get("coping", 0.0):
+                ct = rng.uniform(0.07, 0.11)
+                csize = (mw + 0.08, md + 0.08, ct) if along == ux else (md + 0.08, mw + 0.08, ct)
+                kit.box(f"merlon_{name}_{edge}_{i}_cap", csize, (p.x, p.y, top + ct / 2),
+                        (*tilt, rz + rng.uniform(-3, 3)), stone, bevel=0.025)
+                top += ct
             if not broken:
-                PERCHES.append((p.x, p.y, h + ph + mh, b.get("rot_z", 0)))
+                PERCHES.append((p.x, p.y, top, rz))
 
     if "cut_gate" in b:
         g = b["cut_gate"]
@@ -590,7 +613,7 @@ def render(out_path, spec):
     sc = bpy.context.scene
     sc.render.engine = spec.get("engine", "BLENDER_EEVEE")
     # every prop light casts shadows; the default 512 MB pool overflows with a dozen lights
-    sc.eevee.shadow_pool_size = "1024"
+    sc.eevee.shadow_pool_size = "2048"
     sc.eevee.taa_render_samples = spec.get("samples", 64)
     if spec.get("raytracing") and hasattr(sc.eevee, "use_raytracing"):
         sc.eevee.use_raytracing = True

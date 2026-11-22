@@ -2,7 +2,7 @@
 
 - flame(): smooth, tapered, curved flame tongue (material `fire`).
 - sparks(): one mesh of tiny glowing flakes drifting up with the wind (material `embers`).
-- smoke(): closed column that carries the `smoke` volume material.
+- smoke(): box that carries the `smoke` volume material, which shapes the plume inside it.
 
 Everything here is visual only: no part casts a shadow, otherwise the parts would block the
 point light that sits inside the fire.
@@ -12,7 +12,7 @@ import math
 
 import bmesh
 import bpy
-from mathutils import Euler, Vector
+from mathutils import Vector
 
 
 def _link(ob, parent):
@@ -107,28 +107,31 @@ def sparks(kit, mat, parent, name, rng, count, origin, height, spread, wind, siz
     return ob
 
 
-def plume_point(base, height, wind, lean_deg, frac):
-    """Point `frac` of the way up a smoke cylinder made by smoke() with the same arguments."""
-    yaw = math.atan2(wind[1], wind[0])
-    tilt = math.radians(lean_deg)
-    axis = Vector((math.sin(tilt) * math.cos(yaw), math.sin(tilt) * math.sin(yaw), math.cos(tilt)))
-    return Vector(base) + axis * (height * frac)
+WIND_YAW = 12.0       # world wind: toward +X, slightly +Y (degrees counter-clockwise from +X)
 
 
-def smoke(kit, mat, parent, name, base, height, radius, wind, lean_deg):
-    """Closed cylinder that holds the smoke volume.
+def smoke(kit, mat, parent, name, base, rise, drift, r0, r1, density, ang0=WIND_YAW,
+          ang1=WIND_YAW, seed=0.0):
+    """Smoke plume: a volume box whose `smoke` material shapes the plume inside it.
 
-    The `smoke` material shapes the plume inside it (narrow at the base, wider and bending
-    along the object's +X at the top) and fades to nothing before the walls, so the
-    cylinder itself never shows. The object is yawed so +X points along `wind` (x, y) and
-    tilted by `lean_deg` that way, about `base`.
+    The object origin is the base of the plume; `rise` is how high it climbs (meters),
+    `drift` how far the wind bends it (the axis is 0.9 * drift off at half the rise and
+    2.7 * drift at the top), `r0` and `r1` the radius at the base and the top, `density`
+    the peak density per meter. The wind blows along world yaw `ang0` at the base and
+    `ang1` at the top. The mesh is a plain box big enough for the whole plume; the
+    material fades to nothing before the walls, so the box never shows.
+
+    EEVEE evaluates volumes in depth slices (`scene.eevee.volumetric_samples`). A plume thinner
+    than about a slice drops out, so the thin torch plume needs 192 samples to show; the wide
+    brazier plume shows at 64 and gets crisper at 192.
     """
-    yaw = math.degrees(math.atan2(wind[1], wind[0]))
-    tilt = math.radians(lean_deg)
-    center = plume_point(base, height, wind, lean_deg, 0.5)
-    ob = kit.cylinder(name, radius, height, tuple(center), mat=mat, segments=24, parent=parent)
-    ob.rotation_mode = "QUATERNION"
-    ob.rotation_quaternion = (Euler((0, 0, math.radians(yaw))).to_quaternion()
-                              @ Euler((0, tilt, 0)).to_quaternion())
+    reach = 2.7 * drift + 1.3 * r1
+    verts = [(sx * reach, sy * reach, z) for z in (0.0, rise) for sx, sy in
+             ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    faces = [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]
+    ob = kit.mesh(name, verts, faces, loc=base, mat=mat, parent=parent)
+    for key, value in (("rise", rise), ("drift", drift), ("r0", r0), ("r1", r1),
+                       ("density", density), ("ang0", ang0), ("ang1", ang1), ("seed", seed)):
+        ob[key] = float(value)
     ob.visible_shadow = False
     return ob

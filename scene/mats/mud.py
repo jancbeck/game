@@ -2,8 +2,9 @@
 
 One height field drives everything. Water is rare: it stands only in the
 ruts of a cart track that runs north-south and in the lowest hollows, so most
-of the ground is damp trodden earth, dead grass and stones. Puddles share the
-ripples and rain rings of cobble_wet.py, so their reflections streak the same way.
+of the ground is damp trodden earth, dead grass and stones. Puddles look like
+the ones in cobble_wet.py: a dark base, a mirror with the same ripples and rain
+rings, a thin second glossy water layer, and a wet rim of mud around them.
 
 Object coordinates are meters; the terrain mesh sits at the origin, so they
 are world coordinates.
@@ -29,11 +30,12 @@ MUD_DARK = (0.036, 0.028, 0.014)
 MUD_LIGHT = (0.098, 0.074, 0.034)
 GRASS_DARK = (0.090, 0.070, 0.028)
 GRASS_LIGHT = (0.220, 0.170, 0.070)  # bleached straw
-WATER_TINT = (0.50, 0.48, 0.40)  # earth seen through the water
-WATER_COLOR = (0.060, 0.058, 0.048)  # silt suspended in the water
-TURBIDITY = 0.5  # how much of the water color is silt rather than the earth below
-ROUGH_DRY, ROUGH_WET, ROUGH_WATER = 0.9, 0.6, 0.045
+WATER_TINT = (0.30, 0.28, 0.23)  # earth seen through the water
+WATER_COLOR = (0.019, 0.021, 0.023)  # silt suspended in the water: nearly black, the mirror does the rest
+TURBIDITY = 0.6  # how much of the water color is silt rather than the earth below
+ROUGH_DRY, ROUGH_WET, ROUGH_WATER = 0.9, 0.5, 0.06
 WATER_SPECULAR = 1.0  # Specular IOR Level in standing water (0.5 is the neutral default)
+WATER_COAT = 0.3  # weight of the water film's own reflection over the silt; low, since the haze behind the ruts is bright
 
 
 def build(mat, nt, bsdf):
@@ -70,7 +72,7 @@ def build(mat, nt, bsdf):
     wetness = _math(nt, "SUBTRACT", _math(nt, "MULTIPLY_ADD", pools, 0.5, 0.25),
                     _math(nt, "MULTIPLY", _math(nt, "SUBTRACT", height, 0.5), 0.5))
     water = _range(nt, wetness, PUDDLE_LEVEL - 0.03, PUDDLE_LEVEL + 0.03, smooth=True)
-    water = _math(nt, "MAXIMUM", water, _math(nt, "MULTIPLY", ruts, _range(nt, pools, 0.45, 0.58)))
+    water = _math(nt, "MAXIMUM", water, _math(nt, "MULTIPLY", ruts, _range(nt, pools, 0.52, 0.62)))
     wet = _range(nt, wetness, PUDDLE_LEVEL - 0.10, PUDDLE_LEVEL, smooth=True)  # glossy trodden mud around pools
 
     # ---- color: mud, dead grass on the higher dry ground ----
@@ -102,8 +104,13 @@ def build(mat, nt, bsdf):
     ground = _node(nt, "ShaderNodeBump", {"Height": height, "Distance": RELIEF, "Strength": 1.0}).outputs["Normal"]
     ripples = _node(nt, "ShaderNodeBump", {"Height": water_ripples(nt, pos), "Distance": 0.03,
                                             "Strength": 1.0}).outputs["Normal"]
-    normal = _mix_vec(nt, _range(nt, water, 0.2, 0.8, smooth=True), ground, ripples)
-    nt.links.new(_vec(nt, "NORMALIZE", normal), bsdf.inputs["Normal"])
+    normal = _vec(nt, "NORMALIZE", _mix_vec(nt, _range(nt, water, 0.2, 0.8, smooth=True), ground, ripples))
+    nt.links.new(normal, bsdf.inputs["Normal"])
+
+    nt.links.new(_math(nt, "MULTIPLY", water, WATER_COAT), bsdf.inputs["Coat Weight"])
+    bsdf.inputs["Coat Roughness"].default_value = ROUGH_WATER
+    bsdf.inputs["Coat IOR"].default_value = 1.4
+    nt.links.new(normal, bsdf.inputs["Coat Normal"])
 
 
 def _math_to_vec(nt, value, scale):

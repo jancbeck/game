@@ -1,10 +1,12 @@
-"""Raven in flight, wingspan about 0.95 m, head toward -Y. Origin at the body center.
+"""Raven or crow in flight, wingspan 0.8-1.2 m, head toward -Y. Origin at the body center.
 
 rng picks the wingbeat phase (up-stroke, glide or down-stroke), a small body pitch and bank,
-and a size within +-5 %. Each wing is built in a flat (span u, chord v) layout and bent
+and a size. Each wing is built in a flat (span u, chord v) layout and bent
 into 3D by a dihedral that changes along the span: the arm and the hand can sit at
 different angles, so the tips trail low on the up-stroke and curl up on the down-stroke.
 Primaries are separated like fingers; secondaries and coverts overlap into a trailing edge.
+The feather ribbons carry the `vane` attribute, which keeps them dark and matte in the plumage
+shader; only the body, head, bill and wing bones are glossy.
 """
 
 import math
@@ -12,7 +14,7 @@ import math
 from mathutils import Vector
 
 from ._sweep import blade, curve, ribbons, sweep
-from .crow import head_and_beak, make_tf, tail_fan
+from .crow import head_and_beak, make_tf, tag_vane, tail_fan
 
 LIGHTS = []
 
@@ -103,7 +105,7 @@ def _wing(kit, mat, root, tf, wing, pose, rng, name):
         blades.append(blade((u, v, 0.005), Vector((math.cos(a), math.sin(a), 0.0)),
                             Vector((-math.sin(a), math.cos(a), 0.0)), 0.10, 0.022,
                             bend=(0, 0, curl * 0.4)))
-    ribbons(kit, f"feathers_{name}", blades, mat, root, flat)
+    tag_vane(ribbons(kit, f"feathers_{name}", blades, mat, root, flat))
 
     # leading-edge pads: the arm and the hand bones under their feathers
     arm = [flat((u, wing.edge(u) + 0.045, 0.0)) for u in (0.0, 0.05, 0.10, 0.15, 0.20)]
@@ -117,8 +119,8 @@ def _wing(kit, mat, root, tf, wing, pose, rng, name):
 def build(kit, mats, rng):
     root = kit.group("crow_flying")
     bird = mats["feather"]
-    k = rng.uniform(0.95, 1.05)
-    name = rng.choice(("up", "glide", "down", "glide"))
+    k = rng.uniform(1.05, 1.25)
+    name = rng.choice(("up", "glide", "down"))
     pose = POSES[name]
     pitch, roll = rng.uniform(-2, 9), rng.uniform(-14, 14)
     tf = make_tf(pitch, (0.0, 0.0, 0.0), k, roll)

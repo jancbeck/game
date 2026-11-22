@@ -1,13 +1,20 @@
-"""Mesh gathering for the shed: many wedges, boards and domes merged into a few objects.
+"""Mesh gathering for the cookhouse: many wedges, boards and domes merged into a few objects.
 
 A shingle roof has hundreds of pieces; one object per piece would be slow to build and to
 render. `Mesh` collects pieces in shed space and `finish` turns them into one object whose
 origin is its bounding-box center, so the wood shader's grain and size estimates stay correct.
 """
 
+import math
+
 import bmesh
 import bpy
 from mathutils import Euler, Matrix, Vector
+
+
+def rect(x0, x1, y0, y1, z):
+    """Horizontal rectangle at height z as a cyclic quad, counter-clockwise seen from above."""
+    return [(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)]
 
 
 class Mesh:
@@ -32,6 +39,35 @@ class Mesh:
         geom = bmesh.ops.create_cube(self.bm, size=1.0)
         m = (Matrix.Translation(loc) @ Euler([x * 0.017453292519943295 for x in rot_deg]).to_matrix().to_4x4()
              @ Matrix.Diagonal((size[0], size[1], size[2], 1.0)))
+        bmesh.ops.transform(self.bm, matrix=m, verts=geom["verts"])
+
+    def cyl(self, p0, p1, r0, r1=None, sides=8, twist=0.0):
+        """Prism with a regular polygon section from p0 to p1; the radius runs from r0 to r1."""
+        a, b = Vector(p0), Vector(p1)
+        d = b - a
+        if d.length < 1e-6:
+            return
+        d.normalize()
+        ref = Vector((1, 0, 0)) if abs(d.x) < 0.9 else Vector((0, 1, 0))
+        u = d.cross(ref).normalized()
+        v = d.cross(u)
+        r1 = r0 if r1 is None else r1
+        rings = []
+        for p, r in ((a, r0), (b, r1)):
+            rings.append([self.bm.verts.new(p + (u * math.cos(2 * math.pi * i / sides + twist)
+                                                 + v * math.sin(2 * math.pi * i / sides + twist)) * r)
+                          for i in range(sides)])
+        for i in range(sides):
+            j = (i + 1) % sides
+            self.bm.faces.new((rings[0][i], rings[0][j], rings[1][j], rings[1][i]))
+        self.bm.faces.new(rings[0][::-1])
+        self.bm.faces.new(rings[1])
+
+    def ellipsoid(self, loc, radii, rot_deg=(0, 0, 0), segments=10):
+        """Closed ellipsoid: hams, onions, loaves."""
+        geom = bmesh.ops.create_uvsphere(self.bm, u_segments=segments, v_segments=max(5, segments // 2), radius=1.0)
+        m = (Matrix.Translation(loc) @ Euler([x * 0.017453292519943295 for x in rot_deg]).to_matrix().to_4x4()
+             @ Matrix.Diagonal((radii[0], radii[1], radii[2], 1.0)))
         bmesh.ops.transform(self.bm, matrix=m, verts=geom["verts"])
 
     def dome(self, loc, radii, rng, jitter=0.25):
