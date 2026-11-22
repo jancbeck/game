@@ -1,0 +1,220 @@
+"""Shared material library: the whole scene uses these twelve materials.
+
+Props ask for a material by key (`mats["wood_old"]`) and never create their
+own. Textures are procedural and use object coordinates, which are meters
+because kit.py keeps object scale at 1.
+"""
+
+import importlib.util
+from pathlib import Path
+
+import bpy
+
+_OVERRIDES = Path(__file__).resolve().parent / "mats"
+
+SPECS = {
+    # masonry: block pattern on walls, towers, stairs, gate arch
+    "stone_wall": {"kind": "brick", "a": (0.050, 0.056, 0.066), "b": (0.135, 0.140, 0.150),
+                   "mortar": (0.018, 0.018, 0.020), "brick": (0.40, 0.21), "rough": (0.6, 0.95)},
+    # courtyard floor: cobbles with wet, reflective patches
+    "cobble_wet": {"kind": "cobble", "a": (0.040, 0.034, 0.026), "b": (0.120, 0.098, 0.066),
+                   "grout": (0.012, 0.010, 0.008), "cell": 3.2, "rough": (0.08, 0.75)},
+    # weathered planks: platforms, crates, cart, shed
+    "wood_old": {"kind": "noise", "a": (0.040, 0.030, 0.020), "b": (0.125, 0.098, 0.068),
+                 "scale": 14.0, "rough": (0.6, 0.95), "bump": 0.4},
+    # heavy dark timber: posts, beams, gallows frame
+    "wood_dark": {"kind": "noise", "a": (0.022, 0.016, 0.011), "b": (0.075, 0.055, 0.038),
+                  "scale": 10.0, "rough": (0.55, 0.9), "bump": 0.4},
+    # gate leaves: richer brown than the props
+    "door_wood": {"kind": "noise", "a": (0.050, 0.028, 0.014), "b": (0.150, 0.088, 0.045),
+                  "scale": 12.0, "rough": (0.5, 0.85), "bump": 0.35},
+    # iron: bands, hoops, brackets, grate, brazier
+    "iron": {"kind": "noise", "a": (0.020, 0.020, 0.022), "b": (0.090, 0.070, 0.055),
+             "scale": 18.0, "rough": (0.35, 0.8), "bump": 0.2, "metallic": 0.85},
+    "rope": {"kind": "noise", "a": (0.160, 0.120, 0.075), "b": (0.300, 0.235, 0.150),
+             "scale": 30.0, "rough": (0.8, 1.0), "bump": 0.3},
+    "cloth_red": {"kind": "noise", "a": (0.110, 0.012, 0.010), "b": (0.260, 0.035, 0.028),
+                  "scale": 6.0, "rough": (0.75, 0.95), "bump": 0.15},
+    # faded painted emblem on banners
+    "cloth_emblem": {"kind": "noise", "a": (0.300, 0.270, 0.220), "b": (0.520, 0.470, 0.400),
+                     "scale": 8.0, "rough": (0.8, 0.95), "bump": 0.1},
+    "fire": {"kind": "emission", "color": (1.0, 0.30, 0.03), "strength": 2.5},
+    "embers": {"kind": "emission", "color": (1.0, 0.16, 0.02), "strength": 1.2, "noise": True},
+    "feather": {"kind": "noise", "a": (0.008, 0.008, 0.010), "b": (0.030, 0.030, 0.038),
+                "scale": 20.0, "rough": (0.35, 0.6), "bump": 0.1},
+}
+
+
+def _obj_coords(nt):
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    return tc.outputs["Object"]
+
+
+def _ramp(nt, fac, a, b):
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].color = (*a, 1.0)
+    ramp.color_ramp.elements[1].color = (*b, 1.0)
+    nt.links.new(fac, ramp.inputs["Fac"])
+    return ramp.outputs["Color"]
+
+
+def _map(nt, value, lo, hi):
+    m = nt.nodes.new("ShaderNodeMapRange")
+    m.inputs["To Min"].default_value = lo
+    m.inputs["To Max"].default_value = hi
+    nt.links.new(value, m.inputs["Value"])
+    return m.outputs["Result"]
+
+
+def _bump(nt, height, strength, bsdf):
+    b = nt.nodes.new("ShaderNodeBump")
+    b.inputs["Strength"].default_value = strength
+    nt.links.new(height, b.inputs["Height"])
+    nt.links.new(b.outputs["Normal"], bsdf.inputs["Normal"])
+
+
+def _noise(nt, vec, scale, detail=8.0):
+    n = nt.nodes.new("ShaderNodeTexNoise")
+    n.inputs["Scale"].default_value = scale
+    n.inputs["Detail"].default_value = detail
+    n.inputs["Roughness"].default_value = 0.6
+    nt.links.new(vec, n.inputs["Vector"])
+    return n.outputs["Fac"]
+
+
+def _build_noise(nt, bsdf, s):
+    fac = _noise(nt, _obj_coords(nt), s["scale"])
+    nt.links.new(_ramp(nt, fac, s["a"], s["b"]), bsdf.inputs["Base Color"])
+    nt.links.new(_map(nt, fac, *s["rough"]), bsdf.inputs["Roughness"])
+    _bump(nt, fac, s.get("bump", 0.3), bsdf)
+    bsdf.inputs["Metallic"].default_value = s.get("metallic", 0.0)
+
+
+def _build_brick(nt, bsdf, s):
+    # walls stand in the XZ and YZ planes, so feed the brick node (x+y, z)
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(_obj_coords(nt), sep.inputs[0])
+    add = nt.nodes.new("ShaderNodeMath")
+    add.operation = "ADD"
+    nt.links.new(sep.outputs["X"], add.inputs[0])
+    nt.links.new(sep.outputs["Y"], add.inputs[1])
+    comb = nt.nodes.new("ShaderNodeCombineXYZ")
+    nt.links.new(add.outputs[0], comb.inputs["X"])
+    nt.links.new(sep.outputs["Z"], comb.inputs["Y"])
+
+    brick = nt.nodes.new("ShaderNodeTexBrick")
+    brick.inputs["Scale"].default_value = 1.0
+    brick.inputs["Brick Width"].default_value = s["brick"][0]
+    brick.inputs["Row Height"].default_value = s["brick"][1]
+    brick.inputs["Mortar Size"].default_value = 0.025
+    brick.inputs["Color1"].default_value = (*s["a"], 1.0)
+    brick.inputs["Color2"].default_value = (*s["b"], 1.0)
+    brick.inputs["Mortar"].default_value = (*s["mortar"], 1.0)
+    brick.offset = 0.5
+    nt.links.new(comb.outputs[0], brick.inputs["Vector"])
+
+    # grime: large-scale noise darkens the blocks unevenly
+    grime = _noise(nt, _obj_coords(nt), 1.5, 6.0)
+    mix = nt.nodes.new("ShaderNodeMix")
+    mix.data_type = "RGBA"
+    mix.blend_type = "MULTIPLY"
+    nt.links.new(_map(nt, grime, 0.35, 1.0), mix.inputs["Factor"])
+    nt.links.new(brick.outputs["Color"], mix.inputs[6])
+    mix.inputs[7].default_value = (0.45, 0.45, 0.48, 1.0)
+    nt.links.new(mix.outputs[2], bsdf.inputs["Base Color"])
+
+    nt.links.new(_map(nt, grime, *s["rough"]), bsdf.inputs["Roughness"])
+    # mortar lines recessed: Fac is 1 in the mortar
+    inv = nt.nodes.new("ShaderNodeMath")
+    inv.operation = "SUBTRACT"
+    inv.inputs[0].default_value = 1.0
+    nt.links.new(brick.outputs["Fac"], inv.inputs[1])
+    _bump(nt, inv.outputs[0], 0.8, bsdf)
+
+
+def _build_cobble(nt, bsdf, s):
+    coords = _obj_coords(nt)
+    vor = nt.nodes.new("ShaderNodeTexVoronoi")
+    vor.feature = "DISTANCE_TO_EDGE"
+    vor.inputs["Scale"].default_value = s["cell"]
+    nt.links.new(coords, vor.inputs["Vector"])
+    vcol = nt.nodes.new("ShaderNodeTexVoronoi")
+    vcol.inputs["Scale"].default_value = s["cell"]
+    nt.links.new(coords, vcol.inputs["Vector"])
+
+    # stone color varies per cell, grout where the edge distance is small
+    stone = _ramp(nt, vcol.outputs["Distance"], s["a"], s["b"])
+    grout_mask = nt.nodes.new("ShaderNodeMapRange")
+    grout_mask.inputs["From Min"].default_value = 0.02
+    grout_mask.inputs["From Max"].default_value = 0.06
+    nt.links.new(vor.outputs["Distance"], grout_mask.inputs["Value"])
+    mix = nt.nodes.new("ShaderNodeMix")
+    mix.data_type = "RGBA"
+    nt.links.new(grout_mask.outputs["Result"], mix.inputs["Factor"])
+    mix.inputs[6].default_value = (*s["grout"], 1.0)
+    nt.links.new(stone, mix.inputs[7])
+
+    # wet patches: big noise, darker and glossy where wet
+    wet = _noise(nt, coords, 0.18, 4.0)
+    wet_mask = nt.nodes.new("ShaderNodeMapRange")
+    wet_mask.inputs["From Min"].default_value = 0.45
+    wet_mask.inputs["From Max"].default_value = 0.58
+    nt.links.new(wet, wet_mask.inputs["Value"])
+    darken = nt.nodes.new("ShaderNodeMix")
+    darken.data_type = "RGBA"
+    darken.blend_type = "MULTIPLY"
+    nt.links.new(wet_mask.outputs["Result"], darken.inputs["Factor"])
+    nt.links.new(mix.outputs[2], darken.inputs[6])
+    darken.inputs[7].default_value = (0.45, 0.5, 0.6, 1.0)
+    nt.links.new(darken.outputs[2], bsdf.inputs["Base Color"])
+
+    rough = nt.nodes.new("ShaderNodeMapRange")
+    rough.inputs["To Min"].default_value = s["rough"][1]
+    rough.inputs["To Max"].default_value = s["rough"][0]
+    nt.links.new(wet_mask.outputs["Result"], rough.inputs["Value"])
+    nt.links.new(rough.outputs["Result"], bsdf.inputs["Roughness"])
+    _bump(nt, grout_mask.outputs["Result"], 0.6, bsdf)
+
+
+def _build_emission(nt, bsdf, s):
+    bsdf.inputs["Base Color"].default_value = (0, 0, 0, 1)
+    bsdf.inputs["Emission Color"].default_value = (*s["color"], 1.0)
+    if s.get("noise"):
+        fac = _noise(nt, _obj_coords(nt), 25.0, 4.0)
+        nt.links.new(_map(nt, fac, 0.0, s["strength"] * 2), bsdf.inputs["Emission Strength"])
+    else:
+        bsdf.inputs["Emission Strength"].default_value = s["strength"]
+
+
+_BUILDERS = {"noise": _build_noise, "brick": _build_brick, "cobble": _build_cobble,
+             "emission": _build_emission}
+
+
+class Materials:
+    """Lazy material cache: `mats["iron"]` creates the material on first use.
+
+    A file scene/mats/<key>.py with `def build(mat, nt, bsdf)` replaces the
+    SPECS entry for that key, so each material can be developed in its own file.
+    """
+
+    def __init__(self):
+        self._cache = {}
+
+    def __getitem__(self, key):
+        if key not in self._cache:
+            if key not in SPECS:
+                raise KeyError(f"unknown material {key!r}; known: {sorted(SPECS)}")
+            mat = bpy.data.materials.new(key)
+            mat.use_nodes = True
+            bsdf = mat.node_tree.nodes["Principled BSDF"]
+            override = _OVERRIDES / f"{key}.py"
+            if override.exists():
+                spec = importlib.util.spec_from_file_location(f"mats_{key}", override)
+                mod = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(mod)
+                mod.build(mat, mat.node_tree, bsdf)
+            else:
+                spec = SPECS[key]
+                _BUILDERS[spec["kind"]](mat.node_tree, bsdf, spec)
+            self._cache[key] = mat
+        return self._cache[key]

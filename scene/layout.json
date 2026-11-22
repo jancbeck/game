@@ -1,0 +1,63 @@
+{
+  "_doc": "Look settings: render, world light, prop light, post-processing. The castle is in scene/plan.json, the camera in scene/trace.json.",
+  "render": {
+    "resolution": [
+      1536,
+      1024
+    ],
+    "engine": "BLENDER_EEVEE",
+    "samples": 64,
+    "raytracing": true,
+    "exposure": 0.85
+  },
+  "environment": {
+    "_doc": "moon comes from high north-west, so faces toward the camera stay dark and torch pools read; haze is world volume density.",
+    "sky_color": [
+      0.03,
+      0.04,
+      0.06
+    ],
+    "ambient_strength": 2.0,
+    "moon": {
+      "direction_euler": [
+        35,
+        0,
+        -135
+      ],
+      "color": [
+        0.62,
+        0.7,
+        0.92
+      ],
+      "strength": 2.0
+    },
+    "haze": 0.0
+  },
+  "prop_light_scale": 1.0,
+  "post": {
+    "_doc": "kuwahara: painterly brush size in px. bloom: glare strength above threshold. grade: lift/gamma/gain RGB. vignette: edge darkening 0..1.",
+    "kuwahara": 6,
+    "kuwahara_sharpness": 0.6,
+    "bloom": 0.7,
+    "bloom_threshold": 0.8,
+    "bloom_size": 0.6,
+    "grade": {
+      "lift": [
+        0.99,
+        1.0,
+        1.03
+      ],
+      "gamma": [
+        1.02,
+        1.0,
+        0.99
+      ],
+      "gain": [
+        1.1,
+        1.02,
+        0.9
+      ]
+    },
+    "vignette": 0.45
+  }
+}

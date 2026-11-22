@@ -1,36 +1,197 @@
-# Ashen Vale
+# Screenshot → 3D scene loop
 
-A small isometric 3D narrative RPG prototype in Godot 4.5. Gothic-inspired
-penal-colony setting; Disco Elysium-inspired dialogue with visible locked
-options.
+Rebuilds [ref/courtyard.webp](ref/courtyard.webp), an AI-generated isometric
+castle courtyard, as a 3D scene in Blender. Each iteration renders the scene
+from a camera matched to the reference and scores how close it is. The goal
+and art direction are in [DIRECTION.md](DIRECTION.md).
 
-**The mechanic:** you have four attributes — Might, Guile, Lore, Heart.
-Every time you solve a problem with one of them, that attribute grows and
-the *flexibility* of the other three shrinks. Reach zero flexibility and
-that attribute is hardened: options that would need it to grow are locked
-for the rest of the run. Specialists cut deep but end up with exactly one
-way to finish the story; generalists keep their options and their doubts.
+The reference is art direction, not ground truth. Where the AI image makes no
+physical sense, the scene follows what a real castle would be, for example:
 
-## Playing
+- one height for every curtain wall;
+- a closed, plausible floor plan;
+- props sized so a 1.8 m person fits them.
 
-Open the project in Godot 4.5 (or run `godot --path .`) and play. WASD to
-move, E to talk, J to open the journal (quest log + recorded entries),
-F5/F9 quick save/load. Talk to Rurik at the gate, earn
-your place with Marda, deal with the chained man, then face the Overseer.
-Four endings, gated by what you've made of yourself.
+The work runs in two phases, the way a 3D artist works:
 
-## Verifying
+1. **Blockout.** Procedural geometry, the camera matched to the reference, and
+   scale checked against human figures.
+2. **Look.** A shared set of 12 materials, lighting and post-processing.
 
-Everything is authored as text (scripts, scenes, JSON content) and verified
-headless — no editor GUI required:
+## Run one iteration
 
-```sh
-pip install "gdtoolkit==4.*"
-gdlint scripts/ test/ tools/ && gdformat --check scripts/ test/ tools/
-godot --headless --import
-godot --headless -s tools/smoke_test.gd     # boots the real game, plays a quest, saves/loads
-# unit + integration suites run via gdUnit4 (see .github/workflows/ci.yml)
+```bash
+scripts/iterate.sh
 ```
 
-CI runs all of the above on every push. See `CLAUDE.md` for the project
-rules and `docs/` for design notes.
+This builds the scene, saves `scene/courtyard.blend`, and renders four views
+in about 20 s:
+
+| File | Shows |
+|------|-------|
+| `renders/iter_NNN.png` | The reference camera; scored against the reference |
+| `renders/iter_NNN_scale.png` | The same, with 1.8 m cyan figures |
+| `renders/iter_NNN_plan.png` | Top-down floor plan |
+| `renders/iter_NNN_eye.png` | Eye level from the courtyard, looking at the gate |
+
+The compare step then writes:
+
+- `renders/compare_iter_NNN.png`: reference | render | difference.
+- `renders/blend_iter_NNN.png`: a 50/50 overlay, the quickest alignment check.
+- `renders/iter_NNN.scores.txt` with two scores:
+  - `edges` measures geometry (1 = same outlines). It drops wherever realism
+    deliberately departs from the reference.
+  - `MAE` measures color (0 = identical).
+
+Blender needs the Metal GPU, so run it outside the Claude Code sandbox.
+
+```mermaid
+flowchart LR
+    P["scene/plan.json<br/>castle in meters"] --> B["scene/build_scene.py"]
+    T["scene/trace.json<br/>camera matched to reference"] --> B
+    L["scene/layout.json<br/>light, exposure"] --> B
+    A["scene/assets/*.py<br/>procedural props"] --> B
+    M["scene/materials.py<br/>12 shared materials"] --> B
+    B --> R["renders/iter_NNN*.png<br/>ref, scale, plan, eye"]
+    R --> C["scripts/compare.py<br/>edges + MAE"]
+    C -->|edit plan, materials| P
+```
+
+## The plan
+
+[scene/plan.json](scene/plan.json) is the castle in meters: X east, Y north,
+Z up.
+
+**Levels.** The courtyard floor is z = 0. It is a raised inner ward over a
+lower ward at z = -3, and a crenellated parapet runs along its south edge.
+
+**Heights.**
+
+| Part | Height |
+|------|--------|
+| Curtain walls | 6 m |
+| Corner towers | 8.5 m |
+| Gatehouse | 7.5 m |
+
+**Sections.**
+
+| Section | Holds |
+|---------|-------|
+| `blocks` | Masonry boxes, given as center and size or as `from`/`to` with a thickness. Each has battlements on the chosen edges. `cut_gate` cuts an arched opening. |
+| `platform` | The courtyard floor polygon |
+| `props` | Floor props: position, rotation and scale |
+| `mounted` | Torches and banners, given as an explicit point on a wall face |
+| `crows` | Perch points |
+| `humans` | Scale figures, rendered only with `--check-scale` |
+
+**Camera.** [scene/trace.json](scene/trace.json) holds the orthographic camera
+matched to the reference: vertical edges stay vertical and parallel wall edges
+stay parallel. Its settings:
+
+- **Elevation 38°:** from the barrel lid ellipse.
+- **Yaw 11°:** from the slope of the gatehouse.
+- **70 px/m:** from barrels, crates and the cart wheel.
+
+**Departures from the reference.** The reference draws the gate oversized and
+the front walls low. In the scene the gate is a real 3 m gate. The front is a
+6 m curtain on the south-east plus the inner ward's parapet. The towers stand
+only at the back, so they don't hide the courtyard from this camera.
+
+```bash
+/Applications/Blender.app/Contents/MacOS/Blender --background --python scene/build_scene.py -- \
+  --view eye --check-scale --out renders/check.png
+```
+
+## Props
+
+Each prop is a module `scene/assets/<name>.py` with
+`build(kit, mats, rng) -> root`. The contract is in
+[scene/assets/\_\_init\_\_.py](scene/assets/__init__.py). Modules use the
+helpers in [scene/kit.py](scene/kit.py) and only the materials in
+[scene/materials.py](scene/materials.py). A key like `barrel#2` places
+another instance of a module.
+
+Preview one prop alone, or every material as a swatch:
+
+```bash
+/Applications/Blender.app/Contents/MacOS/Blender --background --python scene/prop_preview.py -- gallows
+/Applications/Blender.app/Contents/MacOS/Blender --background --python scene/prop_preview.py -- --swatches
+```
+
+Props are independent files, so subagents can model them in parallel.
+
+## Look
+
+[scene/layout.json](scene/layout.json) holds the lighting and the
+post-processing.
+
+| Part | Setup |
+|------|-------|
+| Moonlight | A cool sun from high in the north-west, so faces toward the camera stay dark and the torch pools read |
+| Fire light | Each fire prop declares point lights (`LIGHTS`), scaled by `prop_light_scale`. Flame meshes cast no shadow, otherwise they would block their own light. |
+| Raytracing | EEVEE raytracing is on, so wet floor patches reflect the torches |
+| Post-processing | In the compositor: an anisotropic Kuwahara filter for the painterly look, then bloom, then a lift/gamma/gain grade, then a vignette |
+
+Materials are the twelve keys in [scene/materials.py](scene/materials.py). A
+file `scene/mats/<key>.py` replaces the built-in recipe for that key, so each
+material is developed in its own file (see
+[scene/mats/README.md](scene/mats/README.md)).
+
+## Known geometry issues
+
+The reference is now style direction only; the geometry follows realism.
+Open items for a geometry polish round:
+
+- Crows float above the merlons. Their perch heights in `plan.json` predate
+  the moved towers.
+- The cart's shafts look broken in two at the top and front.
+- The gallows rope and noose look like a metal ring, not a hanging rope.
+- `wall_stair` is built but not placed. From the reference camera it hides
+  behind the west curtain.
+- World haze (`environment.haze`) is off. A world volume swallows the whole
+  frame; it needs a bounded volume around the castle instead.
+
+## Known look issues
+
+- **Floor color:** the cobbles read cooler and bluer than the reference's
+  olive-brown mud. The puddles are bright blue: they use a faked emissive sky
+  sheen (`SKY_SHEEN` in `scene/mats/cobble_wet.py`), because the dark world has
+  nothing to reflect.
+- **Torch glints:** they are round sparkle pools, not the reference's long
+  vertical streaks. `TORCH_MIRRORS` in `cobble_wet.py` is hard-coded to the
+  torch positions in `plan.json`, so update it if the torches move.
+- **Gate door:** it sits almost black in the arch recess and needs a light.
+- **Wood grain:** the Kuwahara filter smears it away at the reference camera,
+  though it shows at eye level.
+- **Flames:** they read as faceted shards. The geometry needs softer tongues.
+
+## Generated meshes (TRELLIS.2)
+
+`scripts/gen_prop.sh <name>` turns `props/crops/<name>_rgba.png` into
+`props/meshes/<name>.glb` with TRELLIS.2 on MLX. It takes 5–9 min per prop on
+an M1 Pro, and the meshes come out dark and noisy, so `build_scene.py` does not
+use them. Keep this route for a hero prop that procedural modeling cannot
+reach.
+
+- `scripts/crop_props.py` cuts crops from [props/crops.json](props/crops.json).
+- `scripts/mask_props.py` adds alpha mattes with rembg. TRELLIS.2 then skips
+  its own background remover, whose bundled checkpoint does not load.
+
+## Timings
+
+[timings.csv](timings.csv) logs every slow step with its estimate and the
+measured time. `iterate.sh` and `gen_prop.sh` append to it.
+
+## Stack
+
+- Python 3.13 venv at `.venv`, managed by uv, with its cache in `.uv-cache/`.
+- [mlx-spatial](https://github.com/appautomaton/mlx-spatial), installed from
+  the GitHub main tarball. The PyPI 0.0.3 release does not match the weights.
+- Weights:
+  - `weights/trellis2/` is the `appautomaton/trellis2-mlx-8bit` bundle
+    (11 GB). It includes RMBG, which is licensed for non-commercial use only.
+  - `weights/u2net/` holds the rembg models.
+- Blender 5.2 at `/Applications/Blender.app`.
+- `huggingface_hub` fails inside the sandbox with `OSStatus -26276`
+  (system TLS). Download with plain `curl` from
+  `huggingface.co/<repo>/resolve/main/<file>` instead.
