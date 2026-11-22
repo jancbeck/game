@@ -19,6 +19,15 @@ camera angles: real geometry over camera-facing tricks, effects that can move
 (rain, smoke, embers, flames), and nothing that only reads from the reference
 camera. Animation and multi-angle checks come in later rounds.
 
+## What the place is
+
+A garrison outpost guarding a strategic point, not a royal seat. Everything in
+it should have a use a garrison needs, and the layout should make sense as a
+working place: barracks, stable, kitchen with chimney, armory, latrine, well,
+forge, stores, a gate passage that leads somewhere, guard posts and tower
+doors onto the wall-walks, stairs to reach them. Check new elements against
+this function as well as against the 1.8 m scale figures.
+
 ## Art direction
 
 - **Time of day.** Post-sunset blue hour under rain clouds, not pitch-black
@@ -66,13 +75,33 @@ camera. Animation and multi-angle checks come in later rounds.
   time, never in parallel, because of memory limits.
 - Keep a short changelog of rounds in git or the final report, not in the docs.
 
-## State after iteration 4
+## State after round 10
 
-- **Geometry:** a realistic plan with a correct sense of scale. The open
-  issues are listed in the README.
-- **Look:** a first material, lighting and post-processing pass, with the
-  remaining issues listed in the README.
-- **Baseline:** `renders/iter_004*.png`.
+- **Rendered rounds:** `renders/iter_005` to `iter_010` (main, `_eye`, `_plan`,
+  `_scale`); each round is a git commit. Round 10 is the baseline.
+- **Strongest view:** eye level. The main camera (52 px/m) is underexposed, and
+  much detail does not read there: crows (about 26 px, dark on dark), ruts,
+  plinth, wall damage.
+- **Static only:** no animation, physics or colliders. Rain streaks face the
+  reference camera, and the puddles in front of the fires in `cobble_wet.py`
+  are placed for that camera's view. Both are single-camera tricks to replace
+  for the game.
+- **No interiors:** walls and towers are solid; lit windows and the lit door
+  are shallow fake rooms; the gate opens into solid stone.
+
+## Patterns in the outside reviews
+
+The Fable advisor repeats these every round; treat them as standing checks:
+
+- exposure and value structure at the main camera (too dark or too hazy);
+- the painterly filter reading as cel-shaded or plastic;
+- uniform masonry;
+- anything clean, new or saturated;
+- an empty outside and an empty south half of the courtyard.
+
+It calls features missing when they exist but do not read at the main
+camera, so readability at that scale is part of the job. Its comparisons with
+earlier rounds can be stale.
 
 ## Open ideas (not a plan)
 
