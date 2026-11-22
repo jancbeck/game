@@ -94,6 +94,61 @@ this function as well as against the 1.8 m scale figures.
   colliders, no interiors beyond the shallow lit rooms behind doors and
   windows.
 
+## Consistency rules
+
+These come from an object-level realism scan after round 14. They apply to
+every new or moved element.
+
+- **Light:** a flame burns only where someone is on duty or working, and only
+  under a roof or an arch; nothing burns outside the walls or unattended in
+  the open. At dusk that means the cookhouse hearth, the guardroom hearth,
+  the porter's lantern in the gate passage, one fire basket in a watch
+  shelter by the gate, one hand lantern at a chore, the banked forge, and one
+  dim upper room. Lanterns have horn panes: dim amber, 1–2 m reach.
+- **Floors:** towers have floors at 0, 3 and 6 m (wall-walk level) and a roof
+  platform at 9 m. Windows sit 1.0–1.2 m above a floor; doors sit on a floor.
+- **Circulation:** the wall-walk is continuous through the gatehouse, and
+  every stair, door and latrine is reachable from a floor or the wall-walk.
+- **Use and weather:** iron, shields and food are kept dry, under a roof or
+  indoors. Fire is kept away from straw and hay.
+- **Age:** the place has been in use for decades on a small budget: weeds on
+  wall tops, moss under spouts, mismatched repairs, worn thresholds, ivy only
+  outside and cut back near the gate.
+
+## Next round: consistency pass
+
+Done directly, not split across parallel agents, because it moves many
+elements that depend on each other.
+
+1. Apply the light rule:
+   - **Remove:** the gallows, ditch, bridge-head and wall-hung lanterns, and
+     the rain hoods.
+   - **Fire basket:** one fire basket under a timber watch shelter beside the
+     gate.
+   - **Gate torches:** the sconces stay, empty and sooted, and a torch burns
+     inside the passage.
+2. Vertical logic:
+   - window heights from the floor rule;
+   - the gatehouse widened to meet the NW tower and raised to about 9.5 m;
+   - the wall-walk running through it.
+3. Stair and kitchen: the stair rises beside the NW tower to the tower door,
+   and the cookhouse moves along the west wall next to it.
+4. Latrine: moved to the NE tower, entered from the first floor, discharging
+   into the ditch.
+5. Working life:
+   - **Gate and weapons:** the weapon rack becomes a tool rack and the arms
+     go to the guardroom.
+   - **Cookhouse:** meat and herbs hang under the roof, and a water butt
+     stands under the eave.
+   - **Stores:** a store door into the NW tower.
+   - **Forge:** gets a roof and is banked.
+   - **Stable:** hay, an oat bin and a muck heap.
+   - **Alarm:** a gate bell.
+6. Age pass, as in the rule above.
+7. Gallows: keep as the scene's signature, but check it against the stable
+   path and the guardroom door; a simpler post-and-beam form is the
+   historical option.
+
 ## Patterns in the outside reviews
 
 The Fable advisor repeats these every round; treat them as standing checks:
