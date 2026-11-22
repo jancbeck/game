@@ -1,28 +1,31 @@
-"""Wet garrison masonry: level courses of squared rubble on walls, dark wet slabs on tops.
+"""Wet garrison masonry: nearly flush coursed rubble on walls, wet flagstones on tops.
 
-Texture coordinates come from the object-space face normal. A wall face uses
-(along-wall, height), a horizontal face uses (x, y), so one object shows
-coursed stone on its sides and wet paving on its top. Object coordinates are meters
-because kit.py keeps object scale at 1.
+Texture coordinates come from the object-space face normal. A wall face uses the position along
+the wall and the world height, so the courses of a merlon continue those of the parapet and the
+wall below it. A horizontal face uses the position along the box axes in the world frame, so the
+paving follows a rotated wall and runs on across neighbouring boxes with the same orientation.
+Object coordinates are meters because kit.py keeps object scale at 1.
 
 A material copy with the `dressed` value node set to 1 shows single chiseled stones
 instead of the course pattern (used by the gate arch and the door cases).
 
 Layers, bottom to top:
-  1. course pattern: level beds 19-36 cm high, blocks 22-100 cm long (mostly 30-60), each stone with
-     its own arris wear, face tilt and chance of a broken corner; mortar joints of uneven width,
-     partly eroded and recessed
-  2. repair patches: rectangles of other stone with their own coursing and a fresh mortar outline
-  3. stone color: seven stone families, a few dark and pale outliers, mottle, grain, per-stone
-     edge light, large soft light and dark areas
-  4. mortar: pale lime where the pointing holds, dark where it has eroded, mud between flags
+  1. course pattern: level beds 19-36 cm high, blocks 22-100 cm long (mostly 30-60). Faces are
+     almost flat, joints are 1-2 cm wide and filled flush with lime pointing close in value to the
+     stone. Only some stretches have eroded: wider, recessed and dark. Arrises are slightly worn
+     and chipped in places, never a uniform bright rim.
+  2. flagstones on horizontal faces: rectangular slabs in rows 55-85 cm wide and 55-115 cm long
+     with narrow dirt joints, some slabs dished so they hold water; merlon and cap tops are
+     single stones
+  3. repair patches: rectangles of other stone with their own coursing and a fresh mortar outline
+  4. stone color: per-stone variation is small; metre-scale zones carry the value changes
+     (dark and light areas, cool and warm areas, leeward faces drier, patches)
   5. damage: a few fallen stones, broken faces, cracks; putlog holes in scaffold rows
-  6. water: dark tracks below the crenel gaps, fine runs, damp band under the wall top,
-     soot above flames, runoff below arrow slits, window sills and door cases
-  7. foot of the wall: ragged damp band 0.5-1.1 m high, splash, mud spatter, rising damp
-  8. growth: green-black algae in the joints near the base and under runs, moss at the foot and
-     along slab edges
-  9. wetness: every face is darker and glossier where rain reaches it; tops are darkest
+  6. water: streaks only where a cause exists: crenel gaps (clustered, uneven in length and
+     width, a few long ones from spouts), arrow slits, window sills, door cases; a damp band
+     under the wall top; soot above torches, lanterns, windows and the chimney
+  7. foot of the wall: contact soil, splash, rising damp, mud spatter, green-black algae, moss
+  8. wetness: every face is darker and glossier where rain reaches it; tops are darkest
 
 Object extents are read from the Generated coordinates. A centered box has half its height
 at z / (2 gz - 1), so the distance below its own top edge needs no plan data.
@@ -30,6 +33,7 @@ Merlons, parapets and caps are small boxes. They are darker than the wall below 
 """
 
 import json
+import random
 from pathlib import Path
 
 PERIOD = 1.4  # height in m of one set of courses
@@ -40,17 +44,23 @@ BLOCK_LEN_POWER = 1.5  # bends the length distribution toward the short end
 SPLIT = 0.26  # share of blocks longer than SPLIT_MIN that are cut in two by a vertical joint
 SPLIT_MIN = 0.50
 JITTER = 0.42  # how far vertical joints wander from the nominal spacing, as a share of the length
-JOINT = 0.05  # soft edge band around each block in m; each stone scales it by JOINT_VAR
-JOINT_VAR = (0.50, 1.70)  # crisp to worn arris: per-stone multiplier on the edge band
-JOINT_CUT = (0.64, 0.88)  # edge value range that turns into mortar
-JOINT_WIDTH = (-0.30, 0.34)  # shift of the edge value along a joint: hairline to wide
-ERODE_WIDEN = 0.22  # an eroded joint is this much wider in edge value
-CAVITY = (0.012, 0.09)  # distance from a joint over which a stone shades up from its recessed edge
-CAVITY_VAR = (0.6, 1.7)  # per-stone multiplier on CAVITY
-EDGE_WOBBLE = (0.050, 0.012)  # high-frequency edge wobble (along, up) in m
-EDGE_WARP = (0.070, 0.030)  # low-frequency warp (along, up) in m: stones are not rectangles
-FLAG_SCALE = 0.75  # tops use the wall pattern at this scale; slabs come out 40-100 cm
-CAP_SCALE = 0.35  # small tops (merlons, caps) are one slab: the pattern is this much larger
+JOINT_HALF = (0.0055, 0.0105)  # half width of a joint in m: 1.1 to 2.1 cm wide
+JOINT_SOFT = 0.0025  # soft edge of the joint in m
+ERODE_RANGE = (0.55, 0.68)  # noise range where pointing has washed out: about a sixth of the joints
+ERODE_HALF = 0.011  # an eroded stretch is this much wider on each side, in m
+ARRIS = 0.035  # width of the worn arris along a joint in m
+FACE_ROUND = 0.14  # distance from a joint over which the face rises to full height in m
+CAVITY = 0.05  # distance from a joint over which a stone shades up from its recessed edge in m
+CAVITY_DARK = 0.09  # how much darker the stone is right at the joint
+EDGE_WOBBLE = (0.040, 0.010)  # high-frequency edge wobble (along, up) in m
+EDGE_WARP = (0.060, 0.025)  # low-frequency warp (along, up) in m: stones are not rectangles
+SLAB_PERIOD = 2.1  # height in m of one set of slab rows
+SLAB_ROWS = 3  # rows per period: 0.55-0.85 m
+SLAB_ROW_VAR = 0.55  # a row weighs 1 + SLAB_ROW_VAR x random
+SLAB_LEN = (0.55, 1.15)  # slab length per row in m
+SLAB_JITTER = 0.30  # how far the joints between slabs wander from the nominal spacing, as a share of the length
+SLAB_JOINT = (0.008, 0.018)  # half width of a dirt joint between slabs in m
+CAP_SCALE = 0.35  # small tops (merlons, caps) are one stone: the pattern is this much larger
 QUOIN_ZONE = (1.1, 0.5)  # distance from a tower corner where long-and-short quoin work starts and is full
 QUOIN_LEN = (0.46, 0.98)  # quoin stone lengths in m: short header, long stretcher
 PLINTH_LEN = 1.45  # the plinth course has longer stones
@@ -62,15 +72,17 @@ RAIN_FROM = (-0.92, -0.38)  # horizontal direction the rain comes from (layout.j
 MOON_FROM = (-0.93, 0.16)  # horizontal direction toward the moon (layout.json moon direction)
 
 CRENEL_STEP = 1.3  # merlon width + gap in plan.json: crenel gaps repeat at this pitch
-CRENEL_GAP = 0.55  # width of one gap in m
 PARAPET = 1.0  # parapet height: a gap track starts this far above the wall top
-TRACK_PRESENT = 0.22  # share of crenel gaps without a track
-TRACK_LEN = (1.8, 7.3)  # shortest and longest track in m
-RUN_COLUMNS = 4.5  # fine wet runs per meter along the wall
-RUN_LENGTH = (0.6, 3.0)  # shortest and longest fine run in m
+TRACK_SHARE = 0.46  # share of crenel gaps that carry a track (clustered along the wall)
+TRACK_LEN = (0.9, 6.2)  # shortest and longest ordinary track in m
+TRACK_LEN_POWER = 2.0  # bends track lengths toward the short end
+SPOUT_SHARE = 0.10  # share of crenel gaps that are a spout: one long, dark, wide track
+SPOUT_LEN = (5.0, 9.0)  # spout track length in m
+RUN_COLUMNS = 2.2  # fine wet runs per meter along the wall
+RUN_LENGTH = (0.5, 2.4)  # shortest and longest fine run in m
 
 PATCH_CELL = (3.2, 2.7)  # repair patches: one candidate per cell of this size in m (along, up)
-PATCH_SHARE = 0.42  # share of cells that hold a patch
+PATCH_SHARE = 0.50  # share of cells that hold a patch
 PATCH_SIZE = (0.50, 0.65, 0.34, 0.40)  # half width, its spread, half height, its spread in m
 PATCH_SCALE = (0.80, 1.40)  # block size inside a patch relative to the wall: large squared to small neat
 PUTLOG_PITCH = (1.5, 1.2)  # putlog holes: along the wall and between scaffold lifts, in m
@@ -78,72 +90,77 @@ PUTLOG_FIRST = 1.1  # height above the ground where the first lift starts
 PUTLOG_HOLE = (0.078, 0.075)  # half width and half height of a hole: about 15 cm square
 PUTLOG_ROWS = 0.75  # share of scaffold lifts that left holes
 PUTLOG_OPEN = 0.50  # share of holes in such a lift that were never filled in
-DAMP_BAND = (0.80, 0.32)  # ragged damp band: mean top height above the ground and its swing in m
-CORNER_CHIP = 0.18  # share of stones that lost a corner
+DAMP_BAND = (0.78, 0.40)  # ragged damp band: mean top height above the ground and its swing in m
+CORNER_CHIP = 0.10  # share of stones that lost a corner
 
-ALBEDO = 1.20  # overall value of the masonry: sets how bright walls read in the blue-hour light
+ALBEDO = (1.24, 1.15, 1.21)  # overall value of the masonry: sets how bright walls read in the blue-hour light
 # Colors are linear, before ALBEDO.
-STONE_FAMILIES = [  # ramp over the per-stone random value
-    (0.00, (0.091, 0.096, 0.105)),  # cool grey
-    (0.17, (0.113, 0.105, 0.093)),  # warm grey
-    (0.34, (0.085, 0.096, 0.080)),  # olive grey
-    (0.50, (0.105, 0.093, 0.082)),  # brown grey
-    (0.67, (0.076, 0.083, 0.094)),  # slate
-    (0.84, (0.136, 0.126, 0.110)),  # pale sand
-    (1.00, (0.096, 0.093, 0.090)),  # neutral
+STONE_FAMILIES = [  # ramp over the per-stone random value: close to one another
+    (0.00, (0.098, 0.101, 0.108)),  # cool grey
+    (0.17, (0.108, 0.104, 0.097)),  # warm grey
+    (0.34, (0.094, 0.101, 0.092)),  # olive grey
+    (0.50, (0.104, 0.098, 0.091)),  # brown grey
+    (0.67, (0.092, 0.096, 0.104)),  # slate
+    (0.84, (0.114, 0.109, 0.100)),  # pale sand
+    (1.00, (0.100, 0.099, 0.097)),  # neutral
 ]
 PATCH_STONES = [  # one stone per repair patch, chosen by its random pick
-    (0.00, (0.130, 0.116, 0.088)),  # pale sandstone
-    (0.25, (0.066, 0.072, 0.088)),  # dark blue-grey
-    (0.50, (0.114, 0.084, 0.062)),  # rust brown
-    (0.75, (0.120, 0.122, 0.118)),  # light limestone
+    (0.00, (0.150, 0.135, 0.100)),  # pale sandstone
+    (0.25, (0.064, 0.070, 0.086)),  # dark blue-grey
+    (0.50, (0.108, 0.086, 0.068)),  # rust brown
+    (0.75, (0.140, 0.142, 0.138)),  # light limestone
 ]
-STONE_GAIN = (0.60, 1.44)  # per-stone value multiplier: lowest, highest (the mean of two randoms)
-OUTLIER = 0.06  # share of stones that are much darker, and the same share much paler
-OUTLIER_GAIN = 0.28  # how far an outlier is off
-PATCH_GAIN = (0.92, 1.08)  # stones inside a patch stay close to each other
-MOTTLE = (0.86, 1.14)  # soft variation inside a stone
-GRAIN = (0.92, 1.08)  # fine pits and pale grains
-MACRO = (0.88, 1.14)  # large soft light and dark areas
-HUE_COOL = (0.97, 0.995, 1.04)  # whole areas lean cool or warm
-HUE_WARM = (1.035, 1.0, 0.96)
-EDGE_LIGHT = (0.10, 0.17)  # top edge of a stone catches the sky, bottom edge falls into shadow
-EDGE_LIGHT_VAR = (0.35, 1.9)  # per-stone multiplier on EDGE_LIGHT
-REPLACED = 0.04  # share of stones that are newer and paler
-REPLACED_GAIN = (1.22, 1.18, 1.10)
-RUST = (1.20, 0.92, 0.72)  # iron-stained stones
-RUST_SHARE = 0.06
+STONE_GAIN = (0.91, 1.09)  # per-stone value multiplier: lowest, highest (the mean of two randoms)
+OUTLIER = 0.025  # share of stones that are darker, and the same share paler
+OUTLIER_GAIN = 0.10  # how far an outlier is off
+PATCH_GAIN = (0.95, 1.05)  # stones inside a patch stay close to each other
+MOTTLE = (0.94, 1.06)  # soft variation inside a stone
+GRAIN = (0.95, 1.05)  # fine pits and pale grains
+ZONE_BIG = (0.58, 1.42)  # areas of several metres that are darker or lighter
+ZONE_MID = (0.85, 1.15)  # areas of one to two metres
+HUE_COOL = (0.93, 0.99, 1.08)  # whole areas lean cool or warm
+HUE_WARM = (1.08, 1.0, 0.92)
+LOWER_DARK = 0.72  # value of the wall between the splash band and about 3 m up, against the wall above
+LEEWARD_LIGHT = 1.10  # faces turned away from the rain are drier and lighter
+REPLACED = 0.02  # share of stones that are newer and paler
+REPLACED_GAIN = (1.12, 1.10, 1.05)
+RUST = (1.12, 0.95, 0.80)  # iron-stained stones
+RUST_SHARE = 0.03
 DRESSED_GAIN = 1.08  # dressed stone (arch, jambs) is paler than the rubble around it
 COOL = (1.09, 1.0, 0.89)
-LIME = (0.118, 0.118, 0.112)  # wet lime pointing, a little lighter than the stone
-LIME_NEW = (0.132, 0.130, 0.122)  # pointing of a repair patch
-MORTAR = (0.052, 0.054, 0.052)  # eroded joint: dark and recessed
-MUD = (0.052, 0.048, 0.040)  # dirt between flagstones, before the top is darkened
-CHIP = (0.150, 0.147, 0.140)  # fresh broken stone along chipped edges
+LIME = (0.108, 0.108, 0.102)  # wet lime pointing, close in value to the stone
+LIME_NEW = (0.120, 0.119, 0.112)  # pointing of a repair patch
+MORTAR = (0.066, 0.068, 0.066)  # eroded joint: darker and recessed
+MUD = (0.050, 0.046, 0.039)  # dirt between flagstones, before the top is darkened
+CHIP = (0.125, 0.122, 0.116)  # fresh broken stone along chipped edges
 HOLE = (0.012, 0.011, 0.010)  # inside of a putlog hole
 HOLE_SILL = (0.050, 0.046, 0.040)  # the bottom of the hole catches some sky
 
-TOP_TINT = (0.50, 0.52, 0.56)  # wet horizontal stone is darker than the wall face
+TOP_TINT = (0.40, 0.42, 0.46)  # wet horizontal stone is darker than the wall face
 SMALL_TINT = (0.88, 0.89, 0.92)  # merlons, parapets and caps are wetter than the wall below
 WET_TINT = (0.66, 0.69, 0.75)  # multiplier on fully wet vertical stone
-TRACK_TINT = (0.26, 0.28, 0.32)  # under crenel tracks and runs
-SPLASH_TINT = (0.34, 0.37, 0.39)  # foot of the wall, in the splash zone
-DAMP_TINT = (0.64, 0.68, 0.69)  # rising damp above the splash band
-BAND_TINT = (0.52, 0.55, 0.55)  # the damp band
-MUD_SPLASH = (0.100, 0.078, 0.052)  # mud thrown up by rain and boots
-FOOT_TINT = (0.52, 0.64, 0.50)  # green-black algae on the lowest stones
-ALGAE_TINT = (0.64, 0.88, 0.58)  # green wash on shaded wall areas
-ALGAE_BLACK = (0.026, 0.038, 0.022)  # green-black algae in the joints
-STAIN_TINT = (0.62, 0.64, 0.68)  # blotches of old grime
-SOOT_MAX = 0.8  # darkest a soot fan gets, as a share of the stone color
-PLINTH_TINT = (0.62, 0.68, 0.62)  # plinth stones: darker with a green-black damp
+TRACK_TINT = (0.18, 0.20, 0.24)  # under crenel tracks and runs
+DRY_TINT = (1.12, 1.11, 1.08)  # sheltered stone under ledges and sills
+SPOUT_LIME = (1.30, 1.28, 1.20)  # lime deposit where a spout runs
+SPLASH_TINT = (0.27, 0.29, 0.31)  # foot of the wall, in the splash zone
+DAMP_TINT = (0.56, 0.60, 0.61)  # rising damp above the splash band
+BAND_TINT = (0.44, 0.47, 0.47)  # the damp band
+SOIL = (0.030, 0.026, 0.020)  # dirt packed into the corner where the wall meets the ground
+MUD_SPLASH = (0.074, 0.056, 0.038)  # mud thrown up by rain and boots
+FOOT_TINT = (0.50, 0.64, 0.46)  # green-black algae on the lowest stones
+ALGAE_TINT = (0.66, 0.88, 0.60)  # green wash on shaded wall areas
+ALGAE_BLACK = (0.024, 0.036, 0.020)  # green-black algae in the joints
+STAIN_TINT = (0.66, 0.68, 0.72)  # blotches of old grime
+SOOT_MAX = 0.74  # darkest a soot fan gets, as a share of the stone color
+PLINTH_TINT = (0.58, 0.66, 0.58)  # plinth stones: darker with a green-black damp
 MOSS = (0.070, 0.100, 0.040)
 MOSS_DRY = (0.095, 0.108, 0.054)
 CORE_COLORS = ((0.058, 0.054, 0.048), (0.115, 0.105, 0.092))  # exposed rubble core
 MISSING = 0.008  # share of wall stones that have fallen out, leaving a dark hole
 BREACH = (0.76, 0.10)  # noise level where a collapsed area starts, and how far single stones push it either way
-SPALLED = (0.88, 0.985)  # damage range of stones with a broken face
+SPALLED = (0.93, 0.985)  # damage range of stones with a broken face
 CRACK_WIDTH = 0.010  # half width of a crack line in noise units
+BUMP = 0.02  # relief in m of a height value of 1
 
 
 def _link(nt, sock, value):
@@ -207,6 +224,10 @@ def _split(nt, vec):
     return _node(nt, "ShaderNodeSeparateXYZ", {"Vector": vec}).outputs
 
 
+def _dot(nt, a, b):
+    return _node(nt, "ShaderNodeVectorMath", {0: a, 1: b}, operation="DOT_PRODUCT").outputs["Value"]
+
+
 def _noise(nt, vec, scale, detail=2.0, dims="3D", rough=0.5, color=False):
     n = _node(nt, "ShaderNodeTexNoise", {"Scale": scale, "Detail": detail, "Roughness": rough},
               noise_dimensions=dims)
@@ -255,7 +276,7 @@ def _plan():
 
 def _soot_sources(plan):
     """World points (x, y, z, rise, strength) above which a real flame leaves a soot fan."""
-    flames = {"torch_sconce": (0.5, 2.4, 1.0), "lantern_hanging": (0.1, 1.2, 0.35),
+    flames = {"torch_sconce": (0.5, 2.6, 1.0), "lantern_hanging": (0.1, 1.2, 0.35),
               "lit_window": (0.5, 1.4, 0.35)}  # lift above the mount, rise of the fan, relative strength
     out = []
     for key, m in plan.get("mounted", {}).items():
@@ -263,12 +284,17 @@ def _soot_sources(plan):
             lift, rise, strength = flames[key.split("#")[0]]
             x, y, z = m["pos"]
             out.append((x, y, z + lift, rise, strength))
+    # the cookhouse stack climbs the tower face: its crown stands 7.25 m up, 0.5 m right of the shed center
+    shed = plan.get("props", {}).get("shed")
+    if isinstance(shed, dict) and "pos" in shed:
+        out.append((shed["pos"][0] + 0.5, shed["pos"][1] + 2.16, 7.45, 3.2, 0.7))
     return out
 
 
 def _runoff_sources(plan):
     """World points (x, y, z, width, spread, length, strength) where water runs down the wall:
-    below arrow slits on unrotated blocks and below window sills."""
+    below arrow slits on unrotated blocks, off both ends of window sills and off door cases.
+    Length and width differ from source to source."""
     out = []
     for b in plan.get("blocks", {}).values():
         if not isinstance(b, dict) or "slits" not in b or b.get("rot_z", 0) != 0 or "center" not in b:
@@ -278,17 +304,34 @@ def _runoff_sources(plan):
         for face, off, z in b["slits"]:
             x, y = {"-y": (cx + off, cy - d / 2), "+y": (cx + off, cy + d / 2),
                     "-x": (cx - w / 2, cy + off), "+x": (cx + w / 2, cy + off)}[face]
-            out.append((x, y, z, 0.09, 0.06, 3.2, 0.75))
+            r = random.Random(f"{x:.2f}{y:.2f}{z:.2f}")
+            out.append((x, y, z, r.uniform(0.05, 0.11), r.uniform(0.03, 0.08), r.uniform(1.6, 4.4), r.uniform(0.5, 0.85)))
     for key, m in plan.get("mounted", {}).items():
         kind = key.split("#")[0]
-        if kind == "lit_window" and "pos" in m:
-            x, y, z = m["pos"]
-            out.append((x, y, z - 0.35, 0.16, 0.05, 3.0, 0.65))
+        if kind == "lit_window" and "pos" in m and m.get("rot_z", 0) == 0:
+            x, y, z = m["pos"]  # the 0.8 m sill sheds water off both ends
+            for side in (-1, 1):
+                r = random.Random(f"{x:.2f}{y:.2f}{z:.2f}{side}")
+                out.append((x + side * 0.42, y, z - 0.44, r.uniform(0.04, 0.08), r.uniform(0.02, 0.05),
+                            r.uniform(1.2, 3.6), r.uniform(0.45, 0.8)))
         if kind == "lit_door" and "pos" in m and m.get("rot_z", 0) == 0:
             x, y, z = m["pos"]
             k = m.get("scale", 1.0)  # the drip course above the door case sheds water at both ends
             for side in (-1, 1):
-                out.append((x + side * 0.95 * k, y, z + 2.45 * k, 0.12, 0.05, 2.4, 0.6))
+                r = random.Random(f"{x:.2f}{y:.2f}{z:.2f}{side}")
+                out.append((x + side * 0.95 * k, y, z + 2.45 * k, r.uniform(0.07, 0.14), r.uniform(0.03, 0.07),
+                            r.uniform(1.4, 3.2), r.uniform(0.45, 0.75)))
+    return out
+
+
+def _dry_sources(plan):
+    """World points (x, y, z, half width, depth) under a ledge: the stone below stays drier and lighter."""
+    out = []
+    for key, m in plan.get("mounted", {}).items():
+        kind = key.split("#")[0]
+        if kind == "lit_window" and "pos" in m and m.get("rot_z", 0) == 0:
+            x, y, z = m["pos"]
+            out.append((x, y, z - 0.44, 0.34, 0.95))
     return out
 
 
@@ -327,19 +370,20 @@ def _half_extent(nt, p, g):
     return _math(nt, "DIVIDE", _math(nt, "ABSOLUTE", p), _math(nt, "MAXIMUM", _math(nt, "ABSOLUTE", d), 1e-4))
 
 
-def _fine_runs(nt, u, below):
-    """Narrow wet runs below the top edge. Each column along the wall may carry one run."""
+def _fine_runs(nt, u, below, wet):
+    """Narrow wet runs below the top edge, in stretches where `wet` is high. Each column along the
+    wall may carry one run."""
     cols = _math(nt, "MULTIPLY_ADD", _noise(nt, _combine(nt, u, below), 0.7, 2.0), 0.35,
                  _math(nt, "MULTIPLY", u, RUN_COLUMNS))
     cid = _math(nt, "FLOOR", cols)
     r = [_hash(nt, cid, 32.0, 3.0 * k) for k in range(4)]
-    present = _math(nt, "GREATER_THAN", r[0], 0.5)
+    present = _math(nt, "GREATER_THAN", _math(nt, "ADD", r[0], _math(nt, "MULTIPLY", _math(nt, "SUBTRACT", wet, 0.5), 0.9)), 0.62)
     lo, hi = RUN_LENGTH
-    length = _math(nt, "MULTIPLY_ADD", _math(nt, "POWER", r[1], 1.5), hi - lo, lo)
-    centre = _math(nt, "MULTIPLY_ADD", r[2], 0.24, 0.38)
-    half = _math(nt, "MULTIPLY_ADD", r[3], 0.10, 0.10)
+    length = _math(nt, "MULTIPLY_ADD", _math(nt, "POWER", r[1], 1.8), hi - lo, lo)
+    centre = _math(nt, "MULTIPLY_ADD", r[2], 0.34, 0.33)
+    half = _math(nt, "MULTIPLY_ADD", r[3], 0.12, 0.06)
     lateral = _range(nt, _math(nt, "ABSOLUTE", _math(nt, "SUBTRACT", _math(nt, "FRACT", cols), centre)),
-                     _math(nt, "MULTIPLY", half, 0.4), _math(nt, "ADD", half, 0.12), 1.0, 0.0, smooth=True)
+                     _math(nt, "MULTIPLY", half, 0.4), _math(nt, "ADD", half, 0.10), 1.0, 0.0, smooth=True)
     along = _math(nt, "MULTIPLY", _range(nt, below, -0.05, 0.12),
                   _range(nt, below, _math(nt, "MULTIPLY", length, 0.25), length, 1.0, 0.0, smooth=True))
     broken = _range(nt, _noise(nt, _combine(nt, cid, below), 1.8, 2.0), 0.28, 0.62, 0.45, 1.0)
@@ -347,27 +391,45 @@ def _fine_runs(nt, u, below):
 
 
 def _crenel_tracks(nt, g, s, seed):
-    """Dark water tracks below the crenel gaps.
+    """Dark water tracks below the crenel gaps, and the spouts among them.
 
     `g` is the position along the wall in gap pitches, whole numbers at the gap centers.
-    `s` is the distance in m below the crenel sill. Each gap carries one track of random
-    width and length: wide at the gap, narrower below, with breaks along its length.
+    `s` is the distance in m below the crenel sill. Only some gaps carry a track, in clusters
+    along the wall. Width and length differ from gap to gap: wide at the gap, narrower below,
+    wandering sideways, with breaks and finer streaks inside. A spout is the longest, darkest and
+    widest kind and leaves a pale lime deposit at its head.
+    Returns (tracks, spout_lime).
     """
     k = _math(nt, "FLOOR", _math(nt, "ADD", g, 0.5))
-    lateral = _math(nt, "MULTIPLY", _math(nt, "ABSOLUTE", _math(nt, "SUBTRACT", g, k)), CRENEL_STEP)
-    lateral = _math(nt, "ADD", lateral, _math(nt, "MULTIPLY", _math(nt, "SUBTRACT", _noise(nt, _combine(nt, _math(nt, "MULTIPLY", g, 3.1), _math(nt, "MULTIPLY", s, 2.0)), 3.0, 2.0), 0.5), 0.16))
-    r = [_hash(nt, k, seed, 3.0 * i + 1.0) for i in range(4)]
-    present = _math(nt, "GREATER_THAN", r[0], TRACK_PRESENT)
+    lateral = _math(nt, "MULTIPLY", _math(nt, "SUBTRACT", g, k), CRENEL_STEP)
+    # the track leans with the wind and wanders from stone to stone
+    drift = _math(nt, "MULTIPLY", _noise(nt, _combine(nt, _math(nt, "MULTIPLY", k, 5.3), _math(nt, "MULTIPLY", s, 0.35)), 1.0, 2.0), 0.32)
+    wander = _math(nt, "MULTIPLY", _math(nt, "SUBTRACT", _noise(nt, _combine(nt, _math(nt, "MULTIPLY", g, 3.1), _math(nt, "MULTIPLY", s, 1.1)), 3.0, 2.0), 0.5), 0.14)
+    lateral = _math(nt, "ABSOLUTE", _math(nt, "ADD", _math(nt, "ADD", lateral, wander), _math(nt, "MULTIPLY", _math(nt, "ADD", drift, -0.16), _range(nt, s, 0.0, 4.0, 0.0, 1.0))))
+    r = [_hash(nt, k, seed, 3.0 * i + 1.0) for i in range(5)]
+    cluster = _noise(nt, _math(nt, "ADD", _math(nt, "MULTIPLY", k, 0.42), _math(nt, "MULTIPLY", seed, 0.173)), 1.0, 2.0, dims="1D")
+    score = _math(nt, "ADD", r[0], _math(nt, "MULTIPLY", _math(nt, "SUBTRACT", cluster, 0.5), 1.1))
+    present = _math(nt, "GREATER_THAN", score, 1.0 - TRACK_SHARE)
+    spout = _math(nt, "MULTIPLY", _math(nt, "GREATER_THAN", r[4], 1.0 - SPOUT_SHARE), present)
     lo, hi = TRACK_LEN
-    length = _math(nt, "MULTIPLY_ADD", _math(nt, "POWER", r[1], 1.3), hi - lo, lo)
-    half = _math(nt, "ADD", _math(nt, "MULTIPLY_ADD", r[2], 0.08, 0.10), _smooth(nt, s, 0.0, 1.2, 0.12, 0.0))
+    slo, shi = SPOUT_LEN
+    length = _lerp(nt, spout, _math(nt, "MULTIPLY_ADD", _math(nt, "POWER", r[1], TRACK_LEN_POWER), hi - lo, lo),
+                   _math(nt, "MULTIPLY_ADD", r[1], shi - slo, slo))
+    half_base = _math(nt, "MULTIPLY_ADD", _math(nt, "POWER", r[2], 1.5), 0.22, 0.06)
+    half = _math(nt, "ADD", _math(nt, "ADD", half_base, _math(nt, "MULTIPLY", spout, 0.045)), _smooth(nt, s, 0.0, 1.2, 0.10, 0.0))
     across = _range(nt, _math(nt, "DIVIDE", lateral, half), 0.45, 1.0, 1.0, 0.0, smooth=True)
     along = _math(nt, "MULTIPLY", _range(nt, s, -0.05, 0.15),
                   _range(nt, s, _math(nt, "MULTIPLY", length, 0.3), length, 1.0, 0.0, smooth=True))
     broken = _range(nt, _noise(nt, _combine(nt, _math(nt, "MULTIPLY", g, 1.3), _math(nt, "MULTIPLY", s, 0.9)), 2.2, 3.0),
-                    0.30, 0.60, 0.35, 1.0)
-    strength = _math(nt, "MULTIPLY_ADD", r[3], 0.4, 0.6)
-    return _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", present, across), _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", along, broken), strength))
+                    0.30, 0.60, 0.30, 1.0)
+    fibres = _range(nt, _noise(nt, _combine(nt, _math(nt, "MULTIPLY", g, 9.0), _math(nt, "MULTIPLY", s, 0.5)), 1.0, 2.0), 0.30, 0.70, 0.55, 1.0)
+    strength = _math(nt, "MULTIPLY_ADD", r[3], 0.45, 0.55)
+    strength = _math(nt, "ADD", strength, _math(nt, "MULTIPLY", spout, 0.3))
+    tracks = _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", present, across),
+                   _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", along, broken), _math(nt, "MULTIPLY", fibres, strength)))
+    lime_across = _range(nt, _math(nt, "DIVIDE", lateral, 0.05), 0.2, 1.0, 1.0, 0.0, smooth=True)
+    lime_along = _math(nt, "MULTIPLY", _range(nt, s, 0.0, 0.1), _range(nt, s, 0.4, 1.9, 1.0, 0.0, smooth=True))
+    return tracks, _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", spout, lime_across), lime_along)
 
 
 def _patches(nt, u, hg, seed):
@@ -432,6 +494,81 @@ def _putlogs(nt, u, hg, seed):
     return hole, lip, low
 
 
+def _rows(nt, v, period_len, count, var, salt):
+    """Rows of random height, `count` per period of `period_len` m with random shares of the period.
+
+    Returns (period, t, start, end, row): the period index, the position in the period (0..1), the
+    lower and upper edge of the row under it in the same units, and a running row number.
+    """
+    t_full = _math(nt, "MULTIPLY", v, 1.0 / period_len)
+    period = _math(nt, "FLOOR", t_full)
+    t = _math(nt, "SUBTRACT", t_full, period)
+    w = [_math(nt, "MULTIPLY_ADD", _hash(nt, period, salt + k), var, 1.0) for k in range(count)]
+    total = w[0]
+    for x in w[1:]:
+        total = _math(nt, "ADD", total, x)
+    cum, acc = [], None
+    for x in w:
+        acc = x if acc is None else _math(nt, "ADD", acc, x)
+        cum.append(_math(nt, "DIVIDE", acc, total))
+    above = [_math(nt, "GREATER_THAN", t, c) for c in cum[:-1]]  # above[k]: t is past the end of row k
+    start, end, row = 0.0, cum[0], _math(nt, "MULTIPLY", period, float(count))
+    for k, a in enumerate(above):
+        lower = cum[k - 1] if k else 0.0
+        start = _math(nt, "ADD", start, _math(nt, "MULTIPLY", a, _math(nt, "SUBTRACT", cum[k], lower)))
+        end = _math(nt, "ADD", end, _math(nt, "MULTIPLY", a, _math(nt, "SUBTRACT", cum[k + 1], cum[k])))
+        row = _math(nt, "ADD", row, a)
+    return period, t, start, end, row
+
+
+def _slabs(nt, wx, wy):
+    """Flagstone paving: rectangular slabs 0.5-0.9 m across, laid in rows along the first coordinate.
+
+    Returns a dict with `joint` (1 in the narrow dirt joints), `arris` (1 just outside a joint,
+    fading), `cavity` (0 at a joint, 1 inside the slab), `face` (0 at the edge, 1 inside),
+    `inner` (1 away from the edges), `bowl` (1 in the middle of the slab), and per-slab randoms
+    `rand`, `tone`, `wear`, `wear2`.
+    """
+    wob = _split(nt, _noise(nt, _combine(nt, wx, wy), 5.0, 2.0, color=True))
+    u1 = _math(nt, "MULTIPLY_ADD", _math(nt, "SUBTRACT", wob[0], 0.5), 0.05, wx)
+    v1 = _math(nt, "MULTIPLY_ADD", _math(nt, "SUBTRACT", wob[1], 0.5), 0.04, wy)
+    period, t, start, end, row = _rows(nt, v1, SLAB_PERIOD, SLAB_ROWS, SLAB_ROW_VAR, 60.0)
+    length = _math(nt, "MULTIPLY_ADD", _hash(nt, row, 61.5), SLAB_LEN[1] - SLAB_LEN[0], SLAB_LEN[0])
+    p = _math(nt, "MULTIPLY_ADD", _hash(nt, row, 62.5), 9.0, u1)
+    c = _math(nt, "FLOOR", _math(nt, "DIVIDE", p, length))
+
+    def joint_x(i):
+        return _math(nt, "MULTIPLY", length, _math(nt, "MULTIPLY_ADD", _math(nt, "SUBTRACT", _hash(nt, i, row, 63.5), 0.5),
+                                                    SLAB_JITTER, i))
+
+    block = _math(nt, "ADD", _math(nt, "SUBTRACT", c, _math(nt, "LESS_THAN", p, joint_x(c))),
+                  _math(nt, "GREATER_THAN", p, joint_x(_math(nt, "ADD", c, 1.0))))
+    x0, x1 = joint_x(block), joint_x(_math(nt, "ADD", block, 1.0))
+    height = _math(nt, "MULTIPLY", _math(nt, "SUBTRACT", end, start), SLAB_PERIOD)
+    du = _math(nt, "MINIMUM", _math(nt, "SUBTRACT", p, x0), _math(nt, "SUBTRACT", x1, p))
+    dv = _math(nt, "MULTIPLY", _math(nt, "MINIMUM", _math(nt, "SUBTRACT", t, start), _math(nt, "SUBTRACT", end, t)), SLAB_PERIOD)
+    de = _math(nt, "MINIMUM", du, dv)  # meters to the nearest joint line
+    # position in the slab: 0 at an edge, 1 in the middle
+    mid = _math(nt, "MINIMUM", _math(nt, "DIVIDE", _math(nt, "MULTIPLY", du, 2.0), _math(nt, "MAXIMUM", _math(nt, "SUBTRACT", x1, x0), 0.05)),
+                _math(nt, "DIVIDE", _math(nt, "MULTIPLY", dv, 2.0), _math(nt, "MAXIMUM", height, 0.05)))
+    wide = _range(nt, _noise(nt, _combine(nt, wx, wy), 6.0, 2.0), 0.25, 0.75, 0.0, 1.0)
+    half = _math(nt, "MULTIPLY_ADD", wide, SLAB_JOINT[1] - SLAB_JOINT[0], SLAB_JOINT[0])
+    joint = _range(nt, de, _math(nt, "ADD", half, 0.004), _math(nt, "SUBTRACT", half, 0.004), 0.0, 1.0, smooth=True)
+
+    def slab_hash(k):
+        return _hash(nt, block, row, k)
+
+    return {
+        "joint": joint,
+        "arris": _range(nt, de, half, _math(nt, "ADD", half, ARRIS), 1.0, 0.0, smooth=True),
+        "cavity": _range(nt, de, half, _math(nt, "ADD", half, CAVITY), 0.0, 1.0, smooth=True),
+        "face": _range(nt, de, half, _math(nt, "ADD", half, FACE_ROUND), 0.0, 1.0, smooth=True),
+        "inner": _range(nt, de, 0.05, 0.22, 0.0, 1.0, smooth=True),
+        "bowl": _range(nt, mid, 0.0, 1.0, 0.0, 1.0, smooth=True),
+        "rand": slab_hash(64.5), "tone": slab_hash(65.5), "wear": slab_hash(66.5), "wear2": slab_hash(67.5),
+    }
+
+
 def _courses(nt, u, v, quoin, plinth_of, wz, side, scale, fresh):
     """Level courses of random height, each with its own block length and wandering joints.
 
@@ -449,24 +586,7 @@ def _courses(nt, u, v, quoin, plinth_of, wz, side, scale, fresh):
                _math(nt, "MULTIPLY_ADD", _math(nt, "SUBTRACT", warp[1], 0.5), EDGE_WARP[1], v))
 
     # COURSES courses per period, with random shares of the period height
-    t_full = _math(nt, "MULTIPLY", v1, 1.0 / PERIOD)
-    period = _math(nt, "FLOOR", t_full)
-    t = _math(nt, "SUBTRACT", t_full, period)
-    w = [_math(nt, "MULTIPLY_ADD", _hash(nt, period, 10.0 + k), COURSE_VAR, 1.0) for k in range(COURSES)]
-    total = w[0]
-    for x in w[1:]:
-        total = _math(nt, "ADD", total, x)
-    cum, acc = [], None
-    for x in w:
-        acc = x if acc is None else _math(nt, "ADD", acc, x)
-        cum.append(_math(nt, "DIVIDE", acc, total))
-    above = [_math(nt, "GREATER_THAN", t, c) for c in cum[:-1]]  # above[k]: t is past the end of course k
-    start, end, row = 0.0, cum[0], _math(nt, "MULTIPLY", period, float(COURSES))
-    for k, a in enumerate(above):
-        lower = cum[k - 1] if k else 0.0
-        start = _math(nt, "ADD", start, _math(nt, "MULTIPLY", a, _math(nt, "SUBTRACT", cum[k], lower)))
-        end = _math(nt, "ADD", end, _math(nt, "MULTIPLY", a, _math(nt, "SUBTRACT", cum[k + 1], cum[k])))
-        row = _math(nt, "ADD", row, a)
+    period, t, start, end, row = _rows(nt, v1, PERIOD, COURSES, COURSE_VAR, 10.0)
     dv = _math(nt, "MULTIPLY", _math(nt, "MINIMUM", _math(nt, "SUBTRACT", t, start),
                                       _math(nt, "SUBTRACT", end, t)), PERIOD)
 
@@ -529,24 +649,22 @@ def _courses(nt, u, v, quoin, plinth_of, wz, side, scale, fresh):
     vfrac = _math(nt, "DIVIDE", _math(nt, "SUBTRACT", t, start), _math(nt, "MAXIMUM", _math(nt, "SUBTRACT", end, start), 0.02),
                   clamp=True)
 
-    # each stone wears its own arris: the soft edge band is wider on some stones than on others
+    # joints: narrow, filled to the face; each stretch of joint has its own width, and where the
+    # pointing has eroded the joint is wider and deeper. Distances are in pattern units.
     mind = _math(nt, "MINIMUM", du, dv)
-    band = _math(nt, "MULTIPLY_ADD", wear, JOINT * (JOINT_VAR[1] - JOINT_VAR[0]), JOINT * JOINT_VAR[0])
-    edge = _range(nt, mind, 0.0, band, 1.0, 0.0, smooth=True)  # 1 on joint lines
     grid = _combine(nt, p, v1)
-    # joint width varies along its length; where the pointing has eroded the joint is wider and deeper
-    wide = _range(nt, _noise(nt, grid, 14.0, 2.0), 0.25, 0.75, *JOINT_WIDTH)
-    erode = _math(nt, "MULTIPLY", _range(nt, _noise(nt, grid, 2.3, 3.0), 0.42, 0.60, 0.0, 1.0, smooth=True),
+    wide = _range(nt, _noise(nt, grid, 14.0, 2.0), 0.25, 0.75, 0.0, 1.0)
+    erode = _math(nt, "MULTIPLY", _range(nt, _noise(nt, grid, 2.3, 3.0), *ERODE_RANGE, 0.0, 1.0, smooth=True),
                   _math(nt, "SUBTRACT", 1.0, fresh))
-    joint = _range(nt, _math(nt, "ADD", _math(nt, "ADD", edge, wide), _math(nt, "MULTIPLY", erode, ERODE_WIDEN)),
-                   *JOINT_CUT, smooth=True)
+    half = _math(nt, "MULTIPLY", _math(nt, "ADD", _math(nt, "MULTIPLY_ADD", wide, JOINT_HALF[1] - JOINT_HALF[0], JOINT_HALF[0]),
+                                       _math(nt, "MULTIPLY", erode, ERODE_HALF)), scale)
+    soft = _math(nt, "MULTIPLY", scale, JOINT_SOFT)
+    joint = _range(nt, mind, _math(nt, "ADD", half, soft), _math(nt, "SUBTRACT", half, soft), 0.0, 1.0, smooth=True)
     joint = _math(nt, "MAXIMUM", joint, _range(nt, _math(nt, "ABSOLUTE", _math(nt, "SUBTRACT", quoin, 0.5)), 0.0, 0.03, 1.0, 0.0, smooth=True))
-    rim = _math(nt, "MULTIPLY", _range(nt, edge, 0.04, 0.5), _math(nt, "SUBTRACT", 1.0, joint))
-    # stones shade up from the recessed joint; the distance differs from stone to stone
-    cav_k = _math(nt, "MULTIPLY_ADD", wear2, CAVITY_VAR[1] - CAVITY_VAR[0], CAVITY_VAR[0])
-    cavity = _range(nt, mind, _math(nt, "MULTIPLY", cav_k, CAVITY[0]), _math(nt, "MULTIPLY", cav_k, CAVITY[1]), 0.0, 1.0, smooth=True)
-    # block faces are slightly domed, some more than others
-    dome = _math(nt, "SUBTRACT", 1.0, edge)
+    # the worn arris, the shade in the recessed joint and the barely rounded face
+    arris = _range(nt, mind, half, _math(nt, "ADD", half, _math(nt, "MULTIPLY", scale, ARRIS)), 1.0, 0.0, smooth=True)
+    cavity = _range(nt, mind, half, _math(nt, "ADD", half, _math(nt, "MULTIPLY", scale, CAVITY)), 0.0, 1.0, smooth=True)
+    face = _range(nt, mind, half, _math(nt, "ADD", half, _math(nt, "MULTIPLY", scale, FACE_ROUND)), 0.0, 1.0, smooth=True)
 
     # a corner of some stones has broken off: the break line is a diagonal with a ragged edge
     right = _math(nt, "GREATER_THAN", stone_hash(29.5), 0.5)
@@ -561,8 +679,8 @@ def _courses(nt, u, v, quoin, plinth_of, wz, side, scale, fresh):
     corner = _math(nt, "MULTIPLY", _math(nt, "LESS_THAN", cm, 1.0), chip_on)
     corner_line = _math(nt, "MULTIPLY", _range(nt, _math(nt, "ABSOLUTE", _math(nt, "SUBTRACT", cm, 1.02)), 0.0, 0.2, 1.0, 0.0, smooth=True),
                         chip_on)
-    return {"joint": joint, "rim": rim, "rand": rand, "tone": tone, "dome": dome, "grid": grid,
-            "replaced": replaced, "vfrac": vfrac, "cavity": cavity, "damage": damage,
+    return {"joint": joint, "arris": arris, "cavity": cavity, "face": face, "rand": rand, "tone": tone,
+            "grid": grid, "replaced": replaced, "vfrac": vfrac, "damage": damage,
             "outlier": outlier, "rust": rust, "wear": wear, "wear2": wear2, "lx": lx,
             "tilt_u": tilt_u, "tilt_v": tilt_v, "erode": erode, "corner": corner, "corner_line": corner_line}
 
@@ -579,21 +697,8 @@ def build(mat, nt, bsdf):
     # along-wall: x on faces turned toward y or z, y on faces turned toward x
     u = _math(nt, "MULTIPLY_ADD", y, ax, _math(nt, "MULTIPLY", x, _math(nt, "ADD", ay, az)))
     gu = _math(nt, "MULTIPLY_ADD", gy, ax, _math(nt, "MULTIPLY", gx, _math(nt, "ADD", ay, az)))
-    # height: z on walls, y on horizontal faces
-    v = _math(nt, "MULTIPLY_ADD", y, az, _math(nt, "MULTIPLY", z, _math(nt, "SUBTRACT", 1.0, az)))
     top = _smooth(nt, az, 0.55, 0.80)  # 1 on horizontal faces
     side = _math(nt, "SUBTRACT", 1.0, top)
-
-    # ---- the object's own extents: distance below its top edge, size class, crenel pitch ----
-    half_h = _math(nt, "MINIMUM", _math(nt, "MAXIMUM", _half_extent(nt, z, gz), 0.02), 25.0)
-    below = _math(nt, "MAXIMUM", _math(nt, "SUBTRACT", half_h, z), 0.0)
-    height_total = _math(nt, "MULTIPLY", half_h, 2.0)
-    small = _range(nt, height_total, 1.2, 2.4, 1.0, 0.0, smooth=True)  # merlons, parapets, caps, loose stones
-    tall = _smooth(nt, height_total, 2.0, 3.2)  # wall boxes: a track continues below the parapet
-    half_l = _math(nt, "MINIMUM", _math(nt, "MAXIMUM", _half_extent(nt, u, gu), 0.1), 40.0)
-    long_wall = _smooth(nt, half_l, 1.0, 1.7)
-    gaps = _math(nt, "FLOOR", _math(nt, "DIVIDE", _math(nt, "ADD", _math(nt, "MULTIPLY", half_l, 2.0), CRENEL_GAP), CRENEL_STEP))
-    gap_pos = _math(nt, "SUBTRACT", _math(nt, "DIVIDE", u, CRENEL_STEP), _math(nt, "FRACT", _math(nt, "MULTIPLY", gaps, 0.5)))
 
     # world position and normal: macro weathering uses them, so no two wall areas look alike
     geo = _node(nt, "ShaderNodeNewGeometry")
@@ -601,6 +706,27 @@ def build(mat, nt, bsdf):
     wx, wy, wz = _split(nt, wp)
     wxy = _combine(nt, wx, wy)
     wnx, wny, wnz = _split(nt, geo.outputs["Normal"])
+    # the course pattern runs along the wall and up the world z axis, so every box of a wall shares it
+    axis_x = _node(nt, "ShaderNodeVectorTransform", {"Vector": (1.0, 0.0, 0.0)},
+                   vector_type="VECTOR", convert_from="OBJECT", convert_to="WORLD").outputs[0]
+    axis_y = _node(nt, "ShaderNodeVectorTransform", {"Vector": (0.0, 1.0, 0.0)},
+                   vector_type="VECTOR", convert_from="OBJECT", convert_to="WORLD").outputs[0]
+    along_x, along_y = _dot(nt, wp, axis_x), _dot(nt, wp, axis_y)
+    uw = _math(nt, "MULTIPLY_ADD", along_y, ax, _math(nt, "MULTIPLY", along_x, _math(nt, "ADD", ay, az)))
+    vw = _lerp(nt, top, wz, wy)
+
+    # ---- the object's own extents: distance below its top edge, size class, crenel pitch ----
+    half_h = _math(nt, "MINIMUM", _math(nt, "MAXIMUM", _half_extent(nt, z, gz), 0.02), 25.0)
+    below = _math(nt, "MAXIMUM", _math(nt, "SUBTRACT", half_h, z), 0.0)
+    height_total = _math(nt, "MULTIPLY", half_h, 2.0)
+    small = _range(nt, height_total, 1.2, 2.4, 1.0, 0.0, smooth=True)  # merlons, parapets, caps, loose stones
+    thin = _range(nt, height_total, 0.14, 0.30, 1.0, 0.0, smooth=True)  # coping and cap stones: one stone each
+    tall = _smooth(nt, height_total, 2.0, 3.2)  # wall boxes: a track continues below the parapet
+    half_l = _math(nt, "MINIMUM", _math(nt, "MAXIMUM", _half_extent(nt, u, gu), 0.1), 40.0)
+    long_wall = _smooth(nt, half_l, 1.0, 1.7)
+    gaps = _math(nt, "FLOOR", _math(nt, "DIVIDE", _math(nt, "ADD", _math(nt, "MULTIPLY", half_l, 2.0), 0.55), CRENEL_STEP))
+    gap_pos = _math(nt, "SUBTRACT", _math(nt, "DIVIDE", u, CRENEL_STEP), _math(nt, "FRACT", _math(nt, "MULTIPLY", gaps, 0.5)))
+
     up = _smooth(nt, wnz, 0.80, 0.95)  # 1 on faces that look at the sky
     topup = _math(nt, "MAXIMUM", top, up)
     shade = _range(nt, _math(nt, "ADD", _math(nt, "MULTIPLY", wnx, MOON_FROM[0]), _math(nt, "MULTIPLY", wny, MOON_FROM[1])),
@@ -630,9 +756,9 @@ def build(mat, nt, bsdf):
         return _lerp(nt, inward, low, yard)
 
     plinth = _math(nt, "MULTIPLY", plinth_of(wz), side)
-    scale = _lerp(nt, top, 1.0, _lerp(nt, small, FLAG_SCALE, CAP_SCALE))
+    scale = _lerp(nt, top, 1.0, CAP_SCALE)
 
-    # ---- pattern: one evaluation, at wall scale on walls and flag scale on tops ----
+    # ---- pattern: coursed stone on side faces, flagstones on tops ----
     # `dressed` is 1 on stones that are single chiseled pieces (arch ring, jambs): no course
     # pattern, a paler tone and a random tone per object. Callers copy the material and set it.
     sw = nt.nodes.new("ShaderNodeValue")
@@ -642,6 +768,8 @@ def build(mat, nt, bsdf):
     obj_rand = _node(nt, "ShaderNodeObjectInfo").outputs["Random"]
     wall_only = _math(nt, "MULTIPLY", side, plain)
     walls = _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", wall_only, tall), _math(nt, "SUBTRACT", 1.0, small))  # big rubble walls
+    courses_on = _math(nt, "MULTIPLY", plain, _math(nt, "SUBTRACT", 1.0, thin))
+    flag_on = _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", top, courses_on), _math(nt, "SUBTRACT", 1.0, small))
 
     # repair patches: another stone in a block size of its own, outlined by new mortar
     p_in, p_edge, p_pick, p_size = _patches(nt, u, hg, seed)
@@ -649,17 +777,29 @@ def build(mat, nt, bsdf):
     p_line = _math(nt, "MULTIPLY", p_edge, walls)
     p_scale = _math(nt, "MULTIPLY", scale, _lerp(nt, pm, 1.0, _math(nt, "MULTIPLY_ADD", p_size, PATCH_SCALE[1] - PATCH_SCALE[0], PATCH_SCALE[0])))
     p_shift = _math(nt, "MULTIPLY", pm, _math(nt, "MULTIPLY_ADD", p_pick, 7.0, 1.3))
-    pat = _courses(nt, _math(nt, "ADD", _math(nt, "MULTIPLY", u, p_scale), p_shift),
-                   _math(nt, "ADD", _math(nt, "MULTIPLY", v, p_scale), _math(nt, "MULTIPLY", p_shift, 0.43)),
+    pat = _courses(nt, _math(nt, "ADD", _math(nt, "MULTIPLY", uw, p_scale), p_shift),
+                   _math(nt, "ADD", _math(nt, "MULTIPLY", vw, p_scale), _math(nt, "MULTIPLY", p_shift, 0.43)),
                    quoin, plinth_of, wz, side, p_scale, pm)
-    joint = _math(nt, "MAXIMUM", _math(nt, "MULTIPLY", pat["joint"], plain), p_line)
-    rim = _math(nt, "MULTIPLY", pat["rim"], plain)
-    rand = _lerp(nt, dressed, pat["rand"], obj_rand)
-    tone_r = _lerp(nt, dressed, pat["tone"], _hash(nt, obj_rand, 3.0, 3.0))
-    new = _math(nt, "MULTIPLY", pat["replaced"], _math(nt, "MULTIPLY", side, plain))  # newer stones, wall faces only
+    fl = _slabs(nt, along_x, along_y)
+
+    def pick(wall, flag):
+        return _lerp(nt, flag_on, wall, flag)
+
+    wall_face = _math(nt, "MULTIPLY", courses_on, _math(nt, "SUBTRACT", 1.0, top))  # top faces have no course joints
+    joint = _math(nt, "MAXIMUM", _math(nt, "MAXIMUM", _math(nt, "MULTIPLY", pat["joint"], wall_face),
+                                       _math(nt, "MULTIPLY", fl["joint"], flag_on)), p_line)
+    arris = _math(nt, "MULTIPLY", pick(pat["arris"], fl["arris"]), _math(nt, "MULTIPLY", courses_on, _math(nt, "MAXIMUM", flag_on, side)))
+    rim = _math(nt, "MULTIPLY", arris, _math(nt, "SUBTRACT", 1.0, joint))
+    cavity = pick(_lerp(nt, wall_face, 1.0, pat["cavity"]), fl["cavity"])
+    rand = _lerp(nt, dressed, pick(pat["rand"], fl["rand"]), obj_rand)
+    tone_r = _lerp(nt, dressed, pick(pat["tone"], fl["tone"]), _hash(nt, obj_rand, 3.0, 3.0))
+    wear = pick(pat["wear"], fl["wear"])
+    wear2 = pick(pat["wear2"], fl["wear2"])
+    new = _math(nt, "MULTIPLY", pat["replaced"], wall_only)  # newer stones, wall faces only
     grid = pat["grid"]
-    wear, wear2 = pat["wear"], pat["wear2"]
-    f_worn = _math(nt, "MULTIPLY", pat["dome"], _range(nt, rand, 0.4, 0.7))  # some slabs have sunk and hold water
+    # some slabs have sunk and hold water: the dish of a flag, a lower-lying wall top or a worn cap
+    f_worn = _lerp(nt, flag_on, _math(nt, "MULTIPLY", pat["face"], _range(nt, rand, 0.4, 0.7)),
+                   _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", fl["inner"], fl["bowl"]), _range(nt, wear2, 0.50, 0.80, 0.0, 1.0)))
 
     # putlog holes: rows at scaffold height on the big walls
     hole, hole_lip, hole_low = _putlogs(nt, u, hg, seed)
@@ -668,7 +808,18 @@ def build(mat, nt, bsdf):
     hole = _math(nt, "MULTIPLY", hole, hole_gate)
     hole_lip = _math(nt, "MULTIPLY", hole_lip, hole_gate)
 
-    # ---- stone color: per-stone family and tone, mottling, grain, shaded edges, chipped rim ----
+    # ---- large zones: areas of metres that are darker, lighter, cooler, warmer ----
+    zone = _range(nt, _noise(nt, _scaled(nt, wp, (0.16, 0.16, 0.24)), 1.0, 2.0), 0.35, 0.65, *ZONE_BIG)
+    zone = _math(nt, "MULTIPLY", zone, _range(nt, _noise(nt, _scaled(nt, wp, (0.55, 0.55, 0.65), (3.0, 7.0, 1.0)), 1.0, 2.0), 0.35, 0.65, *ZONE_MID))
+    zone = _math(nt, "MULTIPLY", zone, _lerp(nt, _math(nt, "MULTIPLY", _math(nt, "SUBTRACT", 1.0, windward), side), 1.0, LEEWARD_LIGHT))
+    # the lower wall is damper and darker; the upper wall dries
+    zone = _math(nt, "MULTIPLY", zone, _range(nt, hg, 3.2, 0.8, 1.0, LOWER_DARK, smooth=True))
+    hue = _range(nt, _noise(nt, _scaled(nt, wp, (0.14, 0.14, 0.20), (8.0, 1.0, 15.0)), 1.0, 2.0), 0.30, 0.70)
+    # sheltered stone under a sill stays pale
+    dry = _max_of(nt, [_math(nt, "MULTIPLY", _plume(nt, wxy, wz, (s[0], s[1], s[2]), -1, s[3], 0.12, s[4]), 0.9)
+                       for s in _dry_sources(plan)])
+
+    # ---- stone color: per-stone family and tone, mottling, grain, chipped arrises ----
     fam = _mix(nt, pm, _ramp(nt, rand, STONE_FAMILIES), _ramp(nt, p_pick, PATCH_STONES, constant=True))
     outlier = pat["outlier"]
     pale = _math(nt, "GREATER_THAN", outlier, 1.0 - OUTLIER)
@@ -677,18 +828,13 @@ def build(mat, nt, bsdf):
                                                _math(nt, "MULTIPLY", pale, OUTLIER_GAIN)))
     gain = _math(nt, "MULTIPLY", _math(nt, "MULTIPLY_ADD", tone_r, STONE_GAIN[1] - STONE_GAIN[0], STONE_GAIN[0]), outlier_gain)
     gain = _lerp(nt, pm, gain, _math(nt, "MULTIPLY_ADD", pat["tone"], PATCH_GAIN[1] - PATCH_GAIN[0], PATCH_GAIN[0]))
+    gain = _math(nt, "MULTIPLY", gain, _lerp(nt, flag_on, 1.0, _math(nt, "MULTIPLY_ADD", fl["tone"], 0.40, 0.80)))  # slabs differ a little more than stones
     mottle_k = _math(nt, "MULTIPLY_ADD", wear, 1.1, 0.5)  # some stones are plain, some cloudy
     mottle = _math(nt, "MULTIPLY_ADD", _math(nt, "SUBTRACT", _range(nt, _noise(nt, grid, 5.5, 5.0, rough=0.6), 0.25, 0.75, *MOTTLE), 1.0),
                    mottle_k, 1.0)
     grain = _range(nt, _noise(nt, pos, 40.0, 3.0), 0.35, 0.65, *GRAIN)
-    # the lit upper edge and shaded lower edge of each stone, and the shade in the recessed joint
-    vf = pat["vfrac"]
-    light_k = _math(nt, "MULTIPLY_ADD", wear2, EDGE_LIGHT_VAR[1] - EDGE_LIGHT_VAR[0], EDGE_LIGHT_VAR[0])
-    shade_k = _math(nt, "MULTIPLY_ADD", wear, EDGE_LIGHT_VAR[1] - EDGE_LIGHT_VAR[0], EDGE_LIGHT_VAR[0])
-    relief = _math(nt, "SUBTRACT",
-                   _math(nt, "MULTIPLY_ADD", _range(nt, vf, 0.75, 1.0, 0.0, 1.0, smooth=True), _math(nt, "MULTIPLY", light_k, EDGE_LIGHT[0]), 1.0),
-                   _math(nt, "MULTIPLY", _range(nt, vf, 0.25, 0.0, 0.0, 1.0, smooth=True), _math(nt, "MULTIPLY", shade_k, EDGE_LIGHT[1])))
-    relief = _math(nt, "MULTIPLY", relief, _math(nt, "MULTIPLY_ADD", pat["cavity"], 0.20, 0.80))
+    # the stone shades up from its recessed edge; there is no lit rim and no per-stone light and shade
+    relief = _math(nt, "SUBTRACT", 1.0, _math(nt, "MULTIPLY", _math(nt, "SUBTRACT", 1.0, cavity), CAVITY_DARK))
     relief = _lerp(nt, plain, 1.0, relief)
     stone = _mix(nt, 1.0, fam, _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", mottle, grain),
                                      _math(nt, "MULTIPLY", gain, relief)), "MULTIPLY")
@@ -697,23 +843,24 @@ def build(mat, nt, bsdf):
     rust = _math(nt, "MULTIPLY", _math(nt, "GREATER_THAN", pat["rust"], 1.0 - RUST_SHARE),
                  _math(nt, "MULTIPLY", _range(nt, _noise(nt, grid, 3.5, 3.0), 0.30, 0.65), _math(nt, "SUBTRACT", 1.0, pm)))
     stone = _mix(nt, _math(nt, "MULTIPLY", rust, plain), stone, _mix(nt, 1.0, stone, RUST, "MULTIPLY"))
-    chip_k = _math(nt, "MULTIPLY_ADD", wear, 1.5, 0.3)  # worn arrises chip to different degrees
-    chip = _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", rim, _range(nt, _noise(nt, pos, 26.0, 3.0), 0.46, 0.64)), chip_k)
-    stone = _mix(nt, _math(nt, "MULTIPLY", chip, 0.4), stone, CHIP)
-    # large soft light and dark areas; whole areas lean cool or warm
-    tone_sv = _scaled(nt, wp, (0.32, 0.32, 0.2))
-    stone = _mix(nt, 1.0, stone, _range(nt, _noise(nt, tone_sv, 1.0, 3.0), 0.25, 0.75, *MACRO), "MULTIPLY")
-    hue = _range(nt, _noise(nt, _scaled(nt, wp, (0.2, 0.2, 0.2), (8.0, 1.0, 15.0)), 1.0, 2.0), 0.35, 0.65)
+    # arrises are chipped here and there: small irregular pale spots, not a rim
+    chip_k = _math(nt, "MULTIPLY_ADD", wear, 1.2, 0.2)
+    chip = _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", rim, _range(nt, _noise(nt, pos, 30.0, 3.0), 0.60, 0.72)), chip_k)
+    stone = _mix(nt, _math(nt, "MULTIPLY", chip, 0.35), stone, CHIP)
+    stone = _mix(nt, 1.0, stone, zone, "MULTIPLY")
     stone = _mix(nt, 1.0, stone, _mix(nt, hue, HUE_COOL, HUE_WARM), "MULTIPLY")
+    stone = _mix(nt, _math(nt, "MULTIPLY", dry, side), stone, _mix(nt, 1.0, stone, DRY_TINT, "MULTIPLY"))
     stone = _mix(nt, new, stone, _mix(nt, 1.0, stone, REPLACED_GAIN, "MULTIPLY"))
-    # mortar: pale lime where the pointing holds, darker where it has eroded; mud between flags
+    # mortar: lime pointing close in value to the stone where it holds, darker where it has eroded;
+    # dirt between flags
     lime = _mix(nt, pm, LIME, LIME_NEW)
+    lime = _mix(nt, 1.0, lime, _range(nt, _noise(nt, grid, 3.0, 2.0), 0.3, 0.7, 0.9, 1.1), "MULTIPLY")
     joint_col = _mix(nt, top, _mix(nt, pat["erode"], lime, MORTAR), MUD)
     color = _mix(nt, joint, stone, joint_col)
     # a corner broke off some stones: fresh stone in the break, a dark line along the edge
     corner = _math(nt, "MULTIPLY", pat["corner"], walls)
-    color = _mix(nt, _math(nt, "MULTIPLY", corner, 0.8), color, CHIP)
-    color = _mix(nt, _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", pat["corner_line"], walls), 0.7), color, (0.5, 0.5, 0.52), "MULTIPLY")
+    color = _mix(nt, _math(nt, "MULTIPLY", corner, 0.45), color, CHIP)
+    color = _mix(nt, _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", pat["corner_line"], walls), 0.32), color, (0.62, 0.62, 0.64), "MULTIPLY")
 
     # ---- damage: fallen stones, collapsed areas, broken faces, cracks ----
     dmg = pat["damage"]
@@ -721,16 +868,14 @@ def build(mat, nt, bsdf):
     breach = _range(nt, _math(nt, "MULTIPLY_ADD", _math(nt, "SUBTRACT", dmg, 0.5), BREACH[1], breach_noise), BREACH[0], BREACH[0] + 0.01)
     gone = _math(nt, "MULTIPLY", _math(nt, "MAXIMUM", _math(nt, "GREATER_THAN", dmg, 1.0 - MISSING), breach), wall_only)
     gone = _math(nt, "MULTIPLY", gone, _math(nt, "SUBTRACT", 1.0, pm))  # a repair is sound
+    gone = _math(nt, "MULTIPLY", gone, _math(nt, "SUBTRACT", 1.0, thin))
     spall_zone = _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", _math(nt, "GREATER_THAN", dmg, SPALLED[0]), _math(nt, "LESS_THAN", dmg, SPALLED[1])),
                        _math(nt, "SUBTRACT", 1.0, gone))
     spall_noise = _noise(nt, pos, 4.0, 1.0)
     spall = _math(nt, "MULTIPLY", _range(nt, spall_noise, 0.52, 0.56), _math(nt, "MULTIPLY", spall_zone, wall_only))
-    spall_rim = _math(nt, "MULTIPLY", _range(nt, spall_noise, 0.46, 0.52), _math(nt, "SUBTRACT", 1.0, _range(nt, spall_noise, 0.52, 0.56)))
-    spall_rim = _math(nt, "MULTIPLY", spall_rim, _math(nt, "MULTIPLY", spall_zone, wall_only))
     core_col = _mix(nt, _range(nt, _noise(nt, pos, 9.0, 4.0), 0.3, 0.7), CORE_COLORS[0], CORE_COLORS[1])
     color = _mix(nt, gone, color, core_col)
-    color = _mix(nt, _math(nt, "MULTIPLY", spall, 0.7), color, (1.35, 1.35, 1.32), "MULTIPLY")  # fresh stone is paler
-    color = _mix(nt, _math(nt, "MULTIPLY", spall_rim, 0.6), color, (0.55, 0.55, 0.57), "MULTIPLY")
+    color = _mix(nt, _math(nt, "MULTIPLY", spall, 0.35), color, (1.20, 1.20, 1.18), "MULTIPLY")  # fresh stone is paler
     crack_region = _range(nt, _noise(nt, _scaled(nt, wp, (0.35, 0.35, 0.35), (5.0, 7.0, 1.0)), 1.0, 2.0), 0.62, 0.72)
     crack_n = _noise(nt, _scaled(nt, pos, (2.0, 2.0, 2.0), (4.0, 1.0, 9.0)), 1.0, 2.0, rough=0.5)
     crack = _math(nt, "MULTIPLY", _range(nt, _math(nt, "ABSOLUTE", _math(nt, "SUBTRACT", crack_n, 0.5)), CRACK_WIDTH, CRACK_WIDTH * 0.25, 0.0, 1.0),
@@ -740,65 +885,91 @@ def build(mat, nt, bsdf):
     color = _mix(nt, _math(nt, "MULTIPLY", hole_lip, 0.35), color, (0.55, 0.57, 0.58), "MULTIPLY")
     color = _mix(nt, hole, color, _mix(nt, hole_low, HOLE, HOLE_SILL))
 
-    # ---- water: tracks below the crenel gaps, fine runs, runoff below slits and sills ----
+    # ---- water: only where something sheds it ----
+    # how wet this stretch of wall is: streaks, runs and stains cluster where the coping leaks
+    wet_zone = _noise(nt, _scaled(nt, wp, (0.28, 0.28, 0.30), (6.0, 3.0, 5.0)), 1.0, 2.0)
     # a wall box continues the track that starts on the parapet above it
     sill_dist = _math(nt, "MULTIPLY_ADD", tall, PARAPET, below)
-    tracks = _math(nt, "MULTIPLY", _crenel_tracks(nt, gap_pos, sill_dist, seed), _math(nt, "MULTIPLY", long_wall, side))
-    fine = _math(nt, "MULTIPLY", _fine_runs(nt, u, sill_dist), _math(nt, "MULTIPLY", side, _math(nt, "SUBTRACT", 1.0, small)))
+    track_raw, spout_lime = _crenel_tracks(nt, gap_pos, sill_dist, seed)
+    on_wall = _math(nt, "MULTIPLY", long_wall, side)
+    tracks = _math(nt, "MULTIPLY", track_raw, on_wall)
+    spout_lime = _math(nt, "MULTIPLY", spout_lime, _math(nt, "MULTIPLY", on_wall, tall))
+    fine = _math(nt, "MULTIPLY", _fine_runs(nt, u, sill_dist, wet_zone), _math(nt, "MULTIPLY", side, _math(nt, "SUBTRACT", 1.0, small)))
     runoff = _max_of(nt, [_math(nt, "MULTIPLY", _plume(nt, wxy, wz, src, -1, *src[3:6]), src[6]) for src in _runoff_sources(plan)])
-    runs = _math(nt, "MAXIMUM", _math(nt, "MAXIMUM", tracks, _math(nt, "MULTIPLY", fine, 0.45)), _math(nt, "MULTIPLY", runoff, side))
+    runs = _math(nt, "MAXIMUM", _math(nt, "MAXIMUM", tracks, _math(nt, "MULTIPLY", fine, 0.38)), _math(nt, "MULTIPLY", runoff, side))
     color = _mix(nt, _math(nt, "MULTIPLY", runs, 0.95), color, TRACK_TINT, "MULTIPLY")
-    # wet band under the top edge, where the coping drips
-    top_band = _math(nt, "MULTIPLY", _range(nt, below, 0.7, 0.0, 0.0, 0.30, smooth=True), side)
+    color = _mix(nt, _math(nt, "MULTIPLY", spout_lime, 0.55), color, SPOUT_LIME, "MULTIPLY")
+    # wet band under the top edge, where the coping drips: patchy, heavier in the wet stretches
+    top_patch = _range(nt, _noise(nt, _scaled(nt, wp, (0.9, 0.9, 1.0), (2.0, 4.0, 0.0)), 1.0, 2.0), 0.30, 0.65, 0.35, 1.0)
+    top_band = _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", _range(nt, below, 0.7, 0.0, 0.0, 0.30, smooth=True), top_patch), side)
     color = _mix(nt, top_band, color, WET_TINT, "MULTIPLY")
-    # blotches of old grime, soot above flames
+    # blotches of old grime in the wet stretches; long stains only below a track or a sill
     big_sv = _scaled(nt, wp, (0.5, 0.5, 0.22))
-    stain = _math(nt, "MULTIPLY", _range(nt, _noise(nt, big_sv, 1.0, 4.0, rough=0.55), 0.48, 0.66, 0.0, 1.0, smooth=True), side)
-    # long vertical stains where water has run for years
-    vert = _range(nt, _noise(nt, _scaled(nt, wp, (1.6, 1.6, 0.22)), 1.0, 3.0), 0.42, 0.62, 0.0, 1.0, smooth=True)
-    stain = _math(nt, "MAXIMUM", stain, _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", vert, side), _range(nt, below, 0.2, 2.5, 0.2, 0.9)))
+    stain = _math(nt, "MULTIPLY", _range(nt, _noise(nt, big_sv, 1.0, 4.0, rough=0.55), 0.52, 0.70, 0.0, 1.0, smooth=True),
+                  _math(nt, "MULTIPLY", side, _range(nt, wet_zone, 0.35, 0.65, 0.3, 1.0)))
+    track_halo = _math(nt, "MULTIPLY", _math(nt, "MINIMUM", runs, 1.0), 0.6)
+    vert = _range(nt, _noise(nt, _scaled(nt, wp, (1.6, 1.6, 0.22)), 1.0, 3.0), 0.40, 0.60, 0.0, 1.0, smooth=True)
+    stain = _math(nt, "MAXIMUM", stain, _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", vert, side), track_halo))
     stain = _math(nt, "MULTIPLY", stain, _math(nt, "SUBTRACT", 1.0, _math(nt, "MULTIPLY", _math(nt, "MAXIMUM", new, pm), 0.7)))
-    color = _mix(nt, stain, color, STAIN_TINT, "MULTIPLY")
-    soot = _max_of(nt, [_math(nt, "MULTIPLY", _plume(nt, wxy, wz, src, 1, 0.14, 0.2, src[3]), src[4])
-                        for src in _soot_sources(plan)])  # narrow fans that widen as they rise
+    color = _mix(nt, _math(nt, "MULTIPLY", stain, 0.8), color, STAIN_TINT, "MULTIPLY")
+    # soot: a narrow fan that widens as it rises, and a fainter haze round it
+    soot_src = _soot_sources(plan)
+    soot = _max_of(nt, [_math(nt, "MULTIPLY", _plume(nt, wxy, wz, src, 1, 0.20, 0.24, src[3]), src[4]) for src in soot_src])
+    haze = _max_of(nt, [_math(nt, "MULTIPLY", _plume(nt, wxy, wz, src, 1, 0.40, 0.32, src[3] * 1.5), src[4] * 0.35) for src in soot_src])
+    soot = _math(nt, "MAXIMUM", soot, haze)
     color = _mix(nt, _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", soot, side), SOOT_MAX), color, (0.0, 0.0, 0.0))
 
-    # ---- foot of the wall: damp band, splash, mud spatter, rising damp ----
+    # ---- foot of the wall: contact soil, splash, rising damp, mud spatter, algae ----
     ragged = _math(nt, "SUBTRACT", _noise(nt, _scaled(nt, wp, (1.3, 1.3, 1.6)), 1.0, 3.0), 0.5)
-    hg_r = _math(nt, "ADD", hg, _math(nt, "MULTIPLY", ragged, 0.30))
-    splash = _math(nt, "MULTIPLY", _range(nt, hg_r, 0.36, 0.56, 1.0, 0.0, smooth=True), side)
-    rising = _math(nt, "MULTIPLY", _range(nt, _math(nt, "ADD", hg, _math(nt, "MULTIPLY", ragged, 1.2)), 0.5, 1.5, 1.0, 0.0, smooth=True), side)
-    # the band's top edge wanders between about 0.5 and 1.1 m, follows single stones, and sends tongues upward
+    ragged_fine = _math(nt, "SUBTRACT", _noise(nt, _scaled(nt, wp, (5.0, 5.0, 6.0), (2.0, 7.0, 1.0)), 1.0, 3.0), 0.5)
+    hg_r = _math(nt, "ADD", hg, _math(nt, "ADD", _math(nt, "MULTIPLY", ragged, 0.40), _math(nt, "MULTIPLY", ragged_fine, 0.14)))
+    # dirt packed into the corner, with narrow tongues that run up where mud ran down the wall
+    drip_n = _range(nt, _noise(nt, _scaled(nt, wp, (14.0, 14.0, 2.5), (1.0, 5.0, 2.0)), 1.0, 2.0), 0.50, 0.72)
+    contact_top = _math(nt, "MULTIPLY_ADD", drip_n, 0.30, 0.10)
+    contact = _math(nt, "MULTIPLY", _range(nt, hg_r, _math(nt, "SUBTRACT", contact_top, 0.05), _math(nt, "ADD", contact_top, 0.04), 1.0, 0.0, smooth=True), side)
+    splash = _math(nt, "MULTIPLY", _range(nt, hg_r, 0.42, 0.78, 1.0, 0.0, smooth=True), side)
+    rising = _math(nt, "MULTIPLY", _range(nt, _math(nt, "ADD", hg, _math(nt, "MULTIPLY", ragged, 1.4)), 0.6, 1.7, 1.0, 0.0, smooth=True), side)
+    # the band's top edge wanders between about 0.4 and 1.2 m, follows single stones, and sends tongues upward
     band_n = _range(nt, _noise(nt, _scaled(nt, wp, (1.1, 1.1, 1.0), (3.0, 6.0, 0.0)), 1.0, 3.0), 0.30, 0.70, -1.0, 1.0)
     band_fine = _noise(nt, _scaled(nt, wp, (4.0, 4.0, 2.2), (1.0, 2.0, 5.0)), 1.0, 3.0)
     band_top = _math(nt, "ADD", _math(nt, "MULTIPLY_ADD", band_n, DAMP_BAND[1], DAMP_BAND[0]),
-                     _math(nt, "MULTIPLY", _math(nt, "ADD", _math(nt, "SUBTRACT", band_fine, 0.5), _math(nt, "SUBTRACT", rand, 0.5)), 0.30))
-    band = _math(nt, "MULTIPLY", _range(nt, hg, _math(nt, "SUBTRACT", band_top, 0.12), _math(nt, "ADD", band_top, 0.10), 1.0, 0.0, smooth=True), side)
-    tongue_n = _range(nt, _noise(nt, _scaled(nt, wp, (2.8, 2.8, 0.30), (4.0, 1.0, 3.0)), 1.0, 3.0), 0.48, 0.66)
+                     _math(nt, "MULTIPLY", _math(nt, "ADD", _math(nt, "SUBTRACT", band_fine, 0.5), _math(nt, "SUBTRACT", rand, 0.5)), 0.40))
+    band = _math(nt, "MULTIPLY", _range(nt, hg, _math(nt, "SUBTRACT", band_top, 0.10), _math(nt, "ADD", band_top, 0.08), 1.0, 0.0, smooth=True), side)
+    tongue_n = _range(nt, _noise(nt, _scaled(nt, wp, (2.8, 2.8, 0.30), (4.0, 1.0, 3.0)), 1.0, 3.0), 0.44, 0.62)
     tongue = _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", tongue_n, _range(nt, hg, _math(nt, "ADD", band_top, 0.05),
-                                                                         _math(nt, "ADD", band_top, 0.85), 1.0, 0.0, smooth=True)), side)
-    damp = _math(nt, "MAXIMUM", band, _math(nt, "MULTIPLY", tongue, 0.75))
-    damp_deep = _math(nt, "MULTIPLY", damp, _range(nt, hg, 1.0, 0.0, 0.50, 1.0, smooth=True))  # darkest at the ground
+                                                                         _math(nt, "ADD", band_top, 1.0), 1.0, 0.0, smooth=True)), side)
+    damp = _math(nt, "MAXIMUM", band, _math(nt, "MULTIPLY", tongue, 0.8))
+    damp_deep = _math(nt, "MULTIPLY", damp, _range(nt, hg, 1.0, 0.0, 0.55, 1.0, smooth=True))  # darkest at the ground
+    # a faint pale tide mark where the damp stops, broken up
     tide = _math(nt, "MULTIPLY", _range(nt, _math(nt, "ABSOLUTE", _math(nt, "SUBTRACT", hg, band_top)), 0.0, 0.05, 1.0, 0.0, smooth=True), side)
-    foot_patch = _range(nt, _noise(nt, _scaled(nt, wp, (1.1, 1.1, 0.8), (9.0, 1.0, 3.0)), 1.0, 3.0), 0.38, 0.58, 0.3, 1.0)
-    color = _mix(nt, _math(nt, "MULTIPLY", rising, 0.75), color, DAMP_TINT, "MULTIPLY")
-    color = _mix(nt, _math(nt, "MULTIPLY", damp_deep, 0.75), color, BAND_TINT, "MULTIPLY")
-    color = _mix(nt, _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", tide, band), 0.30), color, (0.62, 0.64, 0.64), "MULTIPLY")
+    tide = _math(nt, "MULTIPLY", tide, _range(nt, _noise(nt, _scaled(nt, wp, (3.0, 3.0, 3.0), (5.0, 1.0, 2.0)), 1.0, 2.0), 0.45, 0.62))
+    color = _mix(nt, _math(nt, "MULTIPLY", rising, 0.85), color, DAMP_TINT, "MULTIPLY")
+    color = _mix(nt, _math(nt, "MULTIPLY", damp_deep, 0.85), color, BAND_TINT, "MULTIPLY")
+    color = _mix(nt, _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", tide, band), 0.18), color, (0.70, 0.72, 0.72), "MULTIPLY")
     color = _mix(nt, splash, color, SPLASH_TINT, "MULTIPLY")
+    # green-black algae on the lowest stones, in clusters a metre or so across
+    foot_algae = _math(nt, "MULTIPLY", _range(nt, hg_r, 0.80, 0.08, 0.0, 1.0, smooth=True), side)
+    algae_blot = _range(nt, _noise(nt, _scaled(nt, wp, (1.0, 1.0, 1.6), (5.0, 3.0, 2.0)), 1.0, 4.0, rough=0.6), 0.44, 0.60)
+    foot_patch = _range(nt, _noise(nt, _scaled(nt, wp, (1.1, 1.1, 0.8), (9.0, 1.0, 3.0)), 1.0, 3.0), 0.36, 0.56, 0.35, 1.0)
     color = _mix(nt, _math(nt, "MULTIPLY", _math(nt, "MAXIMUM", splash, _math(nt, "MULTIPLY", rising, 0.5)), _math(nt, "MULTIPLY", foot_patch, 0.8)),
                  color, FOOT_TINT, "MULTIPLY")
+    color = _mix(nt, _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", foot_algae, algae_blot), 0.5), color, ALGAE_BLACK)
     plinth_damp = _math(nt, "MULTIPLY", plinth, _range(nt, _noise(nt, _scaled(nt, wp, (1.4, 1.4, 1.0), (1.0, 4.0, 7.0)), 1.0, 4.0), 0.3, 0.6, 0.4, 1.0))
     color = _mix(nt, plinth_damp, color, PLINTH_TINT, "MULTIPLY")
-    # mud thrown up from the ground: specks and short upward flicks, densest at the foot, mud packed into the joints
-    specks = _range(nt, _noise(nt, pos, 24.0, 1.0), 0.56, 0.64)
+    # mud thrown up from the ground: specks that get sparser with height, a few blotches, short
+    # upward flicks, and mud packed into the joints
+    speck_cut = _math(nt, "MULTIPLY_ADD", _range(nt, hg_r, 0.0, 0.9), 0.10, 0.52)
+    specks = _range(nt, _noise(nt, pos, 55.0, 0.0), speck_cut, _math(nt, "ADD", speck_cut, 0.05))
+    blots = _range(nt, _noise(nt, pos, 9.0, 2.0), 0.60, 0.68)
     flicks = _range(nt, _noise(nt, _scaled(nt, pos, (20.0, 20.0, 5.0)), 1.0, 1.0), 0.58, 0.68)
-    spatter_zone = _math(nt, "MULTIPLY", _range(nt, hg_r, 0.85, 0.02, 0.0, 1.0, smooth=True), side)
-    spatter = _math(nt, "MULTIPLY", _math(nt, "MAXIMUM", specks, _math(nt, "MULTIPLY", flicks, 0.8)), spatter_zone)
+    spatter_zone = _math(nt, "MULTIPLY", _range(nt, hg_r, 1.00, 0.02, 0.0, 1.0, smooth=True), side)
+    blot_zone = _math(nt, "MULTIPLY", _range(nt, hg_r, 0.50, 0.05, 0.0, 1.0, smooth=True), side)
+    spatter = _math(nt, "MAXIMUM", _math(nt, "MAXIMUM", _math(nt, "MULTIPLY", specks, spatter_zone), _math(nt, "MULTIPLY", flicks, _math(nt, "MULTIPLY", blot_zone, 0.8))),
+                    _math(nt, "MULTIPLY", blots, _math(nt, "MULTIPLY", blot_zone, 0.8)))
     color = _mix(nt, _math(nt, "MULTIPLY", spatter, 0.85), color, MUD_SPLASH)
-    mud_joint = _math(nt, "MULTIPLY", joint, _range(nt, hg_r, 1.1, 0.1, 0.0, 1.0, smooth=True))
+    mud_joint = _math(nt, "MULTIPLY", joint, _range(nt, hg_r, 1.2, 0.1, 0.0, 1.0, smooth=True))
     color = _mix(nt, _math(nt, "MULTIPLY", mud_joint, _math(nt, "MULTIPLY", side, 0.8)), color, MUD)
-    packed = _math(nt, "MULTIPLY", _range(nt, _math(nt, "ADD", hg, _math(nt, "MULTIPLY", ragged, 0.3)), 0.05, 0.22, 1.0, 0.0, smooth=True), side)
-    color = _mix(nt, _math(nt, "MULTIPLY", packed, 0.8), color, _mix(nt, 1.0, MUD_SPLASH, (0.85,) * 3, "MULTIPLY"))
+    color = _mix(nt, _math(nt, "MULTIPLY", contact, _range(nt, _noise(nt, _scaled(nt, wp, (3.0, 3.0, 8.0)), 1.0, 3.0), 0.25, 0.55, 0.70, 1.0)), color, SOIL)
 
     # ---- growth: algae on faces turned away from the moon, green-black joints, moss ----
     # tops hold water and moss where they meet a parapet or a step: within 35 cm of the slab edge
@@ -806,49 +977,56 @@ def build(mat, nt, bsdf):
                       _math(nt, "SUBTRACT", _half_extent(nt, y, gy), _math(nt, "ABSOLUTE", y)))
     corner_zone = _math(nt, "MULTIPLY", _range(nt, edge_dist, 0.05, 0.40, 1.0, 0.0, smooth=True), _math(nt, "SUBTRACT", 1.0, small))
     algae_sv = _scaled(nt, wp, (0.7, 0.7, 0.45), (3.0, 9.0, 2.0))
-    algae = _math(nt, "MULTIPLY", _range(nt, _noise(nt, algae_sv, 1.0, 4.0), 0.40, 0.58, 0.0, 1.0, smooth=True),
+    algae = _math(nt, "MULTIPLY", _range(nt, _noise(nt, algae_sv, 1.0, 4.0), 0.42, 0.60, 0.0, 1.0, smooth=True),
                   _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", shade, side), _range(nt, hg, 7.0, 0.5, 0.2, 1.0)))
     streak_algae = _math(nt, "MULTIPLY", _math(nt, "MINIMUM", runs, 1.0),
                          _range(nt, _noise(nt, _scaled(nt, wp, (1.3, 1.3, 0.5), (7.0, 2.0, 5.0)), 1.0, 3.0), 0.38, 0.60, 0.25, 1.0))
-    color = _mix(nt, _math(nt, "MULTIPLY", algae, 0.9), color, ALGAE_TINT, "MULTIPLY")
-    color = _mix(nt, _math(nt, "MULTIPLY", streak_algae, 0.6), color, ALGAE_TINT, "MULTIPLY")
+    color = _mix(nt, _math(nt, "MULTIPLY", algae, 0.55), color, ALGAE_TINT, "MULTIPLY")
+    color = _mix(nt, _math(nt, "MULTIPLY", streak_algae, 0.5), color, ALGAE_TINT, "MULTIPLY")
     cover_sv = _noise(nt, pos, 2.2, 5.0, rough=0.6)
-    mpatch = _range(nt, cover_sv, 0.40, 0.60)
+    mpatch = _range(nt, cover_sv, 0.54, 0.72)
     fuzz = _range(nt, _noise(nt, pos, 16.0, 3.0), 0.30, 0.70)
-    in_joint = _math(nt, "MAXIMUM", joint, _math(nt, "MULTIPLY", rim, 0.6))
-    cover = _math(nt, "MULTIPLY", _math(nt, "MAXIMUM", _math(nt, "MAXIMUM", _math(nt, "MULTIPLY", splash, _math(nt, "MULTIPLY_ADD", shade, 0.6, 0.55)),
-                                                            _math(nt, "MULTIPLY", plinth, 0.7)),
-                                        _math(nt, "MULTIPLY", algae, 0.4)),
-                  mpatch)
-    cover = _math(nt, "MAXIMUM", cover, _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", top, corner_zone), _range(nt, cover_sv, 0.30, 0.50)))
-    moss = _math(nt, "MULTIPLY", cover, _math(nt, "MULTIPLY_ADD", in_joint, 0.7, _math(nt, "MULTIPLY", fuzz, 0.5)), clamp=True)
+    in_joint = _math(nt, "MAXIMUM", joint, _math(nt, "MULTIPLY", rim, 0.5))
+    foot_moss = _math(nt, "MULTIPLY", _range(nt, hg_r, 0.30, 0.03, 0.0, 1.0, smooth=True),
+                      _range(nt, _noise(nt, _scaled(nt, wp, (2.5, 2.5, 4.0), (3.0, 8.0, 1.0)), 1.0, 3.0), 0.36, 0.56, 0.2, 1.0))
+    cover = _math(nt, "MAXIMUM", _math(nt, "MAXIMUM", _math(nt, "MAXIMUM", _math(nt, "MULTIPLY", splash, _math(nt, "MULTIPLY_ADD", shade, 0.20, 0.17)),
+                                                            _math(nt, "MULTIPLY", plinth, 0.25)),
+                                        _math(nt, "MULTIPLY", algae, 0.35)),
+                  _math(nt, "MULTIPLY", foot_moss, _math(nt, "MULTIPLY", side, 0.8)))
+    cover = _math(nt, "MAXIMUM", cover, _math(nt, "MULTIPLY", mpatch, 0.6))
+    cover = _math(nt, "MAXIMUM", cover, _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", top, corner_zone), _range(nt, cover_sv, 0.25, 0.45)))
+    clump = _range(nt, _noise(nt, pos, 5.0, 3.0), 0.42, 0.62, 0.3, 1.0)  # moss grows in clumps, not as a speckle
+    moss = _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", cover, clump), _math(nt, "MULTIPLY_ADD", in_joint, 0.8, _math(nt, "MULTIPLY", fuzz, 0.35)), clamp=True)
     moss = _range(nt, moss, 0.05, 0.45, 0.0, 1.0, smooth=True)
     moss_col = _mix(nt, _range(nt, _noise(nt, pos, 7.0, 2.0), 0.3, 0.7), MOSS, MOSS_DRY)
-    # green-black algae fills the joints and the arrises low on the wall and under every run
-    low_zone = _math(nt, "MULTIPLY", _range(nt, hg, 2.0, 0.15, 0.0, 1.0, smooth=True),
+    # green-black algae fills the joints low on the wall and under every run
+    low_zone = _math(nt, "MULTIPLY", _range(nt, hg, 1.3, 0.1, 0.0, 0.8, smooth=True),
                      _range(nt, _noise(nt, _scaled(nt, wp, (1.3, 1.3, 1.0), (6.0, 2.0, 8.0)), 1.0, 3.0), 0.34, 0.58, 0.15, 1.0))
-    joint_zone = _math(nt, "MAXIMUM", low_zone, _math(nt, "MULTIPLY", _math(nt, "MINIMUM", runs, 1.0), 0.9))
+    joint_zone = _math(nt, "MAXIMUM", low_zone, _math(nt, "MULTIPLY", _math(nt, "MINIMUM", runs, 1.0), 0.45))
     joint_zone = _math(nt, "MULTIPLY", joint_zone, _math(nt, "MULTIPLY", side, _math(nt, "SUBTRACT", 1.0, _math(nt, "MULTIPLY", pm, 0.8))))
     joint_algae = _range(nt, _math(nt, "MULTIPLY", in_joint, joint_zone), 0.12, 0.60, 0.0, 1.0, smooth=True)
     color = _mix(nt, _math(nt, "MULTIPLY", joint_algae, 0.9), color, ALGAE_BLACK)
     moss = _math(nt, "MAXIMUM", moss, _math(nt, "MULTIPLY", joint_algae, _range(nt, fuzz, 0.40, 0.70, 0.0, 0.7)))
+    # dirt collects where a top meets a parapet or a step
+    color = _mix(nt, _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", top, corner_zone), 0.45), color, MUD)
     color = _mix(nt, moss, color, moss_col)
 
     # ---- wetness: rain-facing and high stone is darker, tops darkest, small stones wetter ----
     wet_n = _noise(nt, _scaled(nt, wp, (0.35, 0.35, 0.5), (4.0, 2.0, 0.0)), 1.0, 3.0)
     wet = _math(nt, "MULTIPLY", _math(nt, "ADD", _math(nt, "MULTIPLY_ADD", windward, 0.7, 0.10), _math(nt, "MULTIPLY", runs, 0.6)),
                 _range(nt, wet_n, 0.25, 0.60, 0.7, 1.0))
+    wet = _math(nt, "MULTIPLY", wet, _math(nt, "SUBTRACT", 1.0, _math(nt, "MULTIPLY", dry, 0.6)))
     wet = _math(nt, "MAXIMUM", wet, _math(nt, "MAXIMUM", _math(nt, "MAXIMUM", splash, _math(nt, "MULTIPLY", damp, 0.8)), _math(nt, "MULTIPLY", small, 0.4)), clamp=True)
     color = _mix(nt, _math(nt, "MULTIPLY", wet, side), color, WET_TINT, "MULTIPLY")
     color = _mix(nt, _math(nt, "MULTIPLY", small, wall_only), color, SMALL_TINT, "MULTIPLY")
     top_wet = _range(nt, _noise(nt, pos, 0.9, 3.0), 0.25, 0.50, 0.6, 1.0, smooth=True)  # some flags have dried a little
     color = _mix(nt, _math(nt, "MULTIPLY", topup, top_wet), color, TOP_TINT, "MULTIPLY")
-    # puddles stand in the low middle of slabs where the wet patch is deep enough
-    pud_sv = _scaled(nt, wp, (1.2, 1.2, 1.2), (5.0, 1.0, 4.0))
-    puddle = _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", _range(nt, _noise(nt, pud_sv, 1.0, 3.0), 0.46, 0.58, 0.0, 1.0, smooth=True),
-                                         _range(nt, f_worn, 0.5, 0.9, 0.0, 1.0, smooth=True)), _math(nt, "MULTIPLY", up, plain))
+    # puddles stand in the low parts of a top, deepest in the dished middle of the slabs that have sunk
+    pud_sv = _scaled(nt, wp, (0.8, 0.8, 0.8), (5.0, 1.0, 4.0))
+    puddle = _range(nt, _math(nt, "MULTIPLY_ADD", f_worn, 0.18, _noise(nt, pud_sv, 1.0, 3.0)), 0.575, 0.615, 0.0, 1.0, smooth=True)
+    puddle = _math(nt, "MULTIPLY", puddle, _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", up, plain), flag_on))
     color = _mix(nt, _math(nt, "MULTIPLY", puddle, 0.35), color, (0.8, 0.86, 0.95), "MULTIPLY")
-    color = _mix(nt, 1.0, color, (ALBEDO,) * 3, "MULTIPLY")
+    color = _mix(nt, 1.0, color, ALBEDO, "MULTIPLY")
     nt.links.new(color, bsdf.inputs["Base Color"])
 
     # ---- surface: glossy where wet, rough in dry joints, moss and broken faces ----
@@ -862,35 +1040,37 @@ def build(mat, nt, bsdf):
     rough = _lerp(nt, moss, rough, 0.9)
     rough = _lerp(nt, puddle, rough, 0.06)
     rough = _lerp(nt, hole, rough, 1.0)
+    rough = _lerp(nt, _math(nt, "MULTIPLY", soot, side), rough, 0.92)  # soot is dry and matt
     nt.links.new(rough, bsdf.inputs["Roughness"])
     # a thin water film reflects the sky at grazing angles; it is stronger on tops and where rain runs
     nt.links.new(_lerp(nt, topup, 0.22, 0.55), bsdf.inputs["Specular IOR Level"])
     film = _lerp(nt, topup, _math(nt, "MULTIPLY_ADD", gloss, 0.30, 0.08), _math(nt, "MULTIPLY_ADD", top_wet, 0.4, 0.2))
-    film = _math(nt, "MULTIPLY", film, _math(nt, "SUBTRACT", 1.0, _math(nt, "MAXIMUM", _math(nt, "MAXIMUM", moss, joint), _math(nt, "MAXIMUM", hole, _math(nt, "MULTIPLY", plinth, 0.6)))))
+    film = _math(nt, "MULTIPLY", film, _math(nt, "SUBTRACT", 1.0, _math(nt, "MAXIMUM", _math(nt, "MAXIMUM", moss, joint), _math(nt, "MAXIMUM", hole, _math(nt, "MAXIMUM", _math(nt, "MULTIPLY", plinth, 0.6), _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", soot, side), 0.9))))))
     nt.links.new(film, bsdf.inputs["Coat Weight"])
     bsdf.inputs["Coat Roughness"].default_value = 0.12
 
-    # ---- relief: domed blocks, tilted faces, dished flags, recessed joints, fuzzy moss, grain ----
+    # ---- relief: nearly flat faces, flush or slightly recessed joints, dished flags, fuzzy moss, grain ----
     grain_h = _noise(nt, pos, 17.0, 5.0, rough=0.62)
-    grain_k = _math(nt, "MULTIPLY_ADD", wear2, 0.55, 0.25)  # faces are smooth or pitted
+    grain_k = _math(nt, "MULTIPLY_ADD", wear2, 0.30, 0.22)  # faces are smooth or pitted
     rustic = _math(nt, "MULTIPLY", _noise(nt, pos, 6.0, 3.0), plinth)  # coarse, rusticated face
-    dome_k = _math(nt, "MULTIPLY_ADD", wear2, 1.0, 0.35)  # crisp stones are flat, worn ones are pillowed
-    form = _math(nt, "MULTIPLY", _lerp(nt, top, _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", pat["dome"], 0.5), dome_k),
-                                       _math(nt, "MULTIPLY", pat["dome"], 0.35)), plain)
-    # every stone leans a little differently, so each catches the light in its own way
+    face = pick(pat["face"], fl["face"])
+    dome_k = _math(nt, "MULTIPLY_ADD", wear2, 0.30, 0.15)  # crisp stones are flat, worn ones are a little rounded
+    form = _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", face, dome_k), plain)
+    form = _math(nt, "SUBTRACT", form, _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", fl["bowl"], flag_on), _math(nt, "MULTIPLY_ADD", wear2, 0.30, 0.10)))  # dished slab
+    # every stone leans a very little differently
     tilt = _math(nt, "MULTIPLY", _math(nt, "ADD", _math(nt, "MULTIPLY", pat["tilt_u"], _math(nt, "SUBTRACT", pat["lx"], 0.5)),
                                        _math(nt, "MULTIPLY", pat["tilt_v"], _math(nt, "SUBTRACT", pat["vfrac"], 0.5))),
-                 _math(nt, "MULTIPLY", _math(nt, "SUBTRACT", 1.0, joint), _math(nt, "MULTIPLY", walls, 2.0)))
+                 _math(nt, "MULTIPLY", _math(nt, "SUBTRACT", 1.0, joint), _math(nt, "MULTIPLY", walls, 0.40)))
     height = _math(nt, "ADD", _math(nt, "ADD", _math(nt, "MULTIPLY_ADD", grain_h, grain_k, _math(nt, "ADD", form, _math(nt, "MULTIPLY", rustic, 0.4))), tilt),
                    _math(nt, "MULTIPLY", moss, 0.35))
-    # recessed joints; eroded ones are much deeper
-    depth = _math(nt, "MULTIPLY", joint, _math(nt, "MULTIPLY_ADD", pat["erode"], 0.7, 0.45))
-    height = _math(nt, "MULTIPLY", height, _math(nt, "SUBTRACT", 1.0, depth))
+    # joints sit a few mm below the face; eroded ones are much deeper
+    depth = _math(nt, "MULTIPLY", joint, _math(nt, "MULTIPLY_ADD", pat["erode"], 0.80, 0.30))
+    height = _math(nt, "SUBTRACT", height, depth)
     height = _math(nt, "MULTIPLY", height, _math(nt, "SUBTRACT", 1.0, _math(nt, "MULTIPLY", puddle, 0.8)))  # still water is flat
-    height = _math(nt, "SUBTRACT", height, _math(nt, "ADD", _math(nt, "MULTIPLY", gone, 1.4),
-                                                  _math(nt, "ADD", _math(nt, "MULTIPLY", spall, 0.9),
-                                                        _math(nt, "ADD", _math(nt, "MULTIPLY", crack, 0.5),
-                                                              _math(nt, "ADD", _math(nt, "MULTIPLY", corner, 1.1),
-                                                                    _math(nt, "MULTIPLY", hole, 1.6))))))  # missing and broken stone sits low
-    bump = _node(nt, "ShaderNodeBump", {"Height": height, "Strength": 1.0, "Distance": 0.03})
+    height = _math(nt, "SUBTRACT", height, _math(nt, "ADD", _math(nt, "MULTIPLY", gone, 2.0),
+                                                  _math(nt, "ADD", _math(nt, "MULTIPLY", spall, 1.3),
+                                                        _math(nt, "ADD", _math(nt, "MULTIPLY", crack, 0.75),
+                                                              _math(nt, "ADD", _math(nt, "MULTIPLY", corner, 1.5),
+                                                                    _math(nt, "MULTIPLY", hole, 2.4))))))  # missing and broken stone sits low
+    bump = _node(nt, "ShaderNodeBump", {"Height": height, "Strength": 1.0, "Distance": BUMP})
     nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])

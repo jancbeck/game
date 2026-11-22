@@ -11,22 +11,26 @@ Two parts.
    a hollow in front of the gate, a drain channel from the gate road to the grate
    with an overflow channel on to the parapet, and bowls worn where people stand
    at the fires. Water stands wherever that height is below one water level. The
-   level is set so that WATER_COVER of the open floor is under water: connected
-   sheets along ruts, channels, gutters and bowls, with the stones of the higher
-   ground standing out as islands. The same paths drive the mud, the trodden
+   level is set so that WATER_COVER of the open floor is under water: sheets along
+   ruts, channels, gutters, bowls and the holes of lost setts, with the stones of the
+   higher ground standing out as islands. The same paths drive the mud, the trodden
    straw, the patches of packed earth, and the drier, lighter setts on the high
    spots and in the rain shadow of the gatehouse and the roofs.
 
 2. `build(mat, nt, bsdf)` is the material. The setts are laid in courses. The floor is
-   cut into regions of about 3 m, each with its own seed: straight rows in some, segmental
-   fans in others. A course is 12 to 15 cm wide and is cut into setts of 10 to 20 cm, with
-   boundaries that stray from the grid. Each sett is a rounded, slightly tapered box with
-   a soft shoulder, a nearly flat crown that leans a little, and its own color and gloss.
-   The joints between them are packed with dark wet mud and grit. The maps decide where
-   the stones are worn into mud, patched with earth, buried under mud tracked in through
-   the gate, strewn with straw, dirtied by dung, banked with silt around the grate, dry,
-   or under water. Stone tops are damp (roughness 0.38 to 0.52); only the joints, hollows,
-   ruts and the puddle sheets are mirror wet.
+   cut into regions of about 3 m, each with its own seed, lightness and gloss: straight rows
+   in some, segmental fans in others, with courses that sag and sway. A course is 10 to 17 cm
+   wide and is cut into setts of 11 to 21 cm, with boundaries that stray from the grid. Each
+   sett is a rounded, slightly tapered box with a soft shoulder, a nearly flat crown that leans
+   a little, and its own color, gloss and height. The joints between them are packed with dark
+   wet mud and grit. The maps decide where the stones are worn into mud, patched with earth,
+   buried under mud (a ragged band along every wall foot, aprons around the well, the cookhouse,
+   the forge, the stable and the gallows, the worn tracks between them), sunk into the ground,
+   strewn with straw, dirtied by dung, banked with silt around the grate, dry, or under water.
+   Each sett sinks into the mud at a level of its own, so the edge of a patch follows the
+   stones. The apron in front of the gate stands above the water level except for a few shallow
+   pools, so the water cannot join into one sheet. Stone tops are damp (roughness 0.36 to 0.54);
+   mud is matte; only the joints, hollows, ruts and the pools are mirror wet.
    Standing water is a dark base (brown where wheels and boots stir it up) with a
    mirror (roughness 0.03) and wind-driven ripples whose crests run along x, so a
    lit point is smeared into a streak along y. It carries no emission: the
@@ -42,25 +46,31 @@ channels:
             B silt and mud halo                                A hoof pits
     map C   R mud tracked in from the gate                     G dung zone
             B silt fan at the grate                            A cart lane
+    map D   R macro mud (see _ground_mud.py)                   G sunk setts
+            B worn track                                       A moss at the wall feet
 
 Object coordinates are meters because kit.py keeps object scale at 1.
 """
 
 import json
 import math
+import types
 import zlib
 from pathlib import Path
 
 import numpy as np
 
+from mats import _ground_mud as gm
+
 # ---------------------------------------------------------------- sett look
 REGION_SCALE = 0.30  # coursing regions per meter: each is a field of rows or of fans with its own seed
 FAN_SHARE = 0.38  # share of regions laid as segmental fans; the others are straight rows
 FAN_RADIUS = (2.4, 4.2)  # radius in meters of the arcs of a fan, to the middle of the region
-ROW_HEIGHT = (0.118, 0.150)  # nominal width of a course in meters, per region
-ROW_JITTER = 0.15  # how far the course boundaries stray from the nominal grid, as a share of it
-SETT_LENGTH = (0.130, 0.165)  # nominal length of a sett along its course, per region
-SETT_JITTER = 0.22  # same for the boundaries between setts in a course
+ROW_HEIGHT = (0.100, 0.170)  # nominal width of a course in meters, per region
+COURSE_WAVE = 0.13  # meters the courses sag and sway across a few meters of floor
+ROW_JITTER = 0.26  # how far the course boundaries stray from the nominal grid, as a share of it
+SETT_LENGTH = (0.110, 0.215)  # nominal length of a sett along its course, per region
+SETT_JITTER = 0.30  # same for the boundaries between setts in a course
 JOINT_GAP = 0.0052  # half the gap between two setts, in meters
 SHOULDER = 0.026  # width in meters of the rounded shoulder from joint to flat top
 STONE_RELIEF = 0.010  # meters from joint to crown
@@ -68,39 +78,45 @@ STONE_TILT = 0.20  # how much each sett leans; each top then catches the light o
 MISSING_SETTS = 0.025  # share of setts that are gone, patched with earth; more along paths
 MISSING_EXTRA = 0.06  # extra share on the busiest paths
 
-STONE_COLORS = [  # ramp over the per-stone random value; grey-brown and olive, warmth comes from the fires
-    (0.00, (0.078, 0.074, 0.059)),  # dark brown-grey
-    (0.18, (0.130, 0.104, 0.081)),  # rusty brown
-    (0.38, (0.112, 0.109, 0.084)),  # olive grey-brown
-    (0.55, (0.168, 0.162, 0.139)),  # light worn grey
-    (0.70, (0.137, 0.143, 0.150)),  # pale blue-grey
-    (0.85, (0.114, 0.114, 0.108)),  # neutral grey
-    (1.00, (0.083, 0.084, 0.090)),  # dark grey
+STONE_COLORS = [  # ramp over the per-stone random value; grey-blue with a few warm and olive setts, warmth comes from the fires
+    (0.00, (0.078, 0.080, 0.080)),  # dark grey
+    (0.18, (0.125, 0.112, 0.098)),  # warm grey-brown
+    (0.38, (0.108, 0.112, 0.104)),  # olive grey
+    (0.55, (0.170, 0.172, 0.165)),  # light worn grey
+    (0.70, (0.140, 0.152, 0.172)),  # pale blue-grey
+    (0.85, (0.115, 0.122, 0.135)),  # bluish grey
+    (1.00, (0.088, 0.094, 0.108)),  # dark blue-grey
 ]
 DRY_LIFT = 0.3  # how much lighter the dry setts are
+FLOOR_GAIN = 1.30  # lifts stone, mud and straw together, so the floor is about as bright in the reference view as clean setts were
+STONE_GAIN = 1.10  # lifts the setts a little more, so they stay readable next to the mud
+REGION_LIGHT = (0.80, 1.22)  # lightness of a whole region of setts: some were laid or turned later, some are weathered darker
+TRAIL_DARKEN = 0.42  # how much darker the setts of the main tracks are
+MOSS_TINT, MOSS_TINT_AMOUNT = (0.66, 0.84, 0.50), 0.75  # green cast of damp stone at the wall feet, and how far it goes
 WEAR_DARKEN = 0.25  # how much darker the stone tops of a busy path are
 WEAR_FLATTEN = 0.55  # how far worn setts on a path fade toward one average color
 MEAN_STONE = (0.100, 0.097, 0.079)
 WORN_FROM, WORN_FULL = 0.1, 0.7  # traffic below this leaves the setts alone, above this the path is fully worn
-PATINA = (0.76, 1.20)  # lightness range of the broad washes across the floor
-MUD_DARK = (0.050, 0.036, 0.020)
-MUD_LIGHT = (0.130, 0.094, 0.052)
+PATINA = (0.68, 1.28)  # lightness range of the broad washes across the floor
+MUD_DARK = (0.038, 0.033, 0.015)
+MUD_LIGHT = (0.110, 0.098, 0.044)  # olive-brown, the one color of the floor that is not blue-grey
 JOINT_MUD = (0.030, 0.023, 0.014)  # the dark wet mud packed into the joints
-TRACK_MUD = (0.086, 0.061, 0.033)  # mud carried in on boots and wheels
-EARTH_DARK = (0.034, 0.028, 0.018)
-EARTH_LIGHT = (0.060, 0.050, 0.034)  # packed earth: warmer and a touch lighter than the mud
+TRACK_MUD = (0.082, 0.070, 0.031)  # mud carried in on boots and wheels
+EARTH_DARK = (0.046, 0.038, 0.024)
+EARTH_LIGHT = (0.098, 0.082, 0.052)  # packed earth: warmer and lighter than the mud
 STRAW_COLOR = (0.240, 0.198, 0.092)
 STRAW_WET = (0.120, 0.092, 0.044)  # straw trodden into mud
-DUNG_COLOR = (0.020, 0.0145, 0.0078)
+DUNG_COLOR = (0.030, 0.0225, 0.0095)
 SILT_COLOR = (0.022, 0.019, 0.014)  # fine silt left by the drain water: nearly black
 DAMP_TINT = (0.84, 0.83, 0.79)
 DRY_TINT = (0.92, 0.91, 0.87)
-ROUGH_TOP = (0.38, 0.52)  # damp stone tops: lowest and highest roughness among setts
+ROUGH_TOP = (0.36, 0.54)  # damp stone tops: lowest and highest roughness among setts
 ROUGH_DRY = 0.64  # dry stone
 ROUGH_SHOULDER = 0.48  # the worn, dirty shoulder where a top bends down into the joint
 ROUGH_JOINT = 0.10  # mud-filled joint with a film of water
-ROUGH_MUD, ROUGH_EARTH, ROUGH_FRINGE = 0.34, 0.60, 0.20  # tracked wet mud, packed earth, wet film at a puddle's rim
+ROUGH_MUD, ROUGH_EARTH, ROUGH_FRINGE = 0.62, 0.66, 0.20  # tracked wet mud, packed earth, wet film at a puddle's rim
 ROUGH_DUNG, ROUGH_SILT = 0.62, 0.16
+MUD_SPECULAR = 0.30  # Specular IOR Level of mud
 DAMP_SPECULAR = 0.5  # Specular IOR Level of damp stone: a satin sheen
 
 # ---------------------------------------------------------------- water
@@ -111,6 +127,7 @@ ROUGH_WATER = 0.03
 PUDDLE_SPECULAR = 1.0  # Specular IOR Level in puddles (0.5 is the neutral default)
 COAT_IOR = 1.8  # water film on dark ground: stronger than real water so it holds a sky sheen from a high view
 WATER_COAT = 1.0  # weight of the water film's own reflection over the silt
+SETT_JITTER_M = 0.012  # meters between the lowest and the highest sett top, from the sett's own random value
 SETT_CROWN_M = 0.010  # meters a sett crown stands above its joints: crowns stay dry at a puddle's rim
 RIPPLE_SCALES = (16.0, 4.5)  # rain ripple noise per meter: fine, swell
 RIPPLE_STRETCH = 0.15  # ripples are wind-driven: crests run along x, so a reflection is smeared along y
@@ -125,18 +142,31 @@ MAP_W, MAP_H = 1350, 1200  # pixels; covers x -13.8..14.3 and y -15..10, the who
 DEPTH_MIN, DEPTH_MAX = -0.04, 0.08  # water depth range stored in map A, meters; negative is dry ground below the level
 GROUND_SEED = 11
 
-WATER_COVER = 0.26  # share of the open floor that stands under water; the water level is found from it
+WATER_COVER = 0.15  # share of the open floor that stands under water; the water level is found from it
 CAMBER_DEPTH, CAMBER_RADIUS = 0.016, 2.2  # the floor falls toward the grate: depth at the rim, 1/e radius in meters
-SETTLE = [(6.0, 0.008), (2.4, 0.011), (0.8, 0.0035)]  # (feature size m, meters std) of the uneven ground
-HOLLOW_DEPTH = 0.020  # wear hollow at full traffic: paths are worn below the setts around them
-RUT_DEPTH = 0.060  # wheel ruts, meters
+SETTLE = [(6.0, 0.008), (2.4, 0.011), (0.8, 0.0045), (0.28, 0.0030)]  # (feature size m, meters std) of the uneven ground
+HOLLOW_DEPTH = 0.012  # wear hollow at full traffic: paths are worn below the setts around them
+RUT_DEPTH = 0.050  # wheel ruts, meters
 RUT_GAUGE, RUT_HALF = 1.25, 0.17  # wheel distance and rut half-width, meters
 HOOF_DEPTH = 0.040  # hoof pits
 GUTTER_DEPTH, GUTTER_AT, GUTTER_WIDTH = 0.022, 0.55, 0.30  # wall-foot gutter: depth, distance from the wall, half-width
 CORNER_DEPTH, CORNER_REACH = 0.020, 0.75  # extra sag where two walls meet
 DRIP_DEPTH, DRIP_WIDTH = 0.040, 0.24  # splash trench under an eave
-GATE_DEPTH = 0.012  # hollow in front of the gate, where everyone stops
-DRAIN_DEPTH, DRAIN_WIDTH = 0.024, 0.75  # shallow channel along the middle of the gate road down to the grate
+GATE_DEPTH = 0.006  # hollow in front of the gate, where everyone stops
+DRAIN_DEPTH, DRAIN_WIDTH = 0.016, 0.62  # shallow channel along the middle of the gate road down to the grate
+SILL_HEIGHT, SILL_STATIONS = 0.013, (1.55, 2.75, 4.0, 5.3)  # cross ridges of silt and setts in the channel: where along it, and how high; they cut the water into pools
+GATE_POOLS = [  # shallow pools in front of the gate, relative to the gate: (dx, dy, half x m, half y m, rotation rad, depth m)
+    (-0.25, -0.95, 1.05, 0.45, 0.08, 0.017),  # across the threshold
+    (0.15, -2.9, 0.42, 0.95, 0.12, 0.016),  # down the middle of the road
+    (-2.7, -4.1, 0.62, 1.15, -0.05, 0.016),  # where the left torch is mirrored: long, so the reflection is a long streak
+    (1.45, -3.9, 0.6, 1.05, 0.10, 0.016),  # where the right torch is mirrored
+]
+GATE_LIFT = 0.09  # for the water, the apron in front of the gate stands this much higher: only its pools hold water
+MUD_EDGE = (0.52, 0.62)  # the macro mud field plus noise: below the first value there is none, above the second it covers the stones
+MUD_SETT_BIAS = 0.46  # how much the sinking level of one sett differs from the next, in units of the field
+SUNK_GAP = 0.011  # extra joint half-width between sunk setts, meters
+SUNK_DEPTH = 0.016  # sunk setts lie this much lower than their neighbors
+BARE_DEPTH = 0.018  # a patch of lost setts is a pothole this deep at its middle
 OUTFALL_DEPTH, OUTFALL_WIDTH = 0.026, 0.45  # the overflow channel from the grate to the parapet
 BOWL_DEPTH = 0.034  # worn bowls in front of the fires
 STAND_DEPTH = 0.022  # bowls worn where people stand around the braziers, the well and the forge
@@ -468,7 +498,12 @@ def _stream(name):
 
 
 def ground_maps(plan):
-    """All 2D fields of the floor, each (MAP_H, MAP_W) float32 with row 0 at MAP_Y0. See the module docstring."""
+    """All 2D fields of the floor, each (MAP_H, MAP_W) float32 with row 0 at MAP_Y0, computed once per build."""
+    return gm.get_maps(types.SimpleNamespace(**globals()), plan)
+
+
+def _ground_maps(plan):
+    """The calculation behind ground_maps. See the module docstring."""
     rng = _stream("paths")
     X, Y = _grid()
     s = _sites(plan)
@@ -488,6 +523,7 @@ def ground_maps(plan):
     hooves = np.zeros_like(X)
     patchy = _fbm(rng, 1.1, 2)
     rut_break = _fbm(rng, 1.3, 2)
+    rut_pools = _smooth(-0.6, 0.9, _fbm(_stream("rut_pools"), 1.1, 2))  # a rut holds water in stretches and is mud in between
     for _, pts, half, weight, hoofed in _paths(s):
         pts = _spline(pts)
         d = _polyline(Xw, Yw, pts)[0]
@@ -556,20 +592,27 @@ def ground_maps(plan):
     gutter = np.maximum(gutter * 0.8, corner * (1.0 - _smooth(0.25, 1.1, d_wall)))
     apron = _smooth(APRON_FADE, APRON_FULL, d_wall + wander * 1.8)
 
-    earth = _earth_patches(_stream('earth'), X, Y, d_wall, traffic, shadow)
+    yard = gm.yard_mask(types.SimpleNamespace(**globals()), X, Y, plan, d_wall)
+    macro = gm.macro_fields(types.SimpleNamespace(**globals()), X, Y, Xw, Yw, s, d_wall, corner, wander, traffic, shadow,
+                            yard, patchy)
+    earth = _earth_patches(_stream('earth'), X, Y, d_wall, traffic, shadow, macro["mud"], _fbm(_stream("earth_warp"), 0.4, 2))
+    sills = _sills(Xw, Yw, s, _fbm(_stream("sills"), 0.7, 2))
+    gate_lift, gate_pools = _gate_pools(X, Y, s, _fbm(_stream("gate_pools"), 0.6, 2))
     track = _tracked_mud(X, Y, Xw, Yw, s, patchy)
     lane = _cart_lane(Xw, Yw, s)
     grate_silt = _grate_silt(X, Y, s, _fbm(_stream('gsilt'), 0.7, 2))
-    ground = (base - HOLLOW_DEPTH * _blur(traffic, 0.22) - RUT_DEPTH * ruts * np.clip(0.75 + 0.25 * rut_break, 0.3, 1.2)
+    ground = (base - HOLLOW_DEPTH * _blur(traffic, 0.22) - RUT_DEPTH * ruts * np.clip(0.75 + 0.25 * rut_break, 0.3, 1.2) * (0.35 + 0.65 * rut_pools)
               - HOOF_DEPTH * hooves - GUTTER_DEPTH * gutter * (1.0 - apron * 0.5) - CORNER_DEPTH * corner * 0.5
               - DRIP_DEPTH * drip - GATE_DEPTH * gate_hollow - DRAIN_DEPTH * drain - OUTFALL_DEPTH * outfall - STAND_DEPTH * stand - BOWL_DEPTH * bowls
-              - EARTH_DEPTH * earth + SILT_RAISE * apron * (1.0 - gutter) + TRACK_RAISE * track + GRATE_SILT_RAISE * grate_silt)
+              - EARTH_DEPTH * earth - BARE_DEPTH * _smooth(0.5, 0.95, earth) - SUNK_DEPTH * macro["sunk"]
+              + SILT_RAISE * apron * (1.0 - gutter) + TRACK_RAISE * track + GRATE_SILT_RAISE * grate_silt + SILL_HEIGHT * sills
+)
     ground += 0.03 * shadow  # sheltered ground stays above the water
 
     # ---- water: the level is where the given share of the open floor lies below it
     open_floor = _in_polygon(X, Y, plan["platform"]["polygon"]) & (d_wall > 0.4) & (shadow < 0.5)
     level = float(np.clip(np.quantile(ground[open_floor], WATER_COVER), -0.07, 0.0))
-    depth = np.clip(level - ground, DEPTH_MIN, DEPTH_MAX)
+    depth = np.clip(np.maximum(level - (ground + GATE_LIFT * gate_lift), gate_pools), DEPTH_MIN, DEPTH_MAX)
     standing = _smooth(0.0, 0.004, depth)
     halo = np.clip(_blur(standing, 0.30) * 2.2, 0.0, 1.0) * (1.0 - standing)
 
@@ -589,32 +632,57 @@ def ground_maps(plan):
         "dry": dry, "straw": straw, "silt": silt, "hooves": np.clip(hooves, 0.0, 1.0),
         "ground": ground, "walls": d_wall,
         "track": track, "lane": lane, "dung": dung, "grate_silt": grate_silt,
+        "mud": macro["mud"], "sunk": macro["sunk"], "trail": macro["trail"], "moss": macro["moss"], "yard": yard,
     }
 
 
-def _earth_patches(rng, X, Y, d_wall, traffic, shadow):
-    """Soft blobs of packed earth where setts have been lost: mostly on the busy paths, some at wall feet."""
+def _earth_patches(rng, X, Y, d_wall, traffic, shadow, mud, warp):
+    """Soft blobs of packed earth where setts have been lost: on the busy paths, along wall feet and at the rim of the mud."""
     out = np.zeros_like(X)
     placed, tries = 0, 0
-    while placed < 46 and tries < 4000:
+    while placed < 70 and tries < 6000:
         tries += 1
         x, y = rng.uniform(-12.5, 12.8), rng.uniform(-13.2, 8.6)
         i, j = int((y - MAP_Y0) * PPM), int((x - MAP_X0) * PPM)
-        if d_wall[i, j] < 0.15:
+        if d_wall[i, j] < 0.2:
             continue
-        chance = 0.10 + 0.9 * traffic[i, j] + 0.25 * math.exp(-d_wall[i, j] / 0.6)
+        rim = 4.0 * mud[i, j] * (1.0 - mud[i, j])
+        chance = 0.08 + 0.8 * traffic[i, j] + 0.3 * math.exp(-d_wall[i, j] / 0.8) + 0.5 * rim
         if rng.random() > chance * (1.0 - shadow[i, j] * 0.6):
             continue
         placed += 1
-        r0 = rng.uniform(0.12, 0.30) * (1.0 + 0.5 * traffic[i, j])
-        rows, cols = _window(X, Y, x, y, r0 * 2.4)
+        r0 = rng.uniform(0.22, 0.55) * (1.0 + 0.4 * traffic[i, j])
+        rows, cols = _window(X, Y, x, y, r0 * 2.6)
         patch = np.zeros(X[rows, cols].shape, np.float32)
-        for _ in range(rng.integers(3, 7)):
-            ox, oy = rng.normal(0, r0 * 0.7, 2)
-            r = r0 * rng.uniform(0.3, 0.85)
-            d = np.hypot(X[rows, cols] - (x + ox), Y[rows, cols] - (y + oy))
+        for _ in range(rng.integers(4, 8)):
+            ox, oy = rng.normal(0, r0 * 0.8, 2)
+            r = r0 * rng.uniform(0.4, 0.95)
+            d = np.hypot(X[rows, cols] - (x + ox), Y[rows, cols] - (y + oy)) + warp[rows, cols] * r * 0.55
             patch = np.maximum(patch, _smooth(r * 1.15, r * 0.55, d))
         out[rows, cols] = np.maximum(out[rows, cols], patch)
+    return out
+
+
+def _gate_pools(X, Y, s, ragged):
+    """The apron in front of the gate and the depth in meters of the shallow pools on it: (lift 0..1, pools)."""
+    gx, gy = s["gate"]
+    lift = np.exp(-(((X - (gx - 0.4)) / 3.5) ** 4 + ((Y - (gy - 2.6)) / 3.0) ** 4))
+    pools = np.zeros_like(X)
+    for dx, dy, hx, hy, rot, depth in GATE_POOLS:
+        c, sn = math.cos(rot), math.sin(rot)
+        u = ((X - (gx + dx)) * c + (Y - (gy + dy)) * sn) / hx
+        v = (-(X - (gx + dx)) * sn + (Y - (gy + dy)) * c) / hy
+        pools = np.maximum(pools, depth * _smooth(1.05, 0.15, np.hypot(u, v) + 0.2 * ragged))
+    return lift, pools
+
+
+def _sills(Xw, Yw, s, ragged):
+    """Cross ridges in the drain channel: silt and tilted setts that stop the water and cut it into pools."""
+    d, along = _polyline(Xw, Yw, _spline(_drain_line(s)))
+    out = np.zeros_like(Xw)
+    for k, at in enumerate(SILL_STATIONS):
+        reach = 0.95 + 0.25 * math.sin(k * 2.1)
+        out = np.maximum(out, np.exp(-((along - at - 0.35 * ragged) / 0.22) ** 2) * _smooth(reach, reach * 0.4, d))
     return out
 
 
@@ -718,7 +786,8 @@ def ground_images(plan):
     a = _image("floor_map_a", [depth, m["traffic"], m["ruts"], m["earth"]])
     b = _image("floor_map_b", [m["dry"], m["straw"], m["silt"], m["hooves"]])
     c = _image("floor_map_c", [m["track"], m["dung"], m["grate_silt"], m["lane"]])
-    return a, b, c
+    d = _image("floor_map_d", [m["mud"], m["sunk"], m["trail"], m["moss"]])
+    return a, b, c, d
 
 
 # ---------------------------------------------------------------- node helpers
@@ -826,7 +895,7 @@ def _cut(nt, coord, pitch, jitter, other, seed):
     return index, lo, hi
 
 
-def _paving(nt, pos, lane):
+def _paving(nt, pos, lane, sunk):
     """Setts laid in courses: rows in some regions, segmental fans in others.
 
     The floor is split into regions of about 3 m by a Voronoi texture. Each region has its own
@@ -861,9 +930,9 @@ def _paving(nt, pos, lane):
     center_y = _math(nt, "ADD", sy, _math(nt, "MULTIPLY", reach, _math(nt, "SINE", phi)))
 
     # ---- the frame of the region: x along the course, y across; a fan's y is the radius
-    wobble = _node(nt, "ShaderNodeTexNoise", {"Vector": pos, "Scale": 4.0, "Detail": 2.0, "Roughness": 0.5},
+    wobble = _node(nt, "ShaderNodeTexNoise", {"Vector": pos, "Scale": 2.6, "Detail": 2.0, "Roughness": 0.5},
                    noise_dimensions="3D").outputs["Color"]
-    warped = _vec(nt, "MULTIPLY_ADD", _vec(nt, "SUBTRACT", wobble, (0.5, 0.5, 0.5)), (0.05, 0.05, 0.0), pos)
+    warped = _vec(nt, "MULTIPLY_ADD", _vec(nt, "SUBTRACT", wobble, (0.5, 0.5, 0.5)), (COURSE_WAVE, COURSE_WAVE, 0.0), pos)
     wx, wy, _ = _xyz(nt, warped)
     rel_x, rel_y = _math(nt, "SUBTRACT", wx, center_x), _math(nt, "SUBTRACT", wy, center_y)
     cb, sb = _math(nt, "COSINE", beta), _math(nt, "SINE", beta)
@@ -892,7 +961,8 @@ def _paving(nt, pos, lane):
     b0, b1, b2 = _white(nt, sett, row, _math(nt, "ADD", seed, 11.0))
     t0, t1, t2 = _white(nt, _math(nt, "ADD", sett, 0.37), _math(nt, "ADD", row, 0.61), _math(nt, "ADD", seed, 23.0))
     s0, s1, s2 = _white(nt, _math(nt, "ADD", sett, 0.71), _math(nt, "ADD", row, 0.29), _math(nt, "ADD", seed, 37.0))
-    gap = _math(nt, "ADD", _math(nt, "MULTIPLY_ADD", b2, 0.0015, JOINT_GAP), _math(nt, "MULTIPLY", lane, 0.004))
+    gap = _math(nt, "ADD", _math(nt, "MULTIPLY_ADD", b2, 0.0015, JOINT_GAP),
+                _math(nt, "ADD", _math(nt, "MULTIPLY", lane, 0.004), _math(nt, "MULTIPLY", sunk, SUNK_GAP)))
     hx = _math(nt, "MAXIMUM", _math(nt, "SUBTRACT", half_x, gap), 0.012)
     hrow = _math(nt, "MAXIMUM", _math(nt, "SUBTRACT", row_half, gap), 0.012)
     hy = _math(nt, "MULTIPLY", hrow, _math(nt, "MULTIPLY_ADD", b1, 0.15, 0.85))  # a sett need not fill its course
@@ -915,9 +985,11 @@ def _paving(nt, pos, lane):
     profile = _math(nt, "MULTIPLY", shoulder, _math(nt, "MULTIPLY_ADD", dome, 0.18, 0.82))
     lean = _math(nt, "ADD", _math(nt, "MULTIPLY", _math(nt, "SUBTRACT", t0, 0.5), _math(nt, "DIVIDE", dx, hx)),
                  _math(nt, "MULTIPLY", _math(nt, "SUBTRACT", t1, 0.5), _math(nt, "DIVIDE", dy, hy)))
-    stand = _math(nt, "ADD", _math(nt, "MULTIPLY_ADD", s2, 0.4, 0.8), _math(nt, "MULTIPLY", lean, STONE_TILT))
+    stand = _math(nt, "ADD", _math(nt, "MULTIPLY_ADD", s2, 0.4, 0.8),
+                  _math(nt, "MULTIPLY", lean, _math(nt, "MULTIPLY_ADD", sunk, STONE_TILT * 2.0, STONE_TILT)))
+    stand = _math(nt, "MULTIPLY", stand, _math(nt, "SUBTRACT", 1.0, _math(nt, "MULTIPLY", sunk, 0.4)))  # sunk setts stand lower
     return {"edge": edge, "profile": profile, "height": _math(nt, "MULTIPLY", profile, stand), "value": b0,
-            "gloss": s0, "lost": s1}
+            "gloss": s0, "lost": s1, "region": a0}
 
 
 def water_ripples(nt, pos):
@@ -984,7 +1056,7 @@ def _prints(nt, pos, per_m=3.2):
 # ---------------------------------------------------------------- material
 def build(mat, nt, bsdf):
     plan = _plan()
-    img_a, img_b, img_c = ground_images(plan)
+    img_a, img_b, img_c, img_d = ground_images(plan)
     pos = _node(nt, "ShaderNodeTexCoord").outputs["Object"]
     x, y, _ = _xyz(nt, pos)
 
@@ -993,18 +1065,20 @@ def build(mat, nt, bsdf):
     uv = _node(nt, "ShaderNodeCombineXYZ", {"X": _math(nt, "MULTIPLY_ADD", x, 1.0 / sx, -MAP_X0 / sx),
                                             "Y": _math(nt, "MULTIPLY_ADD", y, 1.0 / sy, -MAP_Y0 / sy)}).outputs[0]
     tex = []
-    for img in (img_a, img_b, img_c):
+    for img in (img_a, img_b, img_c, img_d):
         t = _node(nt, "ShaderNodeTexImage", {"Vector": uv}, interpolation="Linear", extension="EXTEND")
         t.image = img
         tex.append(t)
-    sep_a, sep_b, sep_c = (_node(nt, "ShaderNodeSeparateColor", {"Color": t.outputs["Color"]}) for t in tex)
+    sep_a, sep_b, sep_c, sep_d = (_node(nt, "ShaderNodeSeparateColor", {"Color": t.outputs["Color"]}) for t in tex)
     water_m = _math(nt, "MULTIPLY_ADD", sep_a.outputs["Red"], DEPTH_MAX - DEPTH_MIN, DEPTH_MIN)
     traffic, ruts, earth_map = sep_a.outputs["Green"], sep_a.outputs["Blue"], tex[0].outputs["Alpha"]
     traffic = _range(nt, traffic, WORN_FROM, WORN_FULL, smooth=True)  # a path has a body and an edge
     dry, straw_density, silt, hooves = sep_b.outputs["Red"], sep_b.outputs["Green"], sep_b.outputs["Blue"], tex[1].outputs["Alpha"]
     track_map, dung_zone, grate_silt, lane = sep_c.outputs["Red"], sep_c.outputs["Green"], sep_c.outputs["Blue"], tex[2].outputs["Alpha"]
 
-    paving = _paving(nt, pos, lane)
+    mud_map, sunk, trail, moss = sep_d.outputs["Red"], sep_d.outputs["Green"], sep_d.outputs["Blue"], tex[3].outputs["Alpha"]
+
+    paving = _paving(nt, pos, lane, sunk)
     edge, stone_value = paving["edge"], paving["value"]
     crown_mask = _range(nt, edge, 0.004, SHOULDER, smooth=True)  # 1 on a sett's crown, 0 in the joint
 
@@ -1033,6 +1107,17 @@ def build(mat, nt, bsdf):
     track_cov = _range(nt, track_raw, 0.26, 0.50, smooth=True)  # mud lies over the stones
     track_film = _range(nt, track_raw, 0.04, 0.32, smooth=True)  # a smear of mud darkens the stones around it
 
+    # ---- macro mud: the baked field cut by noise and by a threshold of each sett's own, so setts sink in turn
+    sett_bias = _math(nt, "SUBTRACT", paving["lost"], 0.5)
+    macro_raw = _math(nt, "ADD", mud_map, _math(nt, "ADD", _math(nt, "MULTIPLY", sett_bias, MUD_SETT_BIAS),
+                      _math(nt, "ADD", _math(nt, "MULTIPLY", _math(nt, "SUBTRACT", _noise(nt, pos, 3.4, 3.0, "2D"), 0.5), 0.5),
+                            _math(nt, "MULTIPLY", _math(nt, "SUBTRACT", _noise(nt, pos, 21.0, 3.0, "2D"), 0.5), 0.22))))
+    macro_cov = _range(nt, macro_raw, MUD_EDGE[0], MUD_EDGE[1], smooth=True)
+    macro_film = _range(nt, macro_raw, MUD_EDGE[0] - 0.34, MUD_EDGE[1] - 0.05, smooth=True)
+    track_cov = _math(nt, "MAXIMUM", track_cov, macro_cov)
+    track_film = _math(nt, "MAXIMUM", track_film, macro_film)
+    prints = _math(nt, "MAXIMUM", prints, _math(nt, "MULTIPLY", _prints(nt, pos), _range(nt, macro_raw, 0.62, 0.85)))
+
     # ---- silt: the fan the drain water drops around the grate
     silt_raw = _math(nt, "ADD", grate_silt, _math(nt, "ADD", _math(nt, "MULTIPLY", _math(nt, "SUBTRACT", _noise(nt, pos, 7.0, 3.0, "2D"), 0.5), 0.55),
                                                   _math(nt, "MULTIPLY", _math(nt, "SUBTRACT", _noise(nt, pos, 38.0, 3.0, "2D"), 0.5), 0.2)))
@@ -1042,8 +1127,10 @@ def build(mat, nt, bsdf):
     micro = _math(nt, "MULTIPLY", stone_height, SETT_CROWN_M)
     micro = _math(nt, "MULTIPLY", micro, _math(nt, "SUBTRACT", 1.0, _math(nt, "MAXIMUM", _math(nt, "MULTIPLY", earth, 0.8), _math(nt, "MULTIPLY", track_cov, 0.7))))
     micro = _math(nt, "ADD", micro, _math(nt, "MULTIPLY", silt_fan, 0.013))  # banked silt stands out of the water
+    micro = _math(nt, "ADD", micro, _math(nt, "MULTIPLY", _math(nt, "SUBTRACT", stone_value, 0.5), _math(nt, "MULTIPLY", SETT_JITTER_M, _math(nt, "SUBTRACT", 1.0, _math(nt, "MULTIPLY", track_cov, 0.8)))))  # each sett stands a little higher or lower, so a pool's rim follows the stones
     depth = _math(nt, "ADD", _math(nt, "SUBTRACT", water_m, micro),
-                  _math(nt, "MULTIPLY", _math(nt, "SUBTRACT", _noise(nt, pos, 40.0, 2.0, "2D"), 0.5), 0.003))
+                  _math(nt, "ADD", _math(nt, "MULTIPLY", _math(nt, "SUBTRACT", _noise(nt, pos, 40.0, 2.0, "2D"), 0.5), 0.005),
+                       _math(nt, "MULTIPLY", _math(nt, "SUBTRACT", _noise(nt, pos, 9.0, 2.0, "2D"), 0.5), 0.006)))
     puddle = _range(nt, depth, 0.0002, 0.0035, smooth=True)  # 1 under water
     deep = _range(nt, depth, 0.008, 0.06, smooth=True)  # water gets black as it gets deep
     fringe = _math(nt, "MULTIPLY", _range(nt, depth, -0.018, 0.0, smooth=True), _math(nt, "SUBTRACT", 1.0, puddle))
@@ -1053,8 +1140,8 @@ def build(mat, nt, bsdf):
     wet_spots = _noise(nt, pos, 0.9, 4.0, "2D", distortion=0.2)
     smear = _range(nt, _noise(nt, pos, 3.5, 3.0, "2D"), 0.3, 0.7, smooth=True)
     trodden = _math(nt, "MULTIPLY", traffic, _math(nt, "MULTIPLY_ADD", _range(nt, wet_spots, 0.3, 0.55), 0.3, 0.7))
-    joint_full = _math(nt, "ADD", 0.008, _math(nt, "ADD", _math(nt, "MULTIPLY", traffic, 0.005),
-                                              _math(nt, "ADD", _math(nt, "MULTIPLY", silt, 0.004), _math(nt, "MULTIPLY", lane, 0.005))))
+    joint_full = _math(nt, "ADD", _math(nt, "MULTIPLY", sunk, 0.007), _math(nt, "ADD", 0.008, _math(nt, "ADD", _math(nt, "MULTIPLY", traffic, 0.005),
+                                              _math(nt, "ADD", _math(nt, "MULTIPLY", silt, 0.004), _math(nt, "MULTIPLY", lane, 0.005)))))
     joint = _range(nt, edge, 0.0, joint_full, 1.0, 0.0, smooth=True)  # mud in the joint, 1 at the outline of a sett
     mud = _math(nt, "MULTIPLY", trodden, _math(nt, "MULTIPLY_ADD", smear, 0.25, 0.75))
     silt_cover = _math(nt, "MULTIPLY", silt, _range(nt, _noise(nt, pos, 22.0, 3.0, "2D"), 0.25, 0.5, 0.7, 1.0))
@@ -1066,9 +1153,9 @@ def build(mat, nt, bsdf):
     # ---- dung: a share of the cells of a coarse Voronoi hold a pile, more where animals stand
     cell = _node(nt, "ShaderNodeTexVoronoi", {"Vector": pos, "Scale": 1.5, "Randomness": 0.6}, voronoi_dimensions="2D", feature="F1")
     cell_rnd = _node(nt, "ShaderNodeSeparateColor", {"Color": cell.outputs["Color"]})
-    chance = _math(nt, "MULTIPLY", dung_zone, 0.65)
+    chance = _math(nt, "MULTIPLY", dung_zone, 0.95)
     present = _range(nt, cell_rnd.outputs["Red"], _math(nt, "SUBTRACT", chance, 0.04), chance, 1.0, 0.0)
-    size = _math(nt, "MULTIPLY", _math(nt, "MULTIPLY_ADD", cell_rnd.outputs["Green"], 0.07, 0.085),
+    size = _math(nt, "MULTIPLY", _math(nt, "MULTIPLY_ADD", cell_rnd.outputs["Green"], 0.08, 0.115),
                  _range(nt, _noise(nt, pos, 20.0, 2.0, "2D"), 0.3, 0.7, 0.7, 1.3))  # meters; no two piles alike
     dist_m = _math(nt, "DIVIDE", cell.outputs["Distance"], 1.5)
     pile = _math(nt, "MULTIPLY", present, _range(nt, dist_m, size, _math(nt, "MULTIPLY", size, 0.45), 0.0, 1.0, smooth=True))
@@ -1087,14 +1174,20 @@ def build(mat, nt, bsdf):
     patina = _range(nt, _noise(nt, pos, 0.5, 4.0, "2D", rough=0.55), 0.3, 0.7, PATINA[0], PATINA[1])  # wet and dry washes, a few meters wide
     patina = _math(nt, "MULTIPLY", patina, _range(nt, _noise(nt, pos, 0.17, 3.0, "2D"), 0.3, 0.7, 0.9, 1.1))
     lift = _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", _math(nt, "ADD", 1.0, _math(nt, "MULTIPLY", dry, DRY_LIFT)),
-                                      _math(nt, "SUBTRACT", 1.0, _math(nt, "MULTIPLY", traffic, WEAR_DARKEN))), patina)
+                                      _math(nt, "SUBTRACT", 1.0, _math(nt, "MAXIMUM", _math(nt, "MULTIPLY", traffic, WEAR_DARKEN),
+                                                                      _math(nt, "MULTIPLY", trail, TRAIL_DARKEN)))),
+                _math(nt, "MULTIPLY", patina, _math(nt, "MULTIPLY_ADD", paving["region"], REGION_LIGHT[1] - REGION_LIGHT[0], REGION_LIGHT[0])))
     stone = _mix(nt, 1.0, _mix(nt, 1.0, ramp.outputs["Color"], grain, "MULTIPLY"), worn, "MULTIPLY")
-    stone = _mix(nt, _math(nt, "MULTIPLY", traffic, WEAR_FLATTEN), stone, MEAN_STONE)  # worn setts look alike
+    stone = _mix(nt, _math(nt, "MAXIMUM", _math(nt, "MULTIPLY", traffic, WEAR_FLATTEN), _math(nt, "MULTIPLY", trail, 0.8)), stone, MEAN_STONE)  # worn setts look alike
+    stone = _mix(nt, _math(nt, "MULTIPLY", moss, MOSS_TINT_AMOUNT), stone, MOSS_TINT, "MULTIPLY")  # damp green on the stone at the wall feet
     stone = _mix(nt, 1.0, stone, _node(nt, "ShaderNodeCombineColor", {"Red": lift, "Green": lift, "Blue": lift}).outputs["Color"], "MULTIPLY")
     stone = _mix(nt, 1.0, stone, _mix(nt, dry, DAMP_TINT, DRY_TINT), "MULTIPLY")  # rain darkens the stone, more where it is drier
     stone = _mix(nt, _math(nt, "MULTIPLY", track_film, 0.55), stone, _mix(nt, 0.5, TRACK_MUD, MEAN_STONE))  # a film of mud over the tops
+    stone = _mix(nt, 1.0, stone, (STONE_GAIN, STONE_GAIN, STONE_GAIN), "MULTIPLY")
 
-    mud_tone = _node(nt, "ShaderNodeValToRGB", {"Fac": _noise(nt, pos, 9.0, 4.0, "2D")})
+    mud_fac = _math(nt, "ADD", _math(nt, "MULTIPLY", _noise(nt, pos, 2.2, 3.0, "2D"), 0.5), _math(nt, "MULTIPLY", _noise(nt, pos, 10.0, 4.0, "2D"), 0.5))
+    mud_fac = _range(nt, mud_fac, 0.25, 0.75)  # more contrast: pale dried crust, dark wet mud
+    mud_tone = _node(nt, "ShaderNodeValToRGB", {"Fac": mud_fac})
     mud_tone.color_ramp.elements[0].color = (*MUD_DARK, 1)
     mud_tone.color_ramp.elements[1].color = (*MUD_LIGHT, 1)
     silt_tone = _mix(nt, _math(nt, "MULTIPLY", silt, 0.45), mud_tone.outputs["Color"], (0.7, 0.68, 0.64), "MULTIPLY")  # silt is the darkest mud
@@ -1107,14 +1200,17 @@ def build(mat, nt, bsdf):
     pebbles = _range(nt, _noise(nt, pos, 90.0, 2.0, "2D"), 0.5, 0.65, 0.75, 1.7)  # grit in the packed earth
     earth_color = _mix(nt, 1.0, earth_tone.outputs["Color"], _node(nt, "ShaderNodeCombineColor", {"Red": pebbles, "Green": pebbles, "Blue": pebbles}).outputs["Color"], "MULTIPLY")
     track_color = _mix(nt, 1.0, _mix(nt, _range(nt, _noise(nt, pos, 6.0, 3.0, "2D"), 0.3, 0.7), TRACK_MUD, mud_tone.outputs["Color"]), grit_rgb, "MULTIPLY")
+    wet_patch = _range(nt, _noise(nt, pos, 1.4, 3.0, "2D"), 0.44, 0.66, smooth=True)  # stretches of mud that lie wetter and darker than the rest
+    track_color = _mix(nt, _math(nt, "MULTIPLY", wet_patch, 0.5), track_color, (0.5, 0.48, 0.44), "MULTIPLY")
     color = _mix(nt, joint, stone, joint_color)
     color = _mix(nt, mud, color, silt_tone)
     color = _mix(nt, earth, color, earth_color)
     color = _mix(nt, track_cov, color, track_color)
     color = _mix(nt, _math(nt, "MULTIPLY", prints, 0.6), color, _mix(nt, 1.0, color, (0.45, 0.43, 0.40), "MULTIPLY"))  # a print holds water: darker
 
-    straw = _math(nt, "MAXIMUM", _strands(nt, pos, 5.0, 0.21, 0.011, 0.7),
-                  _strands(nt, _vec(nt, "ADD", pos, (3.7, 1.3, 0.0)), 8.0, 0.14, 0.008, 0.6))
+    straw = _math(nt, "MAXIMUM", _strands(nt, pos, 3.6, 0.34, 0.019, 0.7),
+                  _strands(nt, _vec(nt, "ADD", pos, (3.7, 1.3, 0.0)), 5.5, 0.22, 0.013, 0.6))
+    straw_density = _math(nt, "MAXIMUM", straw_density, _math(nt, "MULTIPLY", track_cov, 0.22))  # a little straw lies in every patch of mud
     straw = _math(nt, "MULTIPLY", straw, _range(nt, straw_density, 0.06, 0.45, smooth=True))
     matted = _math(nt, "MULTIPLY", straw_density, _range(nt, _noise(nt, pos, 3.0, 3.0, "2D"), 0.35, 0.65, 0.15, 0.5, smooth=True))
     color = _mix(nt, matted, color, _mix(nt, 0.5, STRAW_COLOR, mud_tone.outputs["Color"]))  # straw trodden into the mud
@@ -1127,6 +1223,7 @@ def build(mat, nt, bsdf):
     silt_color = _mix(nt, _math(nt, "MULTIPLY", sand, 0.35), SILT_COLOR, (0.13, 0.115, 0.09))  # silt with specks of sand
     color = _mix(nt, silt_fan, color, silt_color)
     color = _mix(nt, _math(nt, "MULTIPLY", soak, 0.25), color, (0.72, 0.70, 0.66), "MULTIPLY")  # the ground around a puddle is wetter
+    color = _mix(nt, 1.0, color, (FLOOR_GAIN, FLOOR_GAIN, FLOOR_GAIN), "MULTIPLY")
     shallow = _mix(nt, 1.0, color, WATER_SHALLOW, "MULTIPLY")
     turbid = _math(nt, "MAXIMUM", _math(nt, "MULTIPLY", traffic, 0.85), _math(nt, "MAXIMUM", ruts, _math(nt, "MAXIMUM", _math(nt, "MULTIPLY", silt, 0.6), _math(nt, "MULTIPLY", track_cov, 0.7))))
     water_base = _mix(nt, turbid, WATER_BASE, TURBID_WATER)
@@ -1137,13 +1234,15 @@ def build(mat, nt, bsdf):
     # ---- roughness and specular: damp tops of varied gloss, wet joints, mud, dung, silt, mirror water ----
     top_rough = _math(nt, "MULTIPLY_ADD", paving["gloss"], ROUGH_TOP[1] - ROUGH_TOP[0], ROUGH_TOP[0])
     top_rough = _math(nt, "ADD", top_rough, _math(nt, "MULTIPLY", _math(nt, "SUBTRACT", _noise(nt, pos, 26.0, 2.0, "2D"), 0.5), 0.12))
+    top_rough = _math(nt, "ADD", top_rough, _math(nt, "MULTIPLY", _math(nt, "SUBTRACT", paving["region"], 0.5), 0.18))  # some regions shine, others are matte
     rough_stone = _range(nt, crown_mask, 0.0, 1.0, ROUGH_SHOULDER, top_rough)
     rough = _range(nt, dry, 0.0, 1.0, rough_stone, ROUGH_DRY)
     rough = _range(nt, track_film, 0.0, 1.0, rough, 0.30)  # mud film on the tops makes them wetter
-    rough = _range(nt, joint, 0.0, 1.0, rough, _math(nt, "ADD", ROUGH_JOINT, _math(nt, "MULTIPLY", dry, 0.28)))
+    rough = _range(nt, joint, 0.0, 1.0, rough, _math(nt, "ADD", ROUGH_JOINT, _math(nt, "ADD", _math(nt, "MULTIPLY", dry, 0.28), _math(nt, "MULTIPLY", sunk, 0.38))))
     rough = _range(nt, mud, 0.0, 1.0, rough, ROUGH_MUD)
     rough = _range(nt, earth, 0.0, 1.0, rough, ROUGH_EARTH)
-    mud_rough = _range(nt, _noise(nt, pos, 5.0, 3.0, "2D"), 0.35, 0.65, ROUGH_MUD - 0.08, ROUGH_MUD + 0.22)  # wet in places, drying in others
+    mud_rough = _range(nt, _noise(nt, pos, 5.0, 3.0, "2D"), 0.35, 0.65, ROUGH_MUD - 0.10, ROUGH_MUD + 0.24)  # wet in places, drying in others
+    mud_rough = _math(nt, "SUBTRACT", mud_rough, _math(nt, "MULTIPLY", wet_patch, 0.30))
     rough = _range(nt, track_cov, 0.0, 1.0, rough, mud_rough)
     rough = _range(nt, prints, 0.0, 1.0, rough, 0.10)
     rough = _range(nt, _math(nt, "MULTIPLY", straw, 0.7), 0.0, 1.0, rough, 0.85)
@@ -1153,6 +1252,7 @@ def build(mat, nt, bsdf):
     rough = _range(nt, puddle, 0.0, 1.0, rough, ROUGH_WATER)
     nt.links.new(rough, bsdf.inputs["Roughness"])
     spec = _range(nt, _math(nt, "MAXIMUM", dry, 0.0), 0.0, 1.0, DAMP_SPECULAR, 0.5)
+    spec = _range(nt, track_cov, 0.0, 1.0, spec, MUD_SPECULAR)  # matte mud takes less sky than stone
     spec = _range(nt, puddle, 0.0, 1.0, spec, PUDDLE_SPECULAR)
     nt.links.new(spec, bsdf.inputs["Specular IOR Level"])
 
@@ -1164,8 +1264,9 @@ def build(mat, nt, bsdf):
     height = _math(nt, "SUBTRACT", height, _math(nt, "MULTIPLY", ruts, 1.2))
     height = _math(nt, "SUBTRACT", height, _math(nt, "MULTIPLY", hooves, 1.2))
     height = _math(nt, "SUBTRACT", height, _math(nt, "MULTIPLY", traffic, 0.35))
-    mud_height = _math(nt, "ADD", _math(nt, "MULTIPLY_ADD", _noise(nt, pos, 30.0, 3.0, "2D"), 0.3, 0.12),
-                       _math(nt, "MULTIPLY", _noise(nt, pos, 9.0, 3.0, "2D"), 0.9))  # clods and ridges of mud
+    mud_height = _math(nt, "ADD", _math(nt, "MULTIPLY_ADD", _noise(nt, pos, 30.0, 3.0, "2D"), 0.35, 0.12),
+                       _math(nt, "ADD", _math(nt, "MULTIPLY", _noise(nt, pos, 9.0, 3.0, "2D"), 1.0),
+                             _math(nt, "MULTIPLY", _noise(nt, pos, 3.5, 3.0, "2D"), 1.2)))  # clods and ridges of mud
     mud_height = _math(nt, "SUBTRACT", mud_height, _math(nt, "MULTIPLY", prints, 1.6))
     height = _mix_float(nt, _math(nt, "MULTIPLY", track_cov, 0.85), height, mud_height)
     height = _mix_float(nt, _math(nt, "MULTIPLY", silt_fan, 0.9), height, _math(nt, "MULTIPLY_ADD", _noise(nt, pos, 60.0, 2.0, "2D"), 0.05, 0.1))

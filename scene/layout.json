@@ -17,7 +17,7 @@
       0.085,
       0.16
     ],
-    "ambient_strength": 4.0,
+    "ambient_strength": 3.4,
     "moon": {
       "direction_euler": [
         70,
@@ -74,7 +74,7 @@
   "post": {
     "_doc": "kuwahara: painterly brush size in px. bloom: glare strength above threshold. grade: lift/gamma/gain RGB. vignette: edge darkening 0..1.",
     "kuwahara": 2,
-    "kuwahara_sharpness": 0.6,
+    "kuwahara_sharpness": 0.85,
     "bloom": 0.6,
     "bloom_threshold": 0.8,
     "bloom_size": 0.6,
@@ -96,7 +96,7 @@
       ]
     },
     "vignette": 0.45,
-    "sharpen": 0.12,
+    "sharpen": 0.06,
     "saturation": 0.9
   },
   "rain": {

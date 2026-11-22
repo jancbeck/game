@@ -2,9 +2,14 @@
 
 Rain is falling, so every material built on this file shares one idea of "wet":
 
+- Soak: wood out in the rain is darker, browner and more saturated than dry wood. Wood under a
+  roof or the gate vault stays drier. "Under cover" is read from the same boxes that stop rain
+  streaks (`rain.sheltered` in layout.json) plus the small roofs of the weapon rack and the well
+  (scene/plan.json), so there is one definition of shelter.
 - Ground wetness: world height near the floor, with a ragged top edge (splash line).
 - Rain runoff: vertical streaks in world space, so they run down on every part, rotated or not.
-- Film on top: up-facing surfaces get patchy dark gloss.
+- Film on top: up-facing surfaces carry a glossy film of water (a clear coat), nearly closed in
+  the open and broken up where the wood is covered.
 
 Large tone changes carry the look (plank-to-plank colour from the object's random value,
 wet/dry bands, grime that gathers in corners through ambient occlusion). Fine grain stays
@@ -26,7 +31,18 @@ edges (`edge_amount` above zero). Merged meshes share one bounding box, so there
 grain falls back to horizontal and the edge wear sits on the outer corners only.
 """
 
+import json
+from pathlib import Path
+
 import bpy
+
+_SCENE = Path(__file__).resolve().parent.parent
+# half extents (x, y, z) of the small roofs that are not in layout.json: weapon rack, well
+_SMALL_ROOFS = {"weapon_rack": (0.95, 0.75, 2.1), "well": (1.25, 1.0, 2.0)}
+# the roofs themselves are in the rain: boxes under a lean-to are cut off below the eaves
+# (the lowest is the stable's, at 2.2 m); a box taller than a lean-to is a vault and keeps its height
+UNDER_EAVE = 2.1
+VAULT_HEIGHT = 4.0
 
 
 # ---- node helpers ---------------------------------------------------------------------------
@@ -158,8 +174,11 @@ def darken(nt, color, amount, tint=(0.0, 0.0, 0.0)):
     return mix_color(nt, amount, color, tint, "MULTIPLY")
 
 
-def rain_wetness(nt, wpos, wnrm, seed, ground=0.7, streaks=0.5, film=0.6):
+def rain_wetness(nt, wpos, wnrm, seed, ground=0.7, streaks=0.5, film=0.6, patch_range=(0.40, 0.58)):
     """Wet mask 0..1 from splash height, runoff streaks and the film on up-facing surfaces.
+
+    `patch_range` is where the noise that breaks the film into patches turns it on: lower numbers
+    close the film.
 
     Returns (wet, film_mask, splash): `wet` darkens and glosses, `film_mask` is the up-facing part
     alone, `splash` is the soaked zone near the floor alone.
@@ -175,10 +194,59 @@ def rain_wetness(nt, wpos, wnrm, seed, ground=0.7, streaks=0.5, film=0.6):
     # film: up-facing surfaces, patchy
     _, _, nz = sep(nt, wnrm)
     facing_up = map_range(nt, nz, 0.55, 0.95)
-    patch = map_range(nt, noise(nt, wpos, 2.2, 3.0, 0.6, seed), 0.40, 0.58)
+    patch = map_range(nt, noise(nt, wpos, 2.2, 3.0, 0.6, seed), *patch_range)
     film_mask = math(nt, "MULTIPLY", facing_up, math(nt, "MULTIPLY", patch, film))
     wet = math(nt, "MAXIMUM", math(nt, "MAXIMUM", near_floor, runoff), film_mask)
     return wet, film_mask, near_floor
+
+
+# ---- shelter --------------------------------------------------------------------------------
+
+def shelters():
+    """Boxes ((x0, x1), (y0, y1), (z0, z1)) in world meters where rain does not fall."""
+    boxes = []
+    try:
+        for b in json.loads((_SCENE / "layout.json").read_text())["rain"]["sheltered"]:
+            (x0, x1), (y0, y1), (z0, z1) = b
+            boxes.append(((x0, x1), (y0, y1), (z0, z1 if z1 > VAULT_HEIGHT else min(z1, UNDER_EAVE))))
+    except (OSError, KeyError, ValueError):
+        pass
+    try:
+        props = json.loads((_SCENE / "plan.json").read_text())["props"]
+        for key, p in props.items():
+            half = _SMALL_ROOFS.get(key.split("#")[0])
+            if half and not key.startswith("_"):
+                x, y = p["pos"]
+                boxes.append(((x - half[0], x + half[0]), (y - half[1], y + half[1]), (-1.0, half[2])))
+    except (OSError, KeyError, ValueError):
+        pass
+    return boxes
+
+
+def cover(nt, wpos, edge=0.15):
+    """0 in the open, 1 under a roof (soft edges of `edge` meters), from the world position."""
+    wx, wy, wz = sep(nt, wpos)
+    total = None
+    for box in shelters():
+        inside = None
+        for v, (lo, hi) in zip((wx, wy, wz), box):
+            term = math(nt, "MULTIPLY", map_range(nt, v, lo - edge, lo + edge), map_range(nt, v, hi + edge, hi - edge))
+            inside = term if inside is None else math(nt, "MULTIPLY", inside, term)
+        total = inside if total is None else math(nt, "MAXIMUM", total, inside)
+    return total if total is not None else 0.0
+
+
+def hue_sat(nt, color, fac, sat, val):
+    """Colour with saturation and value scaled by (sat, val), applied with strength `fac`."""
+    n = nt.nodes.new("ShaderNodeHueSaturation")
+    n.inputs["Saturation"].default_value = sat
+    n.inputs["Value"].default_value = val
+    if isinstance(fac, bpy.types.NodeSocket):
+        nt.links.new(fac, n.inputs["Fac"])
+    else:
+        n.inputs["Fac"].default_value = fac
+    nt.links.new(color, n.inputs["Color"])
+    return n.outputs["Color"]
 
 
 # ---- wood -----------------------------------------------------------------------------------
@@ -207,8 +275,9 @@ def grain_axes(nt, along, across):
 def build(nt, bsdf, *, dark, light, rough, bump, edge=(0.0, 0.0, 0.0), edge_amount=0.0,
           along=3.0, across=30.0, blotch=2.2, edge_width=0.03, tone_var=0.45,
           wet_tint=(0.38, 0.32, 0.27), wet_rough=0.38, ground=0.7, streaks=0.5, film=0.6,
-          grime=0.55, mud_amount=0.6, roof=0.0, roof_moss=0.0, bleed_z=(), lichen=None, lichen_color=(0.17, 0.19, 0.13)):
-    """Weathered wood.
+          grime=0.55, mud_amount=0.6, roof=0.0, roof_moss=0.0, bleed_z=(), lichen=None, lichen_color=(0.17, 0.19, 0.13),
+          soak=0.8, soak_sat=1.4, soak_val=0.62, dry=0.6, coat=0.9, film_patch=(0.22, 0.42), film_rough=0.07):
+    """Soaked, weathered wood.
 
     dark/light: colour at the two ends of the grain ramp (dry, silvered). rough: (rough, smooth)
     roughness at the ends of the ramp. tone_var: plank-to-plank tone range. wet_tint multiplies the
@@ -216,6 +285,10 @@ def build(nt, bsdf, *, dark, light, rough, bump, edge=(0.0, 0.0, 0.0), edge_amou
     grime: how strongly occlusion darkens corners. mud_amount: floor-mud splash on the lowest part. roof: how dark, wet and dirty near-horizontal
     up-facing surfaces get (roofs, decks, lids); roof_moss: how much green moss grows on them.
     bleed_z: world heights of the bottom edges of iron straps; rust runs down the wood below each one. lichen: (lo, hi) noise thresholds of pale spots.
+    soak: how far wood in the open is pulled from its dry colour toward the soaked one (saturation
+    times `soak_sat`, value times `soak_val`, at full strength); dry: how much of the soak the wood
+    loses under cover. coat: strength of the clear water film on up-facing surfaces; film_patch: the
+    noise range that opens the film (low numbers close it); film_rough: roughness of that film.
     """
     tc = nt.nodes.new("ShaderNodeTexCoord")
     obj = tc.outputs["Object"]
@@ -248,14 +321,18 @@ def build(nt, bsdf, *, dark, light, rough, bump, edge=(0.0, 0.0, 0.0), edge_amou
 
     # rain
     wpos, wnrm = world(nt)
-    wet, film_mask, splash = rain_wetness(nt, wpos, wnrm, seed, ground, streaks, film)
+    wet, film_mask, splash = rain_wetness(nt, wpos, wnrm, seed, ground, streaks, film, film_patch)
+    shelter = cover(nt, wpos)
+    open_air = math(nt, "SUBTRACT", 1.0, math(nt, "MULTIPLY", shelter, dry))   # 1 in the rain, 1 - dry under a roof
+    # soaked through: darker, browner and more saturated than the dry wood
+    base = hue_sat(nt, base, math(nt, "MULTIPLY", open_air, soak), soak_sat, soak_val)
     if roof:
         # up-facing planes hold water: blotchy dark rot, dirt and moss, always wet
         _, _, nz = sep(nt, wnrm)
         up = map_range(nt, nz, 0.7, 0.93)
         blotch_up = map_range(nt, noise(nt, wpos, 1.6, 4.0, 0.6, seed), 0.35, 0.6, 0.45, 1.0)
         rot = math(nt, "MULTIPLY", up, math(nt, "MULTIPLY", blotch_up, roof))
-        base = darken(nt, base, rot, (0.34, 0.32, 0.28))
+        base = darken(nt, base, rot, (0.46, 0.43, 0.38))
         dirt = math(nt, "MULTIPLY", up, map_range(nt, noise(nt, wpos, 5.0, 5.0, 0.62, seed), 0.52, 0.66, 0.0, 0.7))
         base = mix_color(nt, math(nt, "MULTIPLY", dirt, roof), base, (0.030, 0.027, 0.022))
         if roof_moss:
@@ -286,8 +363,17 @@ def build(nt, bsdf, *, dark, light, rough, bump, edge=(0.0, 0.0, 0.0), edge_amou
     nt.links.new(base, bsdf.inputs["Base Color"])
 
     dry_rough = map_range(nt, t, 0.0, 1.0, rough[1], rough[0])
-    nt.links.new(lerp(nt, wet, dry_rough, wet_rough), bsdf.inputs["Roughness"])
-    nt.links.new(lerp(nt, film_mask, 0.3, 0.7), bsdf.inputs["Specular IOR Level"])
+    soaked_rough = lerp(nt, wet, dry_rough, wet_rough)
+    # the film is open water over the wood: nearly a mirror in the open, half closed under cover
+    film_open = math(nt, "MULTIPLY", film_mask, math(nt, "SUBTRACT", 1.0, math(nt, "MULTIPLY", shelter, 0.7)))
+    nt.links.new(lerp(nt, film_open, soaked_rough, film_rough), bsdf.inputs["Roughness"])
+    nt.links.new(lerp(nt, film_open, 0.35, 0.8), bsdf.inputs["Specular IOR Level"])
+    # clear coat: the water film (IOR 1.33), plus a faint sheen on soaked vertical wood
+    nt.links.new(math(nt, "MAXIMUM", math(nt, "MULTIPLY", film_open, coat),
+                      math(nt, "MULTIPLY", math(nt, "MULTIPLY", wet, open_air), 0.22 * coat)),
+                 bsdf.inputs["Coat Weight"])
+    bsdf.inputs["Coat Roughness"].default_value = 0.04
+    bsdf.inputs["Coat IOR"].default_value = 1.33
     b = nt.nodes.new("ShaderNodeBump")
     b.inputs["Strength"].default_value = 1.0
     b.inputs["Distance"].default_value = bump

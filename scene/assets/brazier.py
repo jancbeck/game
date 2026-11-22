@@ -2,10 +2,15 @@
 
 Footprint is centered on X/Y = 0, rests on Z = 0, rim at about 0.8 m. An iron post on the
 upwind (-X) side carries an arm and a conical sheet-iron hood about 1.8 m above the ground, wide
-enough to keep rain off the coals. Under it burn flame tongues about 0.6 m tall, a few
-drifting embers and a smoke plume. Wind blows toward +X, slightly +Y: the flames lean that way
-and the smoke comes out under the downwind rim, bends over and thins out within about 3 m.
+enough to keep rain off the coals. Under it burn about twenty ragged flame tongues, up to
+0.6 m tall, over dark coals and charred logs that glow only in their cracks, a few drifting
+embers and a smoke plume. Wind blows toward +X, slightly +Y: the flames lean that way and the
+smoke comes out under the downwind rim, bends over and thins out within about 3 m.
 Every effect part is its own object with its pivot at its base or emitter.
+
+The two fire lights scatter only a small share of their light in the haze and smoke
+(`VOLUME_FACTOR`): a light inside the haze would bleach the air around the flames to a white veil
+and wash their orange out.
 """
 
 import math
@@ -17,6 +22,8 @@ from . import _fire, _lights
 LIGHTS = []
 FIRE_LIGHTS = [dict(pos=(0.0, 0.0, 1.10), color=(1.0, 0.36, 0.07), watts=340.0, reach=11.0),
                dict(pos=(0.0, -0.45, 0.95), color=(1.0, 0.27, 0.04), watts=120.0, reach=11.0)]
+
+VOLUME_FACTOR = 0.18          # share of the light that scatters in the haze and smoke
 
 BOWL_Z0, BOWL_Z1 = 0.38, 0.77
 BOWL_R0, BOWL_R1 = 0.24, 0.35
@@ -66,9 +73,9 @@ def _hood(kit, iron, root):
 def build(kit, mats, rng):
     root = kit.group("brazier")
     for i, spec in enumerate(FIRE_LIGHTS):
-        _lights.add(root, f"brazier_{i}", **spec)
+        # a light sitting inside the haze would bleach the air around the flames to a white veil
+        _lights.add(root, f"brazier_{i}", **spec).data.volume_factor = VOLUME_FACTOR
     iron, embers, fire = mats["iron"], mats["embers"], mats["fire"]
-    char = mats["wood_dark"]
 
     # bowl: tapered shell, rim ring, hoops and twelve staves that make it a basket
     mid_z = (BOWL_Z0 + BOWL_Z1) / 2
@@ -101,7 +108,7 @@ def build(kit, mats, rng):
     for i, (yaw, pitch, off) in enumerate(((30, 74, (0.04, -0.03)), (-50, 78, (-0.05, 0.05)),
                                            (130, 80, (0.0, 0.07)))):
         kit.cylinder(f"log_{i}", 0.04, 0.42, (off[0], off[1], 0.93), rot_deg=(pitch, 0, yaw),
-                     mat=char, segments=8, bevel=0.004, parent=root)
+                     mat=embers, segments=8, bevel=0.004, parent=root)
     for i in range(7):
         a = 2 * math.pi * i / 7 + kit.jitter(rng, 0.4)
         r = 0.19 + kit.jitter(rng, 0.04)
@@ -109,26 +116,31 @@ def build(kit, mats, rng):
                    (r * math.cos(a), r * math.sin(a), 0.875), scale=(1.1, 0.9, 0.7),
                    mat=embers, segments=8, parent=root)
 
-    # flames: a tall core tongue, a ring of medium ones, and short licks over the rim
+    # flames: two tall core tongues, a ragged ring of eight of different height licking outward, bright
+    # narrow tongues inside, and low flickers over the rim; every one leans downwind
     zb = 0.90
     f = FLAME_SCALE
     _fire.flame(kit, fire, root, "flame_core", (0, 0, zb), 0.95 * f, 0.17 * f, lean=WIND,
                 twist=1.5, phase=0.3)
-    ring = ((15, 0.62, 0.12, 0.16), (85, 0.50, 0.11, 0.14), (150, 0.68, 0.12, 0.18),
-            (215, 0.46, 0.10, 0.14), (275, 0.58, 0.11, 0.16), (335, 0.42, 0.10, 0.12))
-    for i, (ang, h, rad, out) in enumerate(ring):
+    _fire.flame(kit, fire, root, "flame_core_b", (-0.04, 0.03, zb), 0.78 * f, 0.13 * f,
+                lean=(WIND[0] + 0.12, WIND[1] - 0.05), twist=-1.1, phase=1.2)
+    for i in range(8):
+        ang = 45 * i + kit.jitter(rng, 14)
         a = math.radians(ang)
-        _fire.flame(kit, fire, root, f"flame_{i}", (0.13 * math.cos(a), 0.13 * math.sin(a), zb - 0.03),
+        h = rng.uniform(0.38, 0.74)
+        rad = rng.uniform(0.09, 0.125)
+        out = rng.uniform(0.10, 0.22)
+        _fire.flame(kit, fire, root, f"flame_{i}", (0.14 * math.cos(a), 0.14 * math.sin(a), zb - 0.03),
                     h * f, rad * f, lean=(out * math.cos(a) + WIND[0], out * math.sin(a) + WIND[1]),
-                    twist=-1.4 + i * 0.55, phase=i * 1.9)
-    for i, (dx, dy, h) in enumerate(((0.04, 0.02, 0.62), (-0.05, -0.03, 0.50))):
-        _fire.flame(kit, fire, root, f"inner_{i}", (dx, dy, zb + 0.02), h * f, 0.085 * f,
+                    twist=-1.4 + i * 0.55, phase=i * 1.9 + kit.jitter(rng, 0.4))
+    for i, (dx, dy, h) in enumerate(((0.04, 0.02, 0.62), (-0.05, -0.03, 0.50), (0.0, 0.06, 0.42))):
+        _fire.flame(kit, fire, root, f"inner_{i}", (dx, dy, zb + 0.02), h * f, 0.075 * f,
                     lean=(WIND[0] + dx, WIND[1] + dy), twist=1.0 + i, phase=3.1 + i * 2.0)
-    for i in range(4):
-        a = 2 * math.pi * i / 4 + 0.6
+    for i in range(6):
+        a = 2 * math.pi * i / 6 + 0.6 + kit.jitter(rng, 0.2)
         _fire.flame(kit, fire, root, f"lick_{i}", (0.27 * math.cos(a), 0.27 * math.sin(a), zb - 0.05),
-                    (0.26 + kit.jitter(rng, 0.05)) * f, 0.06 * f,
-                    lean=(0.3 * math.cos(a) + WIND[0], 0.3 * math.sin(a) + WIND[1]),
+                    (0.24 + kit.jitter(rng, 0.07)) * f, 0.058 * f,
+                    lean=(0.34 * math.cos(a) + WIND[0], 0.34 * math.sin(a) + WIND[1]),
                     twist=1.0, phase=i * 2.3)
 
     _hood(kit, iron, root)

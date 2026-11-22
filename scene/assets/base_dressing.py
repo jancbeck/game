@@ -1,9 +1,12 @@
 """Wall-base dressing: a 4 m strip that breaks the straight seam between wall and floor.
 
-A mound of mud drifts against the wall, with a splash stain climbing the stone above it.
-On and around the mound lie fallen stones, a chunk of loose mortar with crumbs, weed and dead
-grass tufts, moss, leaves and a few twigs. Everything is below 0.3 m, and the mound tapers
-to nothing at both ends, so strips can be repeated end to end or overlapped by up to 0.4 m.
+A mound of mud drifts against the wall, with a splash stain climbing the stone above it. The
+mound has bare stretches and high ones. A thin ribbon of standing water, the wet gutter, runs
+along its outer edge in stretches. On and around the mound lie fallen stones, a chunk of loose
+mortar with crumbs, weed and dead grass tufts, moss, leaves and a few twigs. Everything is
+below 0.3 m, and the mound tapers to nothing at both ends, so strips can be repeated end to
+end or overlapped by up to 0.4 m. The mud wears the colors of the courtyard floor (see
+`dress` in mats/mud.py).
 The seed changes the shape of the mud, the number and place of the stones, and where the
 tufts grow, so repeats do not match.
 
@@ -43,12 +46,26 @@ class _Field:
     def end(self, x):
         return _smooth((HALF - abs(x)) / 0.45)
 
+    def cover(self, x):
+        """0 on a bare stretch of the wall foot, 1 where silt has piled up."""
+        return _smooth((0.5 + 0.5 * self._n(x, 0.0, 0.45, 15) - 0.22) / 0.34)
+
+    def edge(self, x):
+        """Where the mound begins, measured from the outer limit of the strip: 0 to 0.3 m, and wider where it is bare."""
+        return min(0.30, 0.22 * (1.0 - self.cover(x)) + 0.12 * (0.5 + 0.5 * self._n(x, 0.0, 2.6, 31)))
+
     def mud(self, x, y):
-        ramp = _smooth(y / DEPTH) ** 1.25
+        e = self.edge(x)
+        ramp = _smooth((y - e) / (DEPTH - e)) ** 1.25
         n = 0.65 * self._n(x, y, 1.3) + 0.35 * self._n(x, y, 4.0, 3)
         lump = self._n(x, y, 13.0, 7)
-        h = 0.065 + 0.04 * n + 0.012 * lump
-        return max(0.0, h) * ramp * self.end(x)
+        h = 0.07 + 0.05 * n + 0.012 * lump
+        return max(0.0, h) * ramp * self.end(x) * (0.3 + 0.7 * self.cover(x))
+
+    def gutter(self, x):
+        """Width of the wet gutter at x: 0 where it is dry."""
+        wet = _smooth((0.5 + 0.5 * self._n(x, 0.0, 0.6, 21) - 0.42) / 0.2) * self.end(x)
+        return (0.035 + 0.07 * (0.5 + 0.5 * self._n(x, 0.0, 1.7, 23))) * wet
 
     def splash(self, x):
         n = 0.6 * self._n(x, 0.0, 2.2, 9) + 0.4 * self._n(x, 0.0, 9.0, 11)
@@ -62,8 +79,9 @@ def _mud(kit, mats, rng, root, fld):
     verts, faces = [], []
     for ix in range(nx):
         x = -HALF + ix * STEP
+        edge = fld.edge(x)  # the mound starts this far from the wall's outer limit, so its outline is not a straight line
         for iy in range(ny):
-            y = iy * STEP
+            y = edge + (DEPTH - edge) * iy / (ny - 1)
             verts.append((x, y, BASE + fld.mud(x, y) - (0.004 if iy == ny - 1 else 0.0)))
     for ix in range(nx - 1):
         for iy in range(ny - 1):
@@ -83,6 +101,30 @@ def _mud(kit, mats, rng, root, fld):
     ob = kit.mesh("mud_drift", verts, faces, loc=tuple(-off), mat=mats["mud"], parent=root)
     for p in ob.data.polygons:
         p.use_smooth = True
+    ob.data.attributes.new(name="dress", type="FLOAT", domain="POINT").data.foreach_set("value", [1.0] * len(verts))
+    return ob
+
+
+def _gutter(kit, mats, rng, root, fld):
+    """The wet gutter: a ribbon of standing water just outside the mound, in stretches."""
+    nx = int(2 * HALF / STEP) + 1
+    verts, faces, rows = [], [], []
+    for ix in range(nx):
+        x = -HALF + ix * STEP
+        w = fld.gutter(x)
+        y0 = -0.03 - 0.03 * fld._n(x, 0.0, 3.0, 27)
+        rows.append(w)
+        verts += [(x, y0, BASE + 0.0015), (x, y0 - w * 0.5, BASE + 0.0015), (x, y0 - w, BASE + 0.0015)]
+    for ix in range(nx - 1):
+        if rows[ix] < 0.004 and rows[ix + 1] < 0.004:
+            continue
+        for j in range(2):
+            a = ix * 3 + j
+            faces.append((a, a + 1, a + 4, a + 3))
+    if not faces:
+        return None
+    ob = kit.mesh("gutter_water", verts, faces, mat=mats["mud"], parent=root)
+    ob.data.attributes.new(name="gutter", type="FLOAT", domain="POINT").data.foreach_set("value", [1.0] * len(verts))
     return ob
 
 
@@ -197,6 +239,7 @@ def build(kit, mats, rng):
     root = kit.group("base_dressing")
     fld = _Field(rng)
     _mud(kit, mats, rng, root, fld)
+    _gutter(kit, mats, rng, root, fld)
     _stones(kit, mats, rng, root, fld)
     _mortar(kit, mats, rng, root, fld)
     _tufts(kit, mats, rng, root, fld)

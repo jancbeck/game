@@ -32,10 +32,11 @@ def build(mat, nt, bsdf):
     # wet: dark soaked bark low down and in runoff streaks
     wet, film, _ = w.rain_wetness(nt, wpos, wnrm, seed, ground=1.2, streaks=0.65, film=0.4)
     base = w.darken(nt, base, wet, (0.42, 0.38, 0.34))
+    base = w.darken(nt, base, 1.0, (0.6, 0.6, 0.62))  # soaked bark reads as a dark silhouette in the mist
     nt.links.new(base, bsdf.inputs["Base Color"])
 
-    nt.links.new(w.lerp(nt, wet, w.map_range(nt, plate, 0.0, 1.0, 0.95, 0.75), 0.36), bsdf.inputs["Roughness"])
-    bsdf.inputs["Specular IOR Level"].default_value = 0.4
+    nt.links.new(w.lerp(nt, wet, w.map_range(nt, plate, 0.0, 1.0, 0.95, 0.8), 0.55), bsdf.inputs["Roughness"])
+    bsdf.inputs["Specular IOR Level"].default_value = 0.25
     bump = nt.nodes.new("ShaderNodeBump")
     bump.inputs["Distance"].default_value = 0.025
     nt.links.new(plate, bump.inputs["Height"])

@@ -1,6 +1,6 @@
-"""Shared fire-effect geometry for torch_sconce and brazier.
+"""Shared fire-effect geometry: torch_sconce, brazier, forge, lanterns and the shed hearth.
 
-- flame(): smooth, tapered, curved flame tongue (material `fire`).
+- flame(): smooth, jagged, curled flame tongue (material `fire`); a fire is several of them.
 - sparks(): one mesh of tiny glowing flakes drifting up with the wind (material `embers`).
 - smoke(): box that carries the `smoke` volume material, which shapes the plume inside it.
 
@@ -24,32 +24,35 @@ def _link(ob, parent):
 
 
 def flame(kit, mat, parent, name, base, height, radius, lean=(0.0, 0.0), twist=1.2, phase=0.0,
-          flat=0.55, curl=0.18, rings=16, sides=12):
-    """Tapered flame tongue, smooth shaded. The object origin is the base of the tongue.
+          flat=0.5, curl=0.22, rings=24, sides=10):
+    """One licking tongue of flame, smooth shaded. The object origin is the base of the tongue.
 
-    Elliptical rings (width `radius`, depth `flat` of it) swell near the base and shrink to a
-    point. The spine leans quadratically by `lean` (meters per meter of height), curls at
-    the tip by `curl` and wobbles with `phase`; the rings twist by `twist` radians.
+    A blade, not a cone: elliptical rings (width `radius`, depth `flat` of it) swell fast near the
+    base and then run out to a point with concave sides. The width carries lobes, so the outline is
+    ragged, the rings carry a ripple, so the edge is jagged, and the spine leans quadratically by
+    `lean` (meters per meter of height), kinks twice, and curls over at the tip by `curl`. `phase`
+    makes every tongue different; the rings twist by `twist` radians.
     """
-    bx = by = bz = 0.0       # mesh is built around its own base; the object sits at `base`
     verts, faces = [], []
+    ph = phase
     for i in range(rings):
         t = i / rings
-        swell = 0.5 + 0.5 * math.sin(min(1.0, t / 0.22) * math.pi / 2)
-        r = radius * swell * (1 - t ** 1.45) ** 0.85 * (1 - 0.16 * math.sin(7 * t + phase))
-        cx = bx + lean[0] * t * t * height + curl * height * t ** 3 * math.cos(phase) \
-            + 0.25 * radius * math.sin(5.5 * t + phase)
-        cy = by + lean[1] * t * t * height + curl * height * t ** 3 * math.sin(phase) \
-            + 0.25 * radius * math.cos(4.5 * t + phase)
+        rise = 0.55 + 0.45 * math.sin(min(1.0, t / 0.2) * math.pi / 2)
+        lobes = 1 + 0.30 * math.sin(8.5 * t + 1.7 * ph) * t ** 0.5 + 0.14 * math.sin(19 * t + 2.9 * ph) * t
+        r = radius * rise * (1 - t) ** 1.2 * lobes
+        cx = lean[0] * t * t * height + curl * height * t ** 3 * math.cos(ph) \
+            + radius * (0.30 * math.sin(5.5 * t + ph) + 0.18 * math.sin(11 * t + 2 * ph) * t) * (0.4 + t)
+        cy = lean[1] * t * t * height + curl * height * t ** 3 * math.sin(ph) \
+            + radius * (0.30 * math.cos(4.5 * t + ph) + 0.18 * math.cos(9 * t + 2 * ph) * t) * (0.4 + t)
         phi = twist * t
         for k in range(sides):
             a = 2 * math.pi * k / sides
-            ex, ey = r * math.cos(a), flat * r * math.sin(a)
+            jag = 1 + 0.16 * math.sin(5 * a + 12 * t + 3 * ph) * t
+            ex, ey = r * jag * math.cos(a), flat * r * jag * math.sin(a)
             verts.append((cx + ex * math.cos(phi) - ey * math.sin(phi),
-                          cy + ex * math.sin(phi) + ey * math.cos(phi),
-                          bz + t * height))
-    verts.append((bx + lean[0] * height + curl * height * math.cos(phase),
-                  by + lean[1] * height + curl * height * math.sin(phase), bz + height))
+                          cy + ex * math.sin(phi) + ey * math.cos(phi), t * height))
+    verts.append((lean[0] * height + curl * height * math.cos(ph),
+                  lean[1] * height + curl * height * math.sin(ph), height))
     apex = len(verts) - 1
     for i in range(rings - 1):
         for k in range(sides):

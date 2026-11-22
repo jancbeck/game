@@ -1,5 +1,10 @@
 """Trodden mud outside the walls: lumpy dark earth, dead grass, standing water, cart ruts.
 
+Meshes inside the courtyard (the mud banked against the walls, the wet gutter at their feet, see
+assets/ground_dressing.py) use the same material through two vertex attributes. `dress` is 1 on mud
+that wears the colors of the courtyard floor, without standing water or grass; `gutter` is 1 on a
+ribbon of standing water. Both are 0 on the terrain, which looks as it always did.
+
 One height field drives everything. Water is rare: it stands only in the
 ruts of a cart track that runs north-south and in the lowest hollows, so most
 of the ground is damp trodden earth, dead grass and stones. Puddles look like
@@ -10,6 +15,9 @@ Object coordinates are meters; the terrain mesh sits at the origin, so they
 are world coordinates.
 """
 
+from mats.cobble_wet import MUD_DARK as YARD_MUD_DARK
+from mats.cobble_wet import MUD_LIGHT as YARD_MUD_LIGHT
+from mats.cobble_wet import TRACK_MUD as YARD_TRACK_MUD
 from mats.cobble_wet import _math, _mix, _mix_vec, _node, _noise, _range, _vec, _xyz, water_ripples
 
 LUMP_SCALE = 0.32  # big lumps are about 1 / this meters across
@@ -33,6 +41,7 @@ GRASS_LIGHT = (0.220, 0.170, 0.070)  # bleached straw
 WATER_TINT = (0.30, 0.28, 0.23)  # earth seen through the water
 WATER_COLOR = (0.019, 0.021, 0.023)  # silt suspended in the water: nearly black, the mirror does the rest
 TURBIDITY = 0.6  # how much of the water color is silt rather than the earth below
+YARD_ROUGH, YARD_SPECULAR = 0.62, 0.30  # courtyard mud is matte, like the mud of the floor
 ROUGH_DRY, ROUGH_WET, ROUGH_WATER = 0.74, 0.42, 0.06  # in steady rain even the higher ground is damp
 ROUGH_SPREAD = 0.14  # patches of the ground drain and dry faster than their neighbors
 WATER_SPECULAR = 1.0  # Specular IOR Level in standing water (0.5 is the neutral default)
@@ -76,6 +85,11 @@ def build(mat, nt, bsdf):
     water = _range(nt, wetness, PUDDLE_LEVEL - 0.03, PUDDLE_LEVEL + 0.03, smooth=True)
     water = _math(nt, "MAXIMUM", water, _math(nt, "MULTIPLY", ruts, _range(nt, pools, 0.52, 0.62)))
     wet = _range(nt, wetness, PUDDLE_LEVEL - 0.10, PUDDLE_LEVEL, smooth=True)  # glossy trodden mud around pools
+    dress = _node(nt, "ShaderNodeAttribute", attribute_name="dress", attribute_type="GEOMETRY").outputs["Fac"]
+    gutter = _node(nt, "ShaderNodeAttribute", attribute_name="gutter", attribute_type="GEOMETRY").outputs["Fac"]
+    not_dress = _math(nt, "SUBTRACT", 1.0, dress)
+    water = _math(nt, "MAXIMUM", _math(nt, "MULTIPLY", water, not_dress), gutter)
+    wet = _math(nt, "MAXIMUM", _math(nt, "MULTIPLY", wet, not_dress), gutter)
 
     # ---- color: mud, dead grass on the higher dry ground ----
     tone = _node(nt, "ShaderNodeValToRGB", {"Fac": _math(nt, "ADD", _math(nt, "MULTIPLY", clods, 0.6),
@@ -89,9 +103,15 @@ def build(mat, nt, bsdf):
     grass = _math(nt, "MULTIPLY", _range(nt, grass_field, GRASS_LEVEL - 0.05, GRASS_LEVEL + 0.08, smooth=True),
                   _math(nt, "MULTIPLY", _range(nt, wetness, PUDDLE_LEVEL - 0.10, PUDDLE_LEVEL - 0.30), 0.85))
     grass = _math(nt, "MULTIPLY", grass, _range(nt, grit, 0.35, 0.6, 0.5, 1.0))
+    grass = _math(nt, "MULTIPLY", grass, not_dress)
     color = _mix(nt, grass, tone.outputs["Color"], blades.outputs["Color"])
     pebble_color = _mix(nt, 1.0, PEBBLE_COLOR, _range(nt, grit, 0.3, 0.7, 0.6, 1.3), "MULTIPLY")
     color = _mix(nt, pebble, color, pebble_color)
+    yard_tone = _node(nt, "ShaderNodeValToRGB", {"Fac": _math(nt, "ADD", _math(nt, "MULTIPLY", _noise(nt, pos, 2.2, 3.0, "2D"), 0.5),
+                                                              _math(nt, "MULTIPLY", _noise(nt, pos, 10.0, 4.0, "2D"), 0.5))})
+    yard_tone.color_ramp.elements[0].color = (*YARD_MUD_DARK, 1)
+    yard_tone.color_ramp.elements[1].color = (*YARD_MUD_LIGHT, 1)
+    color = _mix(nt, dress, color, _mix(nt, 0.4, yard_tone.outputs["Color"], YARD_TRACK_MUD))
     color = _mix(nt, wet, color, (0.7, 0.68, 0.62), "MULTIPLY")
     submerged = _mix(nt, 1.0, color, WATER_TINT, "MULTIPLY")
     color = _mix(nt, water, color, _mix(nt, TURBIDITY, submerged, WATER_COLOR))
@@ -99,12 +119,15 @@ def build(mat, nt, bsdf):
 
     patches = _math(nt, "MULTIPLY", _math(nt, "SUBTRACT", _noise(nt, pos, 2.4, 3.0, "2D"), 0.5), ROUGH_SPREAD * 2)
     rough = _math(nt, "ADD", _range(nt, wet, 0.0, 1.0, ROUGH_DRY, ROUGH_WET), _math(nt, "MULTIPLY", patches, _math(nt, "SUBTRACT", 1.0, water)))
+    rough = _range(nt, dress, 0.0, 1.0, rough, YARD_ROUGH)
     rough = _range(nt, water, 0.0, 1.0, rough, ROUGH_WATER)
     nt.links.new(rough, bsdf.inputs["Roughness"])
-    nt.links.new(_range(nt, water, 0.0, 1.0, DAMP_SPECULAR, WATER_SPECULAR), bsdf.inputs["Specular IOR Level"])
+    spec = _range(nt, dress, 0.0, 1.0, DAMP_SPECULAR, YARD_SPECULAR)
+    nt.links.new(_range(nt, water, 0.0, 1.0, spec, WATER_SPECULAR), bsdf.inputs["Specular IOR Level"])
 
     # ---- relief: lumpy ground, flat rippled water ----
-    ground = _node(nt, "ShaderNodeBump", {"Height": height, "Distance": RELIEF, "Strength": 1.0}).outputs["Normal"]
+    ground = _node(nt, "ShaderNodeBump", {"Height": height, "Distance": RELIEF,
+                                           "Strength": _math(nt, "SUBTRACT", 1.0, _math(nt, "MULTIPLY", dress, 0.85))}).outputs["Normal"]
     ripples = _node(nt, "ShaderNodeBump", {"Height": water_ripples(nt, pos), "Distance": 0.03,
                                             "Strength": 1.0}).outputs["Normal"]
     normal = _vec(nt, "NORMALIZE", _mix_vec(nt, _range(nt, water, 0.2, 0.8, smooth=True), ground, ripples))

@@ -340,7 +340,7 @@
         1.35,
         -5.3
       ],
-      "rot_z": 40
+      "rot_z": 100
     },
     "grate": {
       "pos": [
@@ -903,6 +903,27 @@
         0.0
       ],
       "z": "lower_ward",
+      "rot_z": 0
+    },
+    "drips": {
+      "pos": [
+        0,
+        0
+      ],
+      "rot_z": 0
+    },
+    "ground_mist": {
+      "pos": [
+        0,
+        0
+      ],
+      "rot_z": 0
+    },
+    "ground_dressing": {
+      "pos": [
+        0.0,
+        0.0
+      ],
       "rot_z": 0
     },
     "road": {
