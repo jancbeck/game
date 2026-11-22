@@ -1,4 +1,4 @@
-"""Hemp rope: twisted strands as slanted stripes, plus loose fibre."""
+"""Frayed hemp rope: twisted strands as slanted stripes, pale loose fibres, dark and damp where rain soaks it."""
 
 import sys
 from pathlib import Path
@@ -10,16 +10,12 @@ import _wood as w  # noqa: E402
 def build(mat, nt, bsdf):
     tc = nt.nodes.new("ShaderNodeTexCoord")
     obj = tc.outputs["Object"]
-    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
-    nt.links.new(obj, sep.inputs[0])
+    seed, _ = w.seed_of(nt)
+    wpos, wnrm = w.world(nt)
+    x, y, z = w.sep(nt, obj)
     # angle about local Z (round the rope, or along a coil) and height give a helix
-    angle = nt.nodes.new("ShaderNodeMath")
-    angle.operation = "ARCTAN2"
-    nt.links.new(sep.outputs["Y"], angle.inputs[0])
-    nt.links.new(sep.outputs["X"], angle.inputs[1])
-    comb = nt.nodes.new("ShaderNodeCombineXYZ")
-    nt.links.new(w.math(nt, "MULTIPLY", angle.outputs[0], 1.2), comb.inputs["X"])
-    nt.links.new(w.math(nt, "MULTIPLY", sep.outputs["Z"], 4.0), comb.inputs["Y"])
+    angle = w.math(nt, "ARCTAN2", y, x)
+    helix = w.combine(nt, w.math(nt, "MULTIPLY", angle, 1.2), w.math(nt, "MULTIPLY", z, 4.0), 0.0)
 
     wave = nt.nodes.new("ShaderNodeTexWave")
     wave.wave_type = "BANDS"
@@ -27,24 +23,29 @@ def build(mat, nt, bsdf):
     wave.wave_profile = "TRI"
     wave.inputs["Scale"].default_value = 1.0
     wave.inputs["Distortion"].default_value = 0.0
-    nt.links.new(comb.outputs[0], wave.inputs["Vector"])
+    nt.links.new(helix, wave.inputs["Vector"])
 
     fibre = w.noise(nt, obj, 140.0, 3.0, 0.6)
-    strands = nt.nodes.new("ShaderNodeMix")
-    strands.data_type = "FLOAT"
-    strands.inputs[0].default_value = 0.35
-    nt.links.new(wave.outputs["Fac"], strands.inputs[2])
-    nt.links.new(fibre, strands.inputs[3])
+    strands = w.lerp(nt, 0.35, wave.outputs["Fac"], fibre)
 
-    ramp = nt.nodes.new("ShaderNodeValToRGB")
-    ramp.color_ramp.elements[0].color = (0.150, 0.110, 0.065, 1.0)
-    ramp.color_ramp.elements[1].color = (0.460, 0.350, 0.200, 1.0)
-    nt.links.new(strands.outputs[0], ramp.inputs["Fac"])
-    nt.links.new(ramp.outputs["Color"], bsdf.inputs["Base Color"])
-    bsdf.inputs["Roughness"].default_value = 0.92
-    bsdf.inputs["Specular IOR Level"].default_value = 0.2
+    # hemp: grey-tan, dirt packed between the strands
+    base = w.ramp(nt, strands, [(0.15, (0.085, 0.068, 0.045)), (0.85, (0.340, 0.275, 0.185))])
+    # frayed ends: sparse bright fibres standing out of the lay
+    fray = w.math(nt, "MULTIPLY", w.map_range(nt, w.noise(nt, obj, 260.0, 2.0, 0.5, seed), 0.60, 0.68),
+                  w.map_range(nt, w.noise(nt, obj, 7.0, 2.0, 0.5, seed), 0.40, 0.62))
+    base = w.mix_color(nt, w.math(nt, "MULTIPLY", fray, 0.7), base, (0.40, 0.34, 0.25))
+
+    # damp: soaked patches, the splash zone, and a general rain darkening
+    wet, film = w.rain_wetness(nt, wpos, wnrm, seed, ground=0.6, streaks=0.0, film=0.0)
+    soaked = w.map_range(nt, w.noise(nt, obj, 2.5, 3.0, 0.55, seed), 0.35, 0.6, 0.25, 0.95)
+    damp = w.math(nt, "MAXIMUM", wet, soaked)
+    base = w.darken(nt, base, damp, (0.34, 0.30, 0.26))
+    nt.links.new(base, bsdf.inputs["Base Color"])
+
+    nt.links.new(w.lerp(nt, damp, 0.95, 0.55), bsdf.inputs["Roughness"])
+    bsdf.inputs["Specular IOR Level"].default_value = 0.25
 
     bump = nt.nodes.new("ShaderNodeBump")
     bump.inputs["Distance"].default_value = 0.006
-    nt.links.new(strands.outputs[0], bump.inputs["Height"])
+    nt.links.new(strands, bump.inputs["Height"])
     nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])

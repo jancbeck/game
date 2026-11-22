@@ -4,9 +4,14 @@ Writes, next to the render:
   compare_<name>.png  reference | render | abs-difference
   blend_<name>.png    50/50 overlay, the quickest way to judge alignment
 
-Prints two scores:
+Prints scores:
   edges  correlation of blurred edge maps (geometry: 1 = same outlines)
   MAE    mean absolute color error (look: 0 = identical), with per-third luma
+  style  framing-independent look statistics, render vs reference:
+         luma and saturation means, palette distance (0 = same color
+         distribution) and detail (fine-scale contrast; ratio 1 = as busy as
+         the reference). The scene camera frames more than the reference, so
+         style is the score to watch for look work.
 
 Usage: .venv/bin/python scripts/compare.py renders/iter_002.png
 """
@@ -32,6 +37,23 @@ def edge_map(img):
     return (e - e.mean()) / (e.std() + 1e-6)
 
 
+def _stats(x):
+    luma = x @ np.array([0.2126, 0.7152, 0.0722], dtype=np.float32)
+    sat = x.max(axis=2) - x.min(axis=2)
+    q = np.clip((x * 8).astype(int), 0, 7)
+    hist = np.bincount((q[..., 0] * 64 + q[..., 1] * 8 + q[..., 2]).ravel(), minlength=512).astype(np.float64)
+    lap = np.abs(luma[1:-1, 1:-1] * 4 - luma[:-2, 1:-1] - luma[2:, 1:-1] - luma[1:-1, :-2] - luma[1:-1, 2:])
+    return luma.mean(), sat.mean(), hist / hist.sum(), lap.mean()
+
+
+def style(a, b):
+    la, sa, ha, da = _stats(a)
+    lb, sb, hb, db = _stats(b)
+    palette = 0.5 * np.abs(ha - hb).sum()
+    print(f"style: luma {lb:.3f} (ref {la:.3f})  saturation {sb:.3f} (ref {sa:.3f})  "
+          f"palette {palette:.3f}  detail {db / da:.2f}")
+
+
 def main() -> None:
     render_path = Path(sys.argv[1])
     ref = Image.open(REF).convert("RGB")
@@ -46,6 +68,8 @@ def main() -> None:
     h = a.shape[0]
     for name, sl in [("top", slice(0, h // 3)), ("middle", slice(h // 3, 2 * h // 3)), ("bottom", slice(2 * h // 3, h))]:
         print(f"{name:>7}: ref luma {a[sl].mean():.3f}  render luma {b[sl].mean():.3f}  mae {diff[sl].mean():.3f}")
+
+    style(a, b)
 
     out_dir = render_path.resolve().parent
     strip = Image.new("RGB", (ref.width * 3, ref.height))

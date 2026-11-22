@@ -1,10 +1,17 @@
-"""Coals: dark charred crust cracked open to deep-orange glow."""
+"""Embers: charred crust cracked open to deep-orange glow, and flying sparks.
+
+Coals and fuel (no `spark` attribute) show dark crust with glowing cracks.
+Meshes that carry the per-point float attribute `spark` (1 hot, 0 cold; see
+assets/_fire.py) are flat glowing flakes: yellow-orange when hot, red as they cool.
+"""
 
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _wood as w  # noqa: E402
+
+SPARK_STRENGTH = 14.0
 
 
 def build(mat, nt, bsdf):
@@ -25,9 +32,35 @@ def build(mat, nt, bsdf):
     bsdf.inputs["Base Color"].default_value = (0.014, 0.011, 0.010, 1.0)
     bsdf.inputs["Roughness"].default_value = 0.95
     bsdf.inputs["Specular IOR Level"].default_value = 0.1
-    ramp = nt.nodes.new("ShaderNodeValToRGB")
-    ramp.color_ramp.elements[0].color = (0.45, 0.025, 0.003, 1.0)
-    ramp.color_ramp.elements[1].color = (1.0, 0.27, 0.035, 1.0)
-    nt.links.new(glow, ramp.inputs["Fac"])
-    nt.links.new(ramp.outputs["Color"], bsdf.inputs["Emission Color"])
-    nt.links.new(w.map_range(nt, glow, 0.0, 1.0, 0.0, 1.5), bsdf.inputs["Emission Strength"])
+    coal = nt.nodes.new("ShaderNodeValToRGB")
+    coal.color_ramp.elements[0].color = (0.45, 0.025, 0.003, 1.0)
+    coal.color_ramp.elements[1].color = (1.0, 0.27, 0.035, 1.0)
+    nt.links.new(glow, coal.inputs["Fac"])
+    coal_strength = w.map_range(nt, glow, 0.0, 1.0, 0.0, 1.5)
+
+    attr = nt.nodes.new("ShaderNodeAttribute")
+    attr.attribute_type = "GEOMETRY"
+    attr.attribute_name = "spark"
+    heat = attr.outputs["Fac"]
+    is_spark = w.math(nt, "GREATER_THAN", heat, 0.001)
+    flake = nt.nodes.new("ShaderNodeValToRGB")
+    cr = flake.color_ramp
+    cr.elements[0].color = (0.9, 0.06, 0.006, 1.0)
+    mid = cr.elements.new(0.5)
+    mid.color = (1.0, 0.30, 0.025, 1.0)
+    cr.elements[2].color = (1.0, 0.68, 0.16, 1.0)
+    nt.links.new(heat, flake.inputs["Fac"])
+
+    mix = nt.nodes.new("ShaderNodeMix")
+    mix.data_type = "RGBA"
+    nt.links.new(is_spark, mix.inputs[0])
+    nt.links.new(coal.outputs["Color"], mix.inputs[6])
+    nt.links.new(flake.outputs["Color"], mix.inputs[7])
+    nt.links.new(mix.outputs[2], bsdf.inputs["Emission Color"])
+
+    strength = nt.nodes.new("ShaderNodeMix")
+    strength.data_type = "FLOAT"
+    nt.links.new(is_spark, strength.inputs[0])
+    nt.links.new(coal_strength, strength.inputs[2])
+    nt.links.new(w.math(nt, "MULTIPLY", heat, SPARK_STRENGTH), strength.inputs[3])
+    nt.links.new(strength.outputs[0], bsdf.inputs["Emission Strength"])

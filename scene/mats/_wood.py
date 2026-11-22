@@ -1,7 +1,17 @@
-"""Shared wood recipe for wood_old, wood_dark and door_wood.
+"""Shared weathering recipe: node helpers plus the wood shader behind wood_old, wood_dark and door_wood.
 
-Boards, posts and beams point along different local axes, so one fixed grain
-axis would be wrong on some parts. The shader works out the long axis itself:
+Rain is falling, so every material built on this file shares one idea of "wet":
+
+- Ground wetness: world height near the floor, with a ragged top edge (splash line).
+- Rain runoff: vertical streaks in world space, so they run down on every part, rotated or not.
+- Film on top: up-facing surfaces get patchy dark gloss.
+
+Large tone changes carry the look (plank-to-plank colour from the object's random value,
+wet/dry bands, grime that gathers in corners through ambient occlusion). Fine grain stays
+as a bonus for close views.
+
+Wood grain axis. Boards, posts and beams point along different local axes, so one fixed
+grain axis would be wrong on some parts. The shader works out the long axis itself:
 
 - Generated coordinates run 0..1 over the object's bounding box and Object
   coordinates are meters, so |object| / |generated - 0.5| is the box size on each
@@ -11,14 +21,15 @@ axis would be wrong on some parts. The shader works out the long axis itself:
 - The weights set how much the noise is stretched along each axis: low frequency
   along the grain, high frequency across it.
 
-The same size estimate gives the distance to each face, which drives optional
-worn, lighter edges (`edge_amount` above zero). Merged meshes share one bounding
-box, so there the grain falls back to horizontal and the edge wear sits on the
-outer corners only.
+The same size estimate gives the distance to each face, which drives worn, lighter
+edges (`edge_amount` above zero). Merged meshes share one bounding box, so there the
+grain falls back to horizontal and the edge wear sits on the outer corners only.
 """
 
 import bpy
 
+
+# ---- node helpers ---------------------------------------------------------------------------
 
 def vm(nt, op, *args):
     n = nt.nodes.new("ShaderNodeVectorMath")
@@ -71,6 +82,18 @@ def mix_color(nt, fac, a, b, blend="MIX"):
     return m.outputs[2]
 
 
+def lerp(nt, fac, a, b):
+    """Float blend: a where fac = 0, b where fac = 1. a and b may be numbers or sockets."""
+    m = nt.nodes.new("ShaderNodeMix")
+    m.data_type = "FLOAT"
+    for idx, v in ((0, fac), (2, a), (3, b)):
+        if isinstance(v, bpy.types.NodeSocket):
+            nt.links.new(v, m.inputs[idx])
+        else:
+            m.inputs[idx].default_value = v
+    return m.outputs[0]
+
+
 def noise(nt, vec, scale, detail, roughness=0.55, w=None):
     n = nt.nodes.new("ShaderNodeTexNoise")
     n.noise_dimensions = "4D" if w is not None else "3D"
@@ -83,14 +106,90 @@ def noise(nt, vec, scale, detail, roughness=0.55, w=None):
     return n.outputs["Fac"]
 
 
-def build(nt, bsdf, *, dark, light, rough, bump, edge=(0.0, 0.0, 0.0), edge_amount=0.0,
-          along=3.0, across=30.0, blotch=2.2, edge_width=0.03):
+def ramp(nt, fac, stops):
+    """Colour ramp from (position, rgb) stops."""
+    r = nt.nodes.new("ShaderNodeValToRGB")
+    while len(r.color_ramp.elements) < len(stops):
+        r.color_ramp.elements.new(1.0)
+    for el, (pos, col) in zip(r.color_ramp.elements, stops):
+        el.position = pos
+        el.color = (*col, 1.0)
+    nt.links.new(fac, r.inputs["Fac"])
+    return r.outputs["Color"]
+
+
+def sep(nt, vec):
+    n = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(vec, n.inputs[0])
+    return n.outputs[0], n.outputs[1], n.outputs[2]
+
+
+def combine(nt, x, y, z):
+    n = nt.nodes.new("ShaderNodeCombineXYZ")
+    for i, v in enumerate((x, y, z)):
+        if isinstance(v, bpy.types.NodeSocket):
+            nt.links.new(v, n.inputs[i])
+        else:
+            n.inputs[i].default_value = v
+    return n.outputs[0]
+
+
+def seed_of(nt, mult=40.0):
+    """Per-object random number scaled for use as a 4D noise W offset."""
+    info = nt.nodes.new("ShaderNodeObjectInfo")
+    return math(nt, "MULTIPLY", info.outputs["Random"], mult), info.outputs["Random"]
+
+
+def world(nt):
+    """World-space position and normal."""
+    g = nt.nodes.new("ShaderNodeNewGeometry")
+    return g.outputs["Position"], g.outputs["Normal"]
+
+
+def occlusion(nt, distance=0.15):
+    """0 deep in corners, 1 in the open."""
+    n = nt.nodes.new("ShaderNodeAmbientOcclusion")
+    n.inputs["Distance"].default_value = distance
+    return n.outputs["AO"]
+
+
+def darken(nt, color, amount, tint=(0.0, 0.0, 0.0)):
+    """Colour times `tint`, applied with strength `amount` (0..1)."""
+    return mix_color(nt, amount, color, tint, "MULTIPLY")
+
+
+def rain_wetness(nt, wpos, wnrm, seed, ground=0.7, streaks=0.5, film=0.6):
+    """Wet mask 0..1 from splash height, runoff streaks and the film on up-facing surfaces.
+
+    Returns (wet, film_mask): `wet` darkens and glosses, `film_mask` is the up-facing part alone.
+    """
+    wx, wy, wz = sep(nt, wpos)
+    # splash zone: soaked near the floor, ragged top edge
+    ragged = noise(nt, wpos, 3.0, 4.0, 0.6)
+    top = math(nt, "MULTIPLY_ADD", ragged, ground * 1.1, ground * 0.3)
+    near_floor = map_range(nt, math(nt, "DIVIDE", wz, top), 0.0, 1.0, 1.0, 0.0)
+    # runoff: noise squeezed along world Z reads as vertical streaks on any part
+    squeezed = vm(nt, "MULTIPLY", wpos, (7.0, 7.0, 0.9))
+    runoff = map_range(nt, noise(nt, squeezed.outputs[0], 1.0, 3.0, 0.55, seed), 0.45, 0.68, 0.0, streaks)
+    # film: up-facing surfaces, patchy
+    _, _, nz = sep(nt, wnrm)
+    facing_up = map_range(nt, nz, 0.55, 0.95)
+    patch = map_range(nt, noise(nt, wpos, 2.2, 3.0, 0.6, seed), 0.40, 0.58)
+    film_mask = math(nt, "MULTIPLY", facing_up, math(nt, "MULTIPLY", patch, film))
+    wet = math(nt, "MAXIMUM", math(nt, "MAXIMUM", near_floor, runoff), film_mask)
+    return wet, film_mask
+
+
+# ---- wood -----------------------------------------------------------------------------------
+
+def grain_axes(nt, along, across):
+    """Long-axis detection (see module docstring).
+
+    Returns (size, half, in_plane, stretched): per-axis box size, half-extent fraction, the axes in
+    the face plane, and Object coordinates scaled by `along` on the long axis and `across` elsewhere.
+    """
     tc = nt.nodes.new("ShaderNodeTexCoord")
     obj, gen, nrm = tc.outputs["Object"], tc.outputs["Generated"], tc.outputs["Normal"]
-    info = nt.nodes.new("ShaderNodeObjectInfo")
-    rnd = info.outputs["Random"]
-
-    # bounding-box size per axis, and which axes lie in the face plane
     half = vm(nt, "MAXIMUM", vm(nt, "ABSOLUTE", vm(nt, "SUBTRACT", gen, 0.5).outputs[0]).outputs[0], 0.004)
     size = vm(nt, "DIVIDE", vm(nt, "ABSOLUTE", obj).outputs[0], half.outputs[0])
     in_plane = vm(nt, "MAXIMUM",
@@ -99,30 +198,36 @@ def build(nt, bsdf, *, dark, light, rough, bump, edge=(0.0, 0.0, 0.0), edge_amou
     score = vm(nt, "POWER", vm(nt, "MULTIPLY", size.outputs[0], in_plane.outputs[0]).outputs[0], 3.0)
     total = vm(nt, "DOT_PRODUCT", score.outputs[0], (1.0, 1.0, 1.0))
     weight = vm(nt, "DIVIDE", score.outputs[0], total.outputs["Value"])
-
-    # grain noise: frequency `along` on the long axis, `across` on the other two
     freq = vm(nt, "MULTIPLY_ADD", weight.outputs[0], -(across - along), across)
     stretched = vm(nt, "MULTIPLY", obj, freq.outputs[0])
-    seed = math(nt, "MULTIPLY", rnd, 40.0)
-    grain = noise(nt, stretched.outputs[0], 1.0, 4.0, 0.6, seed)
+    return size, half, in_plane, stretched.outputs[0]
+
+
+def build(nt, bsdf, *, dark, light, rough, bump, edge=(0.0, 0.0, 0.0), edge_amount=0.0,
+          along=3.0, across=30.0, blotch=2.2, edge_width=0.03, tone_var=0.45,
+          wet_tint=(0.38, 0.32, 0.27), wet_rough=0.38, ground=0.7, streaks=0.5, film=0.6,
+          grime=0.55, lichen=None, lichen_color=(0.17, 0.19, 0.13)):
+    """Weathered wood.
+
+    dark/light: colour at the two ends of the grain ramp (dry, silvered). rough: (rough, smooth)
+    roughness at the ends of the ramp. tone_var: plank-to-plank tone range. wet_tint multiplies the
+    colour where wet. ground/streaks/film: splash height (m), runoff strength, top-film strength.
+    grime: how strongly occlusion darkens corners. lichen: (lo, hi) noise thresholds of pale spots.
+    """
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    obj = tc.outputs["Object"]
+    seed, rnd = seed_of(nt)
+    size, half, in_plane, stretched = grain_axes(nt, along, across)
+    grain = noise(nt, stretched, 1.0, 4.0, 0.6, seed)
     stain = noise(nt, obj, blotch, 3.0, 0.6, seed)
-    mixed = nt.nodes.new("ShaderNodeMix")
-    mixed.data_type = "FLOAT"
-    mixed.inputs[0].default_value = 0.35
-    nt.links.new(grain, mixed.inputs[2])
-    nt.links.new(stain, mixed.inputs[3])
-    t = mixed.outputs[0]
+    t = lerp(nt, 0.35, grain, stain)
+    # each plank gets its own tone
+    t = math(nt, "ADD", t, math(nt, "MULTIPLY", math(nt, "SUBTRACT", rnd, 0.5), tone_var), clamp=True)
 
-    ramp = nt.nodes.new("ShaderNodeValToRGB")
-    ramp.color_ramp.elements[0].position = 0.3
-    ramp.color_ramp.elements[0].color = (*dark, 1.0)
-    ramp.color_ramp.elements[1].position = 0.7
-    ramp.color_ramp.elements[1].color = (*light, 1.0)
-    nt.links.new(t, ramp.inputs["Fac"])
-    base = ramp.outputs["Color"]
+    base = ramp(nt, t, [(0.25, dark), (0.72, light)])
 
+    # worn edges: distance to the nearest in-plane face
     if edge_amount:
-        # worn edges: distance to the nearest in-plane face
         dist = vm(nt, "MULTIPLY", size.outputs[0],
                   vm(nt, "SUBTRACT", (0.5, 0.5, 0.5), half.outputs[0]).outputs[0])
         near = vm(nt, "MAXIMUM",
@@ -130,13 +235,30 @@ def build(nt, bsdf, *, dark, light, rough, bump, edge=(0.0, 0.0, 0.0), edge_amou
         edge_raw = vm(nt, "DOT_PRODUCT", near.outputs[0], in_plane.outputs[0])
         edge_fac = map_range(nt, edge_raw.outputs["Value"], 0.0, 1.0, 0.0, edge_amount)
         base = mix_color(nt, edge_fac, base, edge)
+
+    # lichen: pale ragged spots
+    if lichen:
+        spots = map_range(nt, noise(nt, obj, 7.0, 5.0, 0.62, seed), *lichen)
+        patchy = map_range(nt, noise(nt, obj, 1.3, 2.0, 0.5, seed), 0.45, 0.6)
+        base = mix_color(nt, math(nt, "MULTIPLY", spots, patchy), base, lichen_color)
+
+    # rain
+    wpos, wnrm = world(nt)
+    wet, film_mask = rain_wetness(nt, wpos, wnrm, seed, ground, streaks, film)
+    base = darken(nt, base, wet, wet_tint)
+
+    # grime gathers in corners and joints
+    ao = occlusion(nt, 0.12)
+    base = darken(nt, base, math(nt, "MULTIPLY", map_range(nt, ao, 0.2, 0.9, 1.0, 0.0), grime),
+                  (0.30, 0.28, 0.26))
     nt.links.new(base, bsdf.inputs["Base Color"])
 
-    nt.links.new(map_range(nt, t, 0.3, 0.7, rough[1], rough[0]), bsdf.inputs["Roughness"])
+    dry_rough = map_range(nt, t, 0.25, 0.72, rough[1], rough[0])
+    nt.links.new(lerp(nt, wet, dry_rough, wet_rough), bsdf.inputs["Roughness"])
+    nt.links.new(lerp(nt, film_mask, 0.3, 0.7), bsdf.inputs["Specular IOR Level"])
     b = nt.nodes.new("ShaderNodeBump")
     b.inputs["Strength"].default_value = 1.0
     b.inputs["Distance"].default_value = bump
     nt.links.new(t, b.inputs["Height"])
     nt.links.new(b.outputs["Normal"], bsdf.inputs["Normal"])
     bsdf.inputs["Metallic"].default_value = 0.0
-    bsdf.inputs["Specular IOR Level"].default_value = 0.35

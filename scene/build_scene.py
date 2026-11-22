@@ -52,7 +52,7 @@ def camera_ref(spec, res):
     data.clip_end = 500
     cam = bpy.data.objects.new("cam", data)
     cam.rotation_euler = (math.pi / 2 - th, 0, -ps)
-    # 45 m clears the castle; any farther and world haze stacks up between camera and scene
+    # 45 m clears the castle and keeps the camera above the haze box
     cam.location = offset - view * 45
     return cam
 
@@ -91,8 +91,12 @@ def height(value, heights):
     return heights[value] if isinstance(value, str) else value
 
 
+PERCHES = []  # merlon tops (x, y, z, rot_z) where crows can sit
+
+
 def build_block(name, b, mats, heights, merlon):
     stone = mats["stone_wall"]
+    rng = random.Random(name)
     base = heights["lower_ward"]
     h = height(b["h"], heights)
     if "from" in b:
@@ -123,9 +127,19 @@ def build_block(name, b, mats, heights, merlon):
         start = -(n - 1) * step / 2
         for i in range(n):
             p = Vector((cx, cy, 0)) + off + along * (start + i * step)
-            size = (merlon["w"], md, merlon["h"]) if along == ux else (md, merlon["w"], merlon["h"])
-            kit.box(f"merlon_{name}_{edge}_{i}", size, (p.x, p.y, h + merlon["h"] / 2),
-                    (0, 0, b.get("rot_z", 0)), stone, bevel=0.04)
+            # hand-laid and weathered: no two merlons quite alike, a few broken down
+            mh = merlon["h"] * rng.uniform(0.9, 1.1)
+            tilt = (rng.uniform(-1.5, 1.5), rng.uniform(-1.5, 1.5))
+            broken = rng.random() < merlon.get("broken", 0.0)
+            if broken:
+                mh *= rng.uniform(0.35, 0.7)
+                tilt = (rng.uniform(-6, 6), rng.uniform(-6, 6))
+            mw = merlon["w"] * rng.uniform(0.92, 1.06)
+            size = (mw, md, mh) if along == ux else (md, mw, mh)
+            kit.box(f"merlon_{name}_{edge}_{i}", size, (p.x, p.y, h + mh / 2),
+                    (*tilt, b.get("rot_z", 0) + rng.uniform(-2, 2)), stone, bevel=0.05)
+            if not broken:
+                PERCHES.append((p.x, p.y, h + mh, b.get("rot_z", 0)))
 
     if "cut_gate" in b:
         g = b["cut_gate"]
@@ -135,6 +149,19 @@ def build_block(name, b, mats, heights, merlon):
             kit.box(f"cut_{name}_rect", (g["width"], 2.4, g["spring"] + 0.2), (g["x"], face_y, g["spring"] / 2 - 0.1)),
             kit.cylinder(f"cut_{name}_arch", r, 2.4, (g["x"], face_y, g["spring"]), (90, 0, 0), segments=32),
         ]
+    else:
+        cutters = []
+
+    # arrow slits: narrow recesses [face, offset along the face, center height]
+    for i, (face, along_off, zc) in enumerate(b.get("slits", [])):
+        normal = {"+x": ux, "-x": -ux, "+y": uy, "-y": -uy}[face]
+        half = (w if face in ("+x", "-x") else d) / 2
+        along = uy if face in ("+x", "-x") else ux
+        p = Vector((cx, cy, 0)) + normal * half + along * along_off
+        size = (0.8, 0.13, 1.1) if face in ("+x", "-x") else (0.13, 0.8, 1.1)
+        cutters.append(kit.box(f"slit_{name}_{i}", size, (p.x, p.y, zc), (0, 0, b.get("rot_z", 0))))
+
+    if cutters:
         for c in cutters:
             mod = ob.modifiers.new(c.name, "BOOLEAN")
             mod.operation = "DIFFERENCE"
@@ -144,15 +171,41 @@ def build_block(name, b, mats, heights, merlon):
     return ob
 
 
+def build_terrain(mats, lw, rng):
+    """Muddy ground outside the walls: flat at the castle foot, rolling farther out."""
+    import bmesh
+    from mathutils import noise
+    size, n = 140.0, 140
+    bm = bmesh.new()
+    bmesh.ops.create_grid(bm, x_segments=n, y_segments=n, size=size / 2)
+    off = Vector((rng.uniform(0, 100), rng.uniform(0, 100), 0))
+    for v in bm.verts:
+        r = max(0.0, Vector((v.co.x, v.co.y + 2, 0)).length - 20.0)
+        amp = 0.15 + min(r, 30.0) * 0.12
+        v.co.z = lw - 0.02 + amp * noise.noise(v.co * 0.06 + off) - 0.1
+    me = bpy.data.meshes.new("terrain")
+    bm.to_mesh(me)
+    bm.free()
+    for poly in me.polygons:
+        poly.use_smooth = True
+    ob = bpy.data.objects.new("terrain", me)
+    me.materials.append(mats["mud"])
+    bpy.context.collection.objects.link(ob)
+
+
 def build_ground(mats, plan, holes):
     lw = plan["heights"]["lower_ward"]
-    kit.box("lower_ward", (200, 200, 0.2), (0, 0, lw - 0.1), mat=mats["cobble_wet"])
+    build_terrain(mats, lw, random.Random(7))
     poly = plan["platform"]["polygon"]
     n = len(poly)
-    verts = [(x, y, 0.0) for x, y in poly] + [(x, y, lw) for x, y in poly]
+    verts = [(x, y, 0.0) for x, y in poly] + [(x, y, lw - 0.3) for x, y in poly]
     faces = [list(range(n)), list(range(2 * n - 1, n - 1, -1))]
     faces += [[i, (i + 1) % n, n + (i + 1) % n, n + i] for i in range(n)]
     floor = kit.mesh("courtyard_floor", verts, faces, mat=mats["cobble_wet"])
+    # the platform's sides are its retaining walls
+    floor.data.materials.append(mats["stone_wall"])
+    for p in floor.data.polygons[2:]:
+        p.material_index = 1
     for i, (center, rot_z, hx, hy) in enumerate(holes):
         cutter = kit.box(f"hole_{i}", (hx * 2, hy * 2, 1.0), (center.x, center.y, 0),
                          (0, 0, math.degrees(rot_z)))
@@ -215,8 +268,17 @@ def build_props(plan, mats, check_scale):
     for i, (key, m) in enumerate(entries(plan["mounted"])):
         place_asset(key, mats, Vector(m["pos"]), m.get("rot_z", 0), m.get("scale", 1.0), seed=100 + i)
 
-    for i, (x, y, z, rot) in enumerate(plan["crows"]["points"]):
+    crows = plan["crows"]
+    rng = random.Random(crows.get("seed", 0))
+    region = crows.get("perch_region")
+    perches = [p for p in PERCHES if not region or
+               (region[0][0] <= p[0] <= region[0][1] and region[1][0] <= p[1] <= region[1][1])]
+    for i, (x, y, z, wall_rot) in enumerate(rng.sample(perches, min(crows["perched"], len(perches)))):
+        rot = wall_rot + rng.choice((0, 180)) + rng.uniform(-50, 50)
         place_asset(f"crow#{i}", mats, Vector((x, y, z)), rot, 1.0, seed=200 + i)
+    flier = "crow_flying" if "crow_flying" in assets.available() else "crow"
+    for i, (x, y, z, rot) in enumerate(crows.get("flying", [])):
+        place_asset(f"{flier}#{i}", mats, Vector((x, y, z)), rot, 1.0, seed=250 + i)
 
     if check_scale:
         for i, (x, y, rot) in enumerate(plan["humans"]["points"]):
@@ -270,6 +332,20 @@ def setup_post(post):
         links.new(img, k.inputs["Image"])
         img = k.outputs["Image"]
 
+    if post.get("sharpen"):
+        # brings back fine texture (stone grain, rain) that the Kuwahara pass smooths away
+        f = nodes.new("CompositorNodeFilter")
+        _set(f.inputs["Type"], "Diamond Sharpen")
+        _set(f.inputs["Factor"], post["sharpen"])
+        links.new(img, f.inputs["Image"])
+        img = f.outputs["Image"]
+
+    if "saturation" in post:
+        hs = nodes.new("CompositorNodeHueSat")
+        _set(hs.inputs["Saturation"], post["saturation"])
+        links.new(img, hs.inputs["Image"])
+        img = hs.outputs["Image"]
+
     if post.get("bloom"):
         g = nodes.new("CompositorNodeGlare")
         _set(g.inputs["Type"], "Bloom")
@@ -305,19 +381,129 @@ def setup_post(post):
 
 
 def setup_atmosphere(env):
-    """Thin world haze so torch and brazier light reads as glow in the air."""
-    density = env.get("haze", 0.0)
-    if not density:
+    """Bounded haze around the castle: rain mist, denser near the ground.
+
+    A world volume would fill the space between the camera and the scene, so
+    the haze is a box around the castle. Density falls off with height and is
+    broken up by noise, so the lower ward reads as misty and the courtyard
+    stays clear enough to read.
+    """
+    h = env.get("haze")
+    if not h:
         return
     sc = bpy.context.scene
-    sc.eevee.use_volume_custom_range = True
-    sc.eevee.volumetric_start = 1.0
-    sc.eevee.volumetric_end = 90.0
-    world = sc.world
-    vol = world.node_tree.nodes.new("ShaderNodeVolumePrincipled")
-    vol.inputs["Density"].default_value = density
-    vol.inputs["Color"].default_value = (0.6, 0.65, 0.75, 1)
-    world.node_tree.links.new(vol.outputs[0], world.node_tree.nodes["World Output"].inputs["Volume"])
+    sc.eevee.volumetric_tile_size = str(h.get("tile_px", 4))
+    sc.eevee.volumetric_samples = h.get("samples", 64)
+    lo, hi = h["z_range"]
+    size = h["size"]
+    box = kit.box("haze", (size[0], size[1], hi - lo), (h["center"][0], h["center"][1], (lo + hi) / 2))
+    mat = bpy.data.materials.new("haze")
+    nt = mat.node_tree
+    nt.nodes.remove(nt.nodes["Principled BSDF"])
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(geo.outputs["Position"], sep.inputs[0])
+    falloff = nt.nodes.new("ShaderNodeMapRange")
+    falloff.inputs["From Min"].default_value = lo
+    falloff.inputs["From Max"].default_value = lo + h.get("falloff_m", 6.0)
+    falloff.inputs["To Min"].default_value = h["ground_density"]
+    falloff.inputs["To Max"].default_value = h["density"]
+    nt.links.new(sep.outputs["Z"], falloff.inputs["Value"])
+    noise = nt.nodes.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = 0.08
+    noise.inputs["Detail"].default_value = 3.0
+    nt.links.new(geo.outputs["Position"], noise.inputs["Vector"])
+    patch = nt.nodes.new("ShaderNodeMapRange")
+    patch.inputs["To Min"].default_value = 0.3
+    patch.inputs["To Max"].default_value = 1.7
+    nt.links.new(noise.outputs["Fac"], patch.inputs["Value"])
+    dens = nt.nodes.new("ShaderNodeMath")
+    dens.operation = "MULTIPLY"
+    nt.links.new(falloff.outputs["Result"], dens.inputs[0])
+    nt.links.new(patch.outputs["Result"], dens.inputs[1])
+    vol = nt.nodes.new("ShaderNodeVolumePrincipled")
+    vol.inputs["Color"].default_value = (*h.get("color", (0.6, 0.65, 0.75)), 1)
+    vol.inputs["Anisotropy"].default_value = h.get("anisotropy", 0.3)
+    nt.links.new(dens.outputs[0], vol.inputs["Density"])
+    nt.links.new(vol.outputs[0], nt.nodes["Material Output"].inputs["Volume"])
+    box.data.materials.append(mat)
+    box.visible_shadow = False
+
+
+# ---------- rain ----------
+
+def build_rain(spec, cam_yaw_deg, platform, mats, rng, clear=None):
+    """Falling streaks, splashes on the floor and the lower ward, as two meshes.
+
+    Each streak is a thin quad along the fall direction, turned to face the
+    camera, so it reads as a motion-blurred drop. Splashes are small crowns
+    of upward flecks.
+    `clear` = (point, radius) keeps streaks away from a perspective camera,
+    where a drop right in front of the lens would read as a thick bar.
+    """
+    import bmesh
+    if not spec or not spec.get("count"):
+        return
+    mat = mats["rain"]
+    ps = math.radians(cam_yaw_deg)
+    right = Vector((math.cos(ps), -math.sin(ps), 0))
+    wind = Vector((*spec.get("wind", (0.0, 0.0)), -1.0)).normalized()
+    (x0, x1), (y0, y1), (z0, z1) = spec["region"]
+    lmin, lmax = spec["length"]
+    w = spec["width"]
+
+    bm = bmesh.new()
+    for _ in range(spec["count"]):
+        p = Vector((rng.uniform(x0, x1), rng.uniform(y0, y1), rng.uniform(z0, z1)))
+        if clear and (p - clear[0]).length < clear[1]:
+            continue
+        d = wind * rng.uniform(lmin, lmax)
+        side = right * (w * rng.uniform(0.6, 1.4) / 2)
+        vs = [bm.verts.new(p + side), bm.verts.new(p - side),
+              bm.verts.new(p + d - side * 0.3), bm.verts.new(p + d + side * 0.3)]
+        bm.faces.new(vs)
+    me = bpy.data.meshes.new("rain")
+    bm.to_mesh(me)
+    bm.free()
+    ob = bpy.data.objects.new("rain", me)
+    me.materials.append(mat)
+    ob.visible_shadow = False
+    bpy.context.collection.objects.link(ob)
+
+    # splashes: a few flecks thrown up and out around each impact point
+    bm = bmesh.new()
+    n = spec.get("splashes", 0)
+    poly = [Vector((x, y, 0)) for x, y in platform]
+    lower = spec.get("lower_ward_z", -3.0)
+    for _ in range(n):
+        x, y = rng.uniform(x0, x1), rng.uniform(y0, y1)
+        z = 0.0 if _inside(x, y, poly) else lower
+        c = Vector((x, y, z + 0.005))
+        for k in range(rng.randint(3, 6)):
+            a = rng.uniform(0, 2 * math.pi)
+            out = Vector((math.cos(a), math.sin(a), 0))
+            h = rng.uniform(0.04, 0.10)
+            tip = c + out * h * 0.6 + Vector((0, 0, h))
+            s = right * 0.006
+            vs = [bm.verts.new(c + out * 0.02 + s), bm.verts.new(c + out * 0.02 - s), bm.verts.new(tip)]
+            bm.faces.new(vs)
+    me = bpy.data.meshes.new("splashes")
+    bm.to_mesh(me)
+    bm.free()
+    ob = bpy.data.objects.new("splashes", me)
+    me.materials.append(mat)
+    ob.visible_shadow = False
+    bpy.context.collection.objects.link(ob)
+
+
+def _inside(x, y, poly):
+    """Point-in-polygon (even-odd) on the XY plane."""
+    inside = False
+    for i in range(len(poly)):
+        a, b = poly[i], poly[(i + 1) % len(poly)]
+        if (a.y > y) != (b.y > y) and x < a.x + (y - a.y) * (b.x - a.x) / (b.y - a.y):
+            inside = not inside
+    return inside
 
 
 def render(out_path, spec):
@@ -365,6 +551,9 @@ def main():
            "eye": lambda: camera_eye(res)}[args.view]()
     install_camera(cam, res)
     setup_atmosphere(layout["environment"])
+    build_rain(layout.get("rain"), trace["camera"]["yaw_deg"], plan["platform"]["polygon"],
+               mats, random.Random(11),
+               clear=(cam.location.copy(), 5.0) if args.view == "eye" else None)
     if "post" in layout:
         setup_post(layout["post"])
 

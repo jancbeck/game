@@ -31,7 +31,32 @@
       ],
       "strength": 2.0
     },
-    "haze": 0.0
+    "haze": {
+      "_doc": "box of mist around the castle; density per meter, thicker near the ground",
+      "center": [
+        0,
+        -2
+      ],
+      "size": [
+        70,
+        60
+      ],
+      "z_range": [
+        -3.5,
+        14
+      ],
+      "falloff_m": 5.0,
+      "ground_density": 0.025,
+      "density": 0.006,
+      "color": [
+        0.45,
+        0.5,
+        0.6
+      ],
+      "anisotropy": 0.4,
+      "tile_px": 4,
+      "samples": 64
+    }
   },
   "prop_light_scale": 1.0,
   "post": {
@@ -58,6 +83,37 @@
         0.9
       ]
     },
-    "vignette": 0.45
+    "vignette": 0.45,
+    "sharpen": 0.35,
+    "saturation": 0.7
+  },
+  "rain": {
+    "_doc": "streaks: count in region [[x],[y],[z]], length range m, width m, wind (x, y) slant per meter fallen. splashes: crowns on the ground.",
+    "count": 6000,
+    "region": [
+      [
+        -22,
+        22
+      ],
+      [
+        -22,
+        16
+      ],
+      [
+        -3,
+        14
+      ]
+    ],
+    "length": [
+      0.5,
+      1.1
+    ],
+    "width": 0.014,
+    "wind": [
+      0.12,
+      0.05
+    ],
+    "splashes": 1500,
+    "lower_ward_z": -3.0
   }
 }

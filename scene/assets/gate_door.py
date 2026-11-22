@@ -5,6 +5,9 @@ plane at y = 0 and is not part of this prop. Surround stones stand 0.1-0.2 m
 proud toward -Y; the door face is recessed 0.3 m toward +Y.
 
 Opening: 3.0 m wide, straight sides to 3.0 m, round arch to 4.5 m.
+
+A portcullis, lowered for the night, stands in its slot between the surround
+and the doors: a lattice of iron bars with spiked feet.
 """
 
 import math
@@ -129,9 +132,42 @@ def _leaf(kit, mats, rng, root, side):
               mat=iron, major_segments=16, minor_segments=6, parent=root)
 
 
+PORTCULLIS_Y = 0.2  # bar plane, between the surround's back face and the doors
+BAR = 0.055  # bar section
+CELL = (0.32, 0.38)  # lattice spacing, x and z
+
+
+def _arch_top(x):
+    """Height of the opening at x: straight jambs below SPRING, a half circle above."""
+    return SPRING + math.sqrt(max(HALF ** 2 - x ** 2, 0.0))
+
+
+def _portcullis(kit, mats, rng, root):
+    iron = mats["iron"]
+    n = int(2 * HALF / CELL[0])
+    xs = [-HALF + 0.12 + i * (2 * HALF - 0.24) / (n - 1) for i in range(n)]
+    for i, x in enumerate(xs):
+        top = _arch_top(x) + 0.3  # runs up into the slot behind the arch stones
+        foot = 0.06
+        kit.box(f"pc_bar_{i}", (BAR, BAR, top - foot), (x, PORTCULLIS_Y, (top + foot) / 2),
+                rot_deg=(0, kit.jitter(rng, 0.4), 0), mat=iron, bevel=0.006, parent=root)
+        kit.cylinder(f"pc_spike_{i}", BAR * 0.6, 0.16, (x, PORTCULLIS_Y, foot - 0.02),
+                     rot_deg=(180, 0, 0), mat=iron, segments=4, radius_top=0.0, parent=root)
+    z = 0.35
+    k = 0
+    while z < SPRING + HALF - 0.15:
+        # horizontal bars stop where the arch closes in
+        half = HALF - 0.04 if z <= SPRING else math.sqrt(HALF ** 2 - (z - SPRING) ** 2) - 0.04
+        kit.box(f"pc_rail_{k}", (2 * half, BAR * 0.8, BAR), (0, PORTCULLIS_Y - BAR * 0.6, z),
+                mat=iron, bevel=0.006, parent=root)
+        z += CELL[1] + kit.jitter(rng, 0.01)
+        k += 1
+
+
 def build(kit, mats, rng):
     root = kit.group("gate_door")
     _surround(kit, mats, rng, root)
+    _portcullis(kit, mats, rng, root)
     for side in (-1, 1):
         _leaf(kit, mats, rng, root, side)
     # Cover strip over the seam between the leaves.

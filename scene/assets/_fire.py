@@ -1,0 +1,127 @@
+"""Shared fire-effect geometry for torch_sconce and brazier.
+
+- flame(): smooth, tapered, curved flame tongue (material `fire`).
+- sparks(): one mesh of tiny glowing flakes drifting up with the wind (material `embers`).
+- smoke(): closed column that carries the `smoke` volume material.
+
+Everything here is visual only: no part casts a shadow, otherwise the parts would block the
+point light that sits inside the fire.
+"""
+
+import math
+
+import bmesh
+import bpy
+from mathutils import Euler, Vector
+
+
+def _link(ob, parent):
+    bpy.context.collection.objects.link(ob)
+    if parent is not None:
+        ob.parent = parent
+    ob.visible_shadow = False
+    return ob
+
+
+def flame(kit, mat, parent, name, base, height, radius, lean=(0.0, 0.0), twist=1.2, phase=0.0,
+          flat=0.55, curl=0.18, rings=16, sides=12):
+    """Tapered flame tongue, smooth shaded.
+
+    Elliptical rings (width `radius`, depth `flat` of it) swell near the base and shrink to a
+    point. The spine leans quadratically by `lean` (meters per meter of height), curls at
+    the tip by `curl` and wobbles with `phase`; the rings twist by `twist` radians.
+    """
+    bx, by, bz = base
+    verts, faces = [], []
+    for i in range(rings):
+        t = i / rings
+        swell = 0.5 + 0.5 * math.sin(min(1.0, t / 0.22) * math.pi / 2)
+        r = radius * swell * (1 - t) ** 0.8 * (1 - 0.18 * math.sin(7 * t + phase))
+        cx = bx + lean[0] * t * t * height + curl * height * t ** 3 * math.cos(phase) \
+            + 0.25 * radius * math.sin(5.5 * t + phase)
+        cy = by + lean[1] * t * t * height + curl * height * t ** 3 * math.sin(phase) \
+            + 0.25 * radius * math.cos(4.5 * t + phase)
+        phi = twist * t
+        for k in range(sides):
+            a = 2 * math.pi * k / sides
+            ex, ey = r * math.cos(a), flat * r * math.sin(a)
+            verts.append((cx + ex * math.cos(phi) - ey * math.sin(phi),
+                          cy + ex * math.sin(phi) + ey * math.cos(phi),
+                          bz + t * height))
+    verts.append((bx + lean[0] * height + curl * height * math.cos(phase),
+                  by + lean[1] * height + curl * height * math.sin(phase), bz + height))
+    apex = len(verts) - 1
+    for i in range(rings - 1):
+        for k in range(sides):
+            k2 = (k + 1) % sides
+            faces.append((i * sides + k, i * sides + k2, (i + 1) * sides + k2, (i + 1) * sides + k))
+    top = (rings - 1) * sides
+    for k in range(sides):
+        faces.append((top + k, top + (k + 1) % sides, apex))
+    faces.append(tuple(range(sides))[::-1])
+    ob = kit.mesh(name, verts, faces, mat=mat, parent=parent)
+    for p in ob.data.polygons:
+        p.use_smooth = True
+    ob.visible_shadow = False
+    return ob
+
+
+def sparks(kit, mat, parent, name, rng, count, origin, height, spread, wind, size):
+    """`count` tiny elongated diamonds rising from `origin`, drifting along `wind` (x, y).
+
+    They thin out and cool with height: the per-point attribute `spark` (1 hot, 0 cold)
+    drives the `embers` material, which reads it. Size is the typical length in meters.
+    """
+    bm = bmesh.new()
+    heat = []
+    ox, oy, oz = origin
+    for _ in range(count):
+        t = rng.random() ** 1.5
+        ang = rng.uniform(0, 2 * math.pi)
+        rad = spread * (0.3 + t) * math.sqrt(rng.random())
+        pos = Vector((ox + rad * math.cos(ang) + wind[0] * (t ** 1.4) * height,
+                      oy + rad * math.sin(ang) + wind[1] * (t ** 1.4) * height,
+                      oz + t * height))
+        axis = Vector((wind[0] * 0.8 + rng.uniform(-0.3, 0.3),
+                       wind[1] * 0.8 + rng.uniform(-0.3, 0.3), 1.0)).normalized()
+        u = axis.cross(Vector((0.3, 1.0, 0.2))).normalized()
+        v = axis.cross(u)
+        half = size * (1.0 - 0.45 * t) * rng.uniform(0.6, 1.4) / 2
+        wide = half * rng.uniform(0.35, 0.55)
+        pts = [pos + axis * half, pos - axis * half, pos + u * wide, pos - u * wide,
+               pos + v * wide, pos - v * wide]
+        bv = [bm.verts.new(p) for p in pts]
+        for a, b in ((2, 4), (4, 3), (3, 5), (5, 2)):
+            bm.faces.new((bv[0], bv[a], bv[b]))
+            bm.faces.new((bv[1], bv[b], bv[a]))
+        heat += [(1.0 - t) ** 1.1 * rng.uniform(0.45, 1.0)] * 6
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    attr = me.attributes.new("spark", "FLOAT", "POINT")
+    attr.data.foreach_set("value", heat)
+    me.materials.append(mat)
+    return _link(bpy.data.objects.new(name, me), parent)
+
+
+def smoke(kit, mat, parent, name, base, height, radius, wind, lean_deg):
+    """Closed cylinder that holds the smoke volume.
+
+    The `smoke` material shapes the plume inside it (narrow at the base, wider and bending
+    along the object's +X at the top) and fades to nothing before the walls, so the
+    cylinder itself never shows. The object is yawed so +X points along `wind` (x, y) and
+    tilted by `lean_deg` that way.
+    """
+    yaw = math.degrees(math.atan2(wind[1], wind[0]))
+    tilt = math.radians(lean_deg)
+    # tilt about the base point: the cylinder's center moves by half the height along the axis
+    axis = Vector((math.sin(tilt) * math.cos(math.radians(yaw)),
+                   math.sin(tilt) * math.sin(math.radians(yaw)), math.cos(tilt)))
+    center = Vector(base) + axis * (height / 2)
+    ob = kit.cylinder(name, radius, height, tuple(center), mat=mat, segments=24, parent=parent)
+    ob.rotation_mode = "QUATERNION"
+    ob.rotation_quaternion = (Euler((0, 0, math.radians(yaw))).to_quaternion()
+                              @ Euler((0, tilt, 0)).to_quaternion())
+    ob.visible_shadow = False
+    return ob

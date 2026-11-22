@@ -1,4 +1,4 @@
-"""Rich red-brown oak for the gate leaves."""
+"""Gate oak: warmer brown than the props, greyed by weather, rain-soaked at the foot."""
 
 import sys
 from pathlib import Path
@@ -8,5 +8,7 @@ import _wood  # noqa: E402
 
 
 def build(mat, nt, bsdf):
-    _wood.build(nt, bsdf, dark=(0.075, 0.031, 0.015), light=(0.265, 0.112, 0.050), rough=(0.55, 0.82), bump=0.006,
-                along=2.5, across=26.0, blotch=1.8)
+    _wood.build(nt, bsdf, dark=(0.050, 0.030, 0.019), light=(0.190, 0.130, 0.082),
+                edge=(0.24, 0.20, 0.16), edge_amount=0.4, rough=(0.55, 0.85), bump=0.006,
+                along=2.5, across=26.0, blotch=1.8, tone_var=0.5,
+                wet_tint=(0.40, 0.31, 0.24), wet_rough=0.34, ground=1.0, streaks=0.55, film=0.4)

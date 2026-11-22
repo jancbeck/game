@@ -1,4 +1,4 @@
-"""Weathered grey-brown planks: dry, pale, silvered at the edges."""
+"""Sun-bleached grey planks: silvered and pale when dry, dark and glossy where rain sits, lichen spots."""
 
 import sys
 from pathlib import Path
@@ -8,6 +8,8 @@ import _wood  # noqa: E402
 
 
 def build(mat, nt, bsdf):
-    _wood.build(nt, bsdf, dark=(0.070, 0.043, 0.025), light=(0.300, 0.200, 0.115),
-                edge=(0.36, 0.33, 0.29), edge_amount=0.9, rough=(0.65, 0.92), bump=0.006,
-                along=3.0, across=32.0, blotch=2.0)
+    _wood.build(nt, bsdf, dark=(0.060, 0.052, 0.044), light=(0.215, 0.200, 0.178),
+                edge=(0.30, 0.285, 0.26), edge_amount=0.8, rough=(0.62, 0.92), bump=0.006,
+                along=3.0, across=32.0, blotch=2.0, tone_var=0.5,
+                wet_tint=(0.36, 0.31, 0.26), wet_rough=0.36, ground=0.7, streaks=0.55,
+                lichen=(0.60, 0.66))
