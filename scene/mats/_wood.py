@@ -207,14 +207,15 @@ def grain_axes(nt, along, across):
 def build(nt, bsdf, *, dark, light, rough, bump, edge=(0.0, 0.0, 0.0), edge_amount=0.0,
           along=3.0, across=30.0, blotch=2.2, edge_width=0.03, tone_var=0.45,
           wet_tint=(0.38, 0.32, 0.27), wet_rough=0.38, ground=0.7, streaks=0.5, film=0.6,
-          grime=0.55, mud_amount=0.6, roof=0.0, roof_moss=0.0, lichen=None, lichen_color=(0.17, 0.19, 0.13)):
+          grime=0.55, mud_amount=0.6, roof=0.0, roof_moss=0.0, bleed_z=(), lichen=None, lichen_color=(0.17, 0.19, 0.13)):
     """Weathered wood.
 
     dark/light: colour at the two ends of the grain ramp (dry, silvered). rough: (rough, smooth)
     roughness at the ends of the ramp. tone_var: plank-to-plank tone range. wet_tint multiplies the
     colour where wet. ground/streaks/film: splash height (m), runoff strength, top-film strength.
     grime: how strongly occlusion darkens corners. mud_amount: floor-mud splash on the lowest part. roof: how dark, wet and dirty near-horizontal
-    up-facing surfaces get (roofs, decks, lids); roof_moss: how much green moss grows on them. lichen: (lo, hi) noise thresholds of pale spots.
+    up-facing surfaces get (roofs, decks, lids); roof_moss: how much green moss grows on them.
+    bleed_z: world heights of the bottom edges of iron straps; rust runs down the wood below each one. lichen: (lo, hi) noise thresholds of pale spots.
     """
     tc = nt.nodes.new("ShaderNodeTexCoord")
     obj = tc.outputs["Object"]
@@ -266,6 +267,17 @@ def build(nt, bsdf, *, dark, light, rough, bump, edge=(0.0, 0.0, 0.0), edge_amou
     # mud thrown up from the floor, then the soaking darkens everything wet
     base = mix_color(nt, math(nt, "MULTIPLY", math(nt, "MULTIPLY", splash, splash), mud_amount), base, (0.042, 0.036, 0.028))
     base = darken(nt, base, wet, wet_tint)
+    if bleed_z:
+        # rust bleed: orange-brown runs that start under each strap and fade out downward
+        _, _, wz = sep(nt, wpos)
+        runs = map_range(nt, noise(nt, vm(nt, "MULTIPLY", wpos, (16.0, 16.0, 1.6)).outputs[0], 1.0, 3.0, 0.55, seed),
+                         0.42, 0.66, 0.15, 1.0)
+        bleed = None
+        for zb in bleed_z:
+            d = math(nt, "SUBTRACT", zb, wz)                      # metres below the strap edge
+            below = math(nt, "MULTIPLY", map_range(nt, d, -0.01, 0.0), map_range(nt, d, 0.0, 0.45, 1.0, 0.0))
+            bleed = below if bleed is None else math(nt, "MAXIMUM", bleed, below)
+        base = mix_color(nt, math(nt, "MULTIPLY", bleed, math(nt, "MULTIPLY", runs, 0.8)), base, (0.140, 0.058, 0.026))
 
     # grime gathers in corners and joints
     ao = occlusion(nt, 0.12)

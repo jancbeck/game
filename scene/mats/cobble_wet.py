@@ -24,8 +24,8 @@ import json
 import math
 from pathlib import Path
 
-STONES_PER_M = 7.5  # stone size is about 1 / this
-STONE_RANDOMNESS = 0.7  # 1 gives spiky cells, lower gives rounder, more even stones
+STONES_PER_M = 9.5  # stone size is about 1 / this
+STONE_RANDOMNESS = 0.6  # 1 gives spiky cells, lower gives rounder, more even stones
 STONE_WARP = 0.045  # meters of domain warp: makes the outlines irregular
 JOINT_HALF = 0.06  # mud half-width between stones, in stone-cell units
 PUDDLE_SCALE = 0.20  # puddle blobs are about 1 / this meters across
@@ -43,10 +43,14 @@ RING_TILT = 0.010  # meters of height of the rings
 
 FIRE_HEIGHT = 1.0  # flame height of standing fires, meters; sets where their reflection falls
 MIRROR_RADIUS, MIRROR_WETNESS = 1.3, 0.38  # puddle seeded where the camera sees a fire's reflection
-RILL_FROM = (4.2, 1.2)  # where the drain rill starts; it runs to the grate
+RILL_FROM = (-5.2, -4.4)  # where the drain rill starts; it runs to the grate
 RILL_WIDTH = 0.13  # meters of half-width of the rill
-RUT_GAUGE, RUT_WIDTH, RUT_LENGTH = 1.3, 0.17, 10.0  # cart ruts from the gate: wheel distance, rut half-width, run in meters
-RUT_DRIFT = 2.2  # meters the ruts bend east along their run
+RUT_GAUGE, RUT_WIDTH = 1.3, 0.17  # cart ruts from the gate to the cart: wheel distance, rut half-width, meters
+TRAIL_HALF = 0.55  # half-width of the trampled paths from the gate to the forge and to the gallows, meters
+TRAIL_END_OFFSETS = {"brazier": (0.0, 0.0), "gallows": (-1.8, 0.2)}  # where a path ends, relative to the prop
+BEND_SCALE, BEND_AMOUNT = 0.4, 0.7  # low-frequency warp (noise per meter, meters) that bends ruts, rill, paths and pools
+STRAW_PER_M = 26.0  # straw flecks: cells per meter
+STRAW_COLOR = (0.20, 0.165, 0.075)
 
 APRON_FULL, APRON_FADE = 0.25, 0.85  # silt apron along wall bases: solid to here, gone by there, in meters
 APRON_WOBBLE = 0.22  # meters the apron edge wanders
@@ -69,8 +73,8 @@ DAMP_TINT = (0.72, 0.70, 0.62)
 PUDDLE_TINT = (0.50, 0.50, 0.44)  # submerged stone and mud seen through the water
 WATER_COLOR = (0.085, 0.082, 0.068)  # silt suspended in the puddle, lit by the sky
 TURBIDITY = 0.55  # how much of a puddle's color is silt rather than the stones below
-ROUGH_DRY, ROUGH_DAMP, ROUGH_WET = 0.72, 0.38, 0.045
-DAMP_SPECULAR = 0.65  # Specular IOR Level of damp stone: a satin sheen
+ROUGH_DRY, ROUGH_CROWN, ROUGH_JOINT, ROUGH_WET = 0.72, 0.6, 0.3, 0.045  # dry stone, damp crowns, damp joints, water
+DAMP_SPECULAR = 0.55  # Specular IOR Level of damp stone: a satin sheen
 PUDDLE_SPECULAR = 1.0  # Specular IOR Level in puddles (0.5 is the neutral default)
 
 
@@ -263,6 +267,10 @@ def build(mat, nt, bsdf):
     edge, stone_value, tilt, warped = _stones(nt, pos)
     x, y, _ = _xyz(nt, pos)
     plan = _plan()
+    bend = _node(nt, "ShaderNodeTexNoise", {"Vector": pos, "Scale": BEND_SCALE, "Detail": 2.0, "Roughness": 0.5},
+                 noise_dimensions="3D").outputs["Color"]
+    bent = _vec(nt, "MULTIPLY_ADD", _vec(nt, "SUBTRACT", bend, (0.5, 0.5, 0.5)), (BEND_AMOUNT * 2, BEND_AMOUNT * 2, 0.0), pos)
+    bx, by, _ = _xyz(nt, bent)  # position pushed around, so straight lines become wandering ones
 
     # ---- wall bases: a wandering band of silt along every block footprint ----
     walls = _wall_rects(plan)
@@ -276,30 +284,42 @@ def build(mat, nt, bsdf):
     grate = plan.get("props", {}).get("grate")
     if grate:
         half = 0.62 * grate.get("scale", 1.0)
-        rim = _rect_distance(nt, x, y, (*grate["pos"], half, half, math.radians(grate.get("rot_z", 0))))
+        rim = _rect_distance(nt, bx, by, (*grate["pos"], half, half, math.radians(grate.get("rot_z", 0))))
         dip = _range(nt, rim, 0.0, DIP_RADIUS, 1.0, 0.0, smooth=True)
         silt_ring = _math(nt, "MULTIPLY", _range(nt, rim, SILT_RING[0], SILT_RING[0] + 0.15, smooth=True),
                           _range(nt, _math(nt, "ADD", rim, wander), SILT_RING[1] - 0.3, SILT_RING[1], 1.0, 0.0, smooth=True))
 
-    # ---- cart ruts from the gate and the drain rill to the grate ----
-    ruts, rill = 0.0, 0.0
-    gate = plan.get("props", {}).get("gate_door")
-    if gate:
+    # ---- cart ruts from the gate to the cart, the drain rill, and trampled paths ----
+    ruts, rill, trails = 0.0, 0.0, 0.0
+    props = plan.get("props", {})
+    gate, cart = props.get("gate_door"), props.get("cart")
+    if gate and cart:
         a = (gate["pos"][0], gate["pos"][1] - 0.4)
-        b = (a[0] + RUT_DRIFT, a[1] - RUT_LENGTH)
+        b = (cart["pos"][0], cart["pos"][1] + 1.0)
         norm = math.hypot(b[0] - a[0], b[1] - a[1])
         nx, ny = -(b[1] - a[1]) / norm * RUT_GAUGE / 2, (b[0] - a[0]) / norm * RUT_GAUGE / 2
         d = _math(nt, "MINIMUM",
-                  _segment_distance(nt, x, y, (a[0] + nx, a[1] + ny), (b[0] + nx, b[1] + ny)),
-                  _segment_distance(nt, x, y, (a[0] - nx, a[1] - ny), (b[0] - nx, b[1] - ny)))
-        broken = _range(nt, _noise(nt, pos, 1.3, 2.0, "2D"), 0.18, 0.32)  # the ruts fade in and out
-        ruts = _math(nt, "MULTIPLY", _range(nt, _math(nt, "ADD", d, wander), RUT_WIDTH * 0.5, RUT_WIDTH * 1.8, 1.0, 0.0,
-                                            smooth=True), broken)
+                  _segment_distance(nt, bx, by, (a[0] + nx, a[1] + ny), (b[0] + nx, b[1] + ny)),
+                  _segment_distance(nt, bx, by, (a[0] - nx, a[1] - ny), (b[0] - nx, b[1] - ny)))
+        broken = _math(nt, "MULTIPLY", _range(nt, _noise(nt, pos, 1.7, 3.0, "2D"), 0.36, 0.52),
+                       _range(nt, _noise(nt, pos, 0.5, 2.0, "2D"), 0.3, 0.5))  # ruts fade in and out at two scales
+        ruts = _math(nt, "MULTIPLY", _range(nt, _math(nt, "ADD", d, _math(nt, "MULTIPLY", wander, 1.5)),
+                                            RUT_WIDTH * 0.4, RUT_WIDTH * 1.6, 1.0, 0.0, smooth=True), broken)
     if grate:
-        flow = _math(nt, "ADD", _segment_distance(nt, x, y, RILL_FROM, grate["pos"]),
+        flow = _math(nt, "ADD", _segment_distance(nt, bx, by, RILL_FROM, grate["pos"]),
                      _math(nt, "MULTIPLY", wander, 0.7))
         rill = _math(nt, "MULTIPLY", _range(nt, flow, RILL_WIDTH * 0.6, RILL_WIDTH * 1.4, 1.0, 0.0, smooth=True),
                      _range(nt, _noise(nt, pos, 2.4, 2.0, "2D"), 0.25, 0.42))
+    if gate:
+        start = (gate["pos"][0], gate["pos"][1] - 1.0)
+        for name, (ox, oy) in TRAIL_END_OFFSETS.items():
+            end = props.get(name)
+            if not end:
+                continue
+            d = _segment_distance(nt, bx, by, start, (end["pos"][0] + ox, end["pos"][1] + oy))
+            trails = _math(nt, "MAXIMUM", trails, _range(nt, _math(nt, "ADD", d, wander), TRAIL_HALF * 0.5, TRAIL_HALF * 1.4,
+                                                          1.0, 0.0, smooth=True))
+        trails = _math(nt, "MULTIPLY", trails, _range(nt, _noise(nt, pos, 2.0, 3.0, "2D"), 0.18, 0.36))  # trodden in patches
 
     # ---- where it is wet or muddy: blobs, lowered stones go under first ----
     blobs = _noise(nt, pos, PUDDLE_SCALE, 4.0, "2D", rough=0.55, distortion=0.35)
@@ -310,7 +330,7 @@ def build(mat, nt, bsdf):
     wetness = _math(nt, "SUBTRACT", wetness, _math(nt, "MULTIPLY", apron, APRON_DRYING))  # washed-in silt stands higher
     wetness = _math(nt, "MULTIPLY_ADD", ruts, 0.10, wetness)
     for mx, my in _fire_mirrors(plan):
-        dist = _node(nt, "ShaderNodeVectorMath", {0: pos, 1: (mx, my, 0.0)}, operation="DISTANCE").outputs["Value"]
+        dist = _node(nt, "ShaderNodeVectorMath", {0: bent, 1: (mx, my, 0.0)}, operation="DISTANCE").outputs["Value"]
         wetness = _math(nt, "ADD", wetness, _range(nt, dist, 0.0, MIRROR_RADIUS, MIRROR_WETNESS, 0.0, smooth=True))
     puddle = _math(nt, "MAXIMUM", _range(nt, wetness, PUDDLE_LEVEL - 0.025, PUDDLE_LEVEL + 0.025, smooth=True), rill)
     damp = _math(nt, "MAXIMUM", _range(nt, wetness, PUDDLE_LEVEL - 0.16, PUDDLE_LEVEL, smooth=True),
@@ -321,11 +341,12 @@ def build(mat, nt, bsdf):
     smear = _range(nt, _noise(nt, pos, 14.0, 3.0, "2D"), 0.35, 0.6, smooth=True)
 
     # ---- mud: fills the joints, widens in patches, smears over stone tops ----
-    joint = _range(nt, _math(nt, "SUBTRACT", edge, _math(nt, "MULTIPLY", patch, 0.10)),
+    joint = _range(nt, _math(nt, "SUBTRACT", edge, _math(nt, "MULTIPLY_ADD", trails, 0.12, _math(nt, "MULTIPLY", patch, 0.10))),
                    JOINT_HALF, JOINT_HALF + 0.07, 1.0, 0.0, smooth=True)
     mud = _math(nt, "MAXIMUM", joint, _math(nt, "MULTIPLY", patch, smear))
     silt = _math(nt, "MAXIMUM", _math(nt, "MAXIMUM", apron, silt_ring), ruts)
     mud = _math(nt, "MAXIMUM", mud, _math(nt, "MULTIPLY", silt, _range(nt, _noise(nt, pos, 22.0, 3.0, "2D"), 0.25, 0.5, 0.75, 1.0)))
+    mud = _math(nt, "MAXIMUM", mud, _math(nt, "MULTIPLY", trails, _range(nt, _noise(nt, pos, 17.0, 3.0, "2D"), 0.3, 0.55, 0.5, 1.0)))
 
     # ---- color ----
     ramp = _node(nt, "ShaderNodeValToRGB", {"Fac": stone_value})
@@ -342,8 +363,15 @@ def build(mat, nt, bsdf):
     mud_tone = _node(nt, "ShaderNodeValToRGB", {"Fac": _noise(nt, pos, 9.0, 4.0, "2D")})
     mud_tone.color_ramp.elements[0].color = (*MUD_DARK, 1)
     mud_tone.color_ramp.elements[1].color = (*MUD_LIGHT, 1)
+    straw_cell = _node(nt, "ShaderNodeTexVoronoi", {"Vector": _vec(nt, "MULTIPLY", pos, (1.0, 0.45, 1.0)), "Scale": STRAW_PER_M,
+                                                    "Randomness": 1.0}, voronoi_dimensions="2D", feature="F1")
+    straw_rnd = _node(nt, "ShaderNodeSeparateColor", {"Color": straw_cell.outputs["Color"]}).outputs["Red"]
+    straw = _math(nt, "MULTIPLY", _range(nt, straw_rnd, 0.84, 0.86),
+                  _range(nt, straw_cell.outputs["Distance"], 0.14, 0.34, 1.0, 0.0, smooth=True))
+    straw = _math(nt, "MULTIPLY", straw, _math(nt, "MULTIPLY_ADD", trails, 0.9, 0.05))  # sparse everywhere, dense on the paths
     silt_tone = _mix(nt, silt, mud_tone.outputs["Color"], (0.55, 0.55, 0.55), "MULTIPLY")  # silt is the darkest mud
     color = _mix(nt, mud, stone, silt_tone)
+    color = _mix(nt, straw, color, STRAW_COLOR)
     color = _mix(nt, damp, color, DAMP_TINT, "MULTIPLY")
     submerged = _mix(nt, 1.0, color, PUDDLE_TINT, "MULTIPLY")
     color = _mix(nt, puddle, color, _mix(nt, TURBIDITY, submerged, WATER_COLOR))
@@ -351,7 +379,10 @@ def build(mat, nt, bsdf):
 
     # ---- roughness and specular: dry stone, damp film, mirror water ----
     rough_dry = _range(nt, grain, 0.7, 1.2, ROUGH_DRY + 0.08, ROUGH_DRY - 0.12)
-    rough_damp = _range(nt, damp, 0.0, 1.0, rough_dry, ROUGH_DAMP)
+    crown_mask = _range(nt, edge, 0.05, 0.28, smooth=True)  # 1 on a stone's crown, 0 in the joint
+    rough_stone = _math(nt, "MULTIPLY_ADD", _math(nt, "SUBTRACT", stone_value, 0.5), 0.2,
+                        _range(nt, crown_mask, 0.0, 1.0, ROUGH_JOINT, ROUGH_CROWN))
+    rough_damp = _range(nt, damp, 0.0, 1.0, rough_dry, rough_stone)
     rough = _range(nt, puddle, 0.0, 1.0, rough_damp, ROUGH_WET)
     nt.links.new(rough, bsdf.inputs["Roughness"])
     nt.links.new(_range(nt, puddle, 0.0, 1.0, _range(nt, damp, 0.0, 1.0, 0.5, DAMP_SPECULAR), PUDDLE_SPECULAR),

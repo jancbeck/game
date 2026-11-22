@@ -19,15 +19,12 @@ BATTEN_T, RAFTER_D, HEADER_H = 0.03, 0.14, 0.16
 UNDER = BATTEN_T + RAFTER_D   # batten top down to the underside of the rafters
 EXPOSURE, SHINGLE_L = 0.34, 0.74
 
-# round holes where shingles are gone: (x, y, radius)
-HOLES = [(-0.55, 0.5, 0.42), (1.55, 1.35, 0.22), (-1.2, -1.2, 0.26)]
+# the two holes where shingles are gone: (x, y, radius)
+HOLES = [(-0.6, 0.4, 0.22), (1.6, 1.4, 0.14)]
 # burlap patch pinned down with stones: x range, y range
 TARP = ((0.55, 1.5), (-0.2, 0.7))
-# wet, dark patches of the roof: (x, y, radius)
-PATCHES = [(-1.0, -0.4, 0.85), (1.5, 1.0, 0.6), (-1.8, 0.9, 0.6), (0.2, -1.9, 0.55), (0.3, 1.6, 0.5),
-           (1.9, -1.2, 0.45)]
-# part of the eave where the fascia and shingles have gone: x range
-EAVE_GAP = (0.35, 0.75)
+# patches re-laid with newer, browner shingles: (x, y, radius)
+PATCHES = [(-1.0, -0.5, 0.6), (1.5, 1.0, 0.5), (-1.8, 1.0, 0.45), (0.3, -1.6, 0.45), (1.9, -1.2, 0.4)]
 
 
 def surface(x, y):
@@ -110,17 +107,16 @@ def frame(kit, mats, rng, root):
         k += 1
     m.finish("battens", wd, root)
 
-    # fascia board along the eave, with one stretch rotted away
-    for n, (xa, xb) in enumerate(((X_L + 0.02, EAVE_GAP[0]), (EAVE_GAP[1], X_R))):
-        m = geo.Mesh()
-        secs = []
-        for x in _steps(xa, xb, 8):
-            zt = surface(x, Y_F) + 0.02
-            drop = 0.17 + 0.03 * math.sin(x * 5.0)
-            secs.append([(x, Y_F - 0.035, zt - drop), (x, Y_F - 0.005, zt - drop),
-                         (x, Y_F - 0.005, zt), (x, Y_F - 0.035, zt)])
-        m.loft(secs)
-        m.finish(f"fascia_{n}", wd, root, bevel=0.006)
+    # fascia board along the eave: the drip edge
+    m = geo.Mesh()
+    secs = []
+    for x in _steps(X_L + 0.02, X_R, 16):
+        zt = surface(x, Y_F) + 0.02
+        drop = 0.17 + 0.02 * math.sin(x * 5.0)
+        secs.append([(x, Y_F - 0.035, zt - drop), (x, Y_F - 0.005, zt - drop),
+                     (x, Y_F - 0.005, zt), (x, Y_F - 0.035, zt)])
+    m.loft(secs)
+    m.finish("fascia", wd, root, bevel=0.006)
 
     # barge board along the right edge
     m = geo.Mesh()
@@ -145,10 +141,14 @@ def frame(kit, mats, rng, root):
 
 
 def shingles(kit, mats, rng, root):
-    """Split shingles in staggered, overlapping courses. Returns the shingle count."""
+    """Split shingles in staggered, overlapping courses. Returns the shingle count.
+
+    Each point of the roof is covered by two or three layers, so a lost shingle shows the one
+    beneath it. Only the holes in HOLES open the roof down to the battens.
+    """
     wo, wd = mats["wood_old"], mats["wood_dark"]
     strips = {}
-    dark = geo.Mesh()
+    brown = geo.Mesh()
     count = 0
     k = 0
     while True:
@@ -157,37 +157,31 @@ def shingles(kit, mats, rng, root):
             break
         x = X_L + (0.0 if k % 2 == 0 else rng.uniform(0.07, 0.14))
         while x < X_R - 0.03:
-            w = rng.uniform(0.11, 0.21)
-            gap = rng.uniform(0.004, 0.022)
+            w = rng.uniform(0.14, 0.26)
+            gap = rng.uniform(0.003, 0.012)
             xl, xr = x, min(x + w, X_R)
             x += w + gap
             xc = (xl + xr) / 2
-            y0 = base_y + rng.uniform(0.0, 0.035) + (rng.uniform(0.0, 0.09) if k == 0 else 0.0)
+            y0 = base_y + rng.uniform(0.0, 0.03) + (rng.uniform(0.0, 0.06) if k == 0 else 0.0)
             length = SHINGLE_L + rng.uniform(-0.04, 0.04)
             if _in_zone(HOLES, xc, y0 + 0.3):
                 continue
-            if k <= 1 and EAVE_GAP[0] < xc < EAVE_GAP[1]:
-                continue
             roll = rng.random()
-            if roll < 0.035 and k > 0:
-                continue                                    # lost
-            lift = 0.045 + rng.uniform(-0.008, 0.01)
-            if roll > 0.9:
-                y0 += rng.uniform(0.05, 0.16)               # broken butt
-            elif roll > 0.84 and k > 0:
-                y0 -= rng.uniform(0.05, 0.12)               # slid down
-                lift += 0.015
-            elif roll > 0.79:
-                lift += rng.uniform(0.015, 0.035)           # curled up
-            if _in_zone(HOLES, xc, y0 + 0.3, 1.7) and rng.random() < 0.6:
-                y0 += rng.uniform(0.06, 0.18)
+            lift = 0.03 + rng.uniform(-0.005, 0.007)
+            if roll > 0.95:
+                y0 += rng.uniform(0.04, 0.12)               # broken butt
+            elif roll > 0.91 and k > 0:
+                y0 -= rng.uniform(0.04, 0.09)               # slid down
+                lift += 0.012
+            elif roll > 0.87:
+                lift += rng.uniform(0.012, 0.025)           # curled up
             yt = min(y0 + length, Y_W - 0.03)
             if yt - y0 < 0.12:
                 continue
-            tb, tt = rng.uniform(0.028, 0.042), rng.uniform(0.008, 0.014)
-            bl = rng.uniform(-0.015, 0.015)                  # ragged butt: left and right corners differ
-            br = rng.uniform(-0.015, 0.015)
-            roll_z = rng.uniform(-0.008, 0.008)
+            tb, tt = rng.uniform(0.018, 0.027), rng.uniform(0.008, 0.012)
+            bl = rng.uniform(-0.012, 0.012)                  # ragged butt: left and right corners differ
+            br = rng.uniform(-0.012, 0.012)
+            roll_z = rng.uniform(-0.01, 0.01)
 
             def corner(xx, yy, dy, dz):
                 f = (yy - y0) / max(yt - y0, 1e-3)
@@ -196,40 +190,40 @@ def shingles(kit, mats, rng, root):
             bottom = [corner(xl, y0, bl, -roll_z), corner(xr, y0, br, roll_z),
                       corner(xr, yt, 0, roll_z), corner(xl, yt, 0, -roll_z)]
             top = [(px, py, pz + (tb if i < 2 else tt)) for i, (px, py, pz) in enumerate(bottom)]
-            wet = _in_zone(PATCHES, xc, y0 + 0.3) and rng.random() < 0.85
-            if wet or rng.random() < 0.2:
-                dark.prism(bottom, top)
+            # tone: broad blotches of browner wood among the black, wet shingles, plus some single ones
+            blotch = math.sin(1.3 * xc + 0.7 * y0) + math.sin(0.9 * y0 - 1.1 * xc + 1.0) + rng.uniform(-0.7, 0.7)
+            if blotch > 0.55 or (_in_zone(PATCHES, xc, y0 + 0.3) and rng.random() < 0.8):
+                brown.prism(bottom, top)
             else:
                 strips.setdefault(int((xc - X_L) / 0.2), geo.Mesh()).prism(bottom, top)
             count += 1
         k += 1
     for i, m in sorted(strips.items()):
         m.finish(f"shingles_{i}", wo, root)
-    dark.finish("shingles_wet", wd, root)
+    brown.finish("shingles_patched", wd, root)
     return count
 
 
 def moss(kit, mats, rng, root):
-    """Moss mats along the low edge, in the valley against the curtain and round the holes."""
-    spots = [(-2.0 + 0.45 * i + rng.uniform(-0.15, 0.15), Y_F + rng.uniform(0.05, 0.4), 0.17) for i in range(10)
-             if not EAVE_GAP[0] - 0.1 < -2.0 + 0.45 * i < EAVE_GAP[1] + 0.1]
-    spots += [(X_L + rng.uniform(0.1, 0.4), rng.uniform(-1.7, 1.7), 0.2) for _ in range(5)]
-    spots += [(HOLES[0][0] + rng.uniform(-0.6, 0.6), HOLES[0][1] + rng.uniform(-0.6, -0.3), 0.15) for _ in range(3)]
-    spots += [(rng.uniform(-2.0, 2.2), rng.uniform(-1.4, 1.8), 0.13) for _ in range(5)]
-    for n, (x, y, size) in enumerate(spots):
-        if _in_zone(HOLES, x, y, 0.8) and rng.random() < 0.5:
-            continue
-        if TARP[0][0] - 0.1 < x < TARP[0][1] + 0.1 and TARP[1][0] - 0.1 < y < TARP[1][1] + 0.1:
-            continue
+    """Soft moss mats: along the low edge, in the valley against the curtain, at the holes, on the right edge.
+
+    Each mat is a bed of overlapping low cushions in an ellipse of (x half-length, y half-width).
+    """
+    mats_at = [(-1.4, Y_F + 0.2, 0.55, 0.16), (-0.5, Y_F + 0.18, 0.4, 0.14), (1.05, Y_F + 0.2, 0.5, 0.15),
+               (1.95, Y_F + 0.22, 0.3, 0.15), (-1.95, 0.7, 0.2, 0.55), (-1.95, -1.2, 0.2, 0.4),
+               (HOLES[0][0] - 0.2, HOLES[0][1] - 0.3, 0.3, 0.15), (2.1, 0.3, 0.14, 0.4)]
+    for n, (cx, cy, ax, ay) in enumerate(mats_at):
         m = geo.Mesh()
-        for _ in range(rng.randint(5, 9)):
-            px = x + rng.uniform(-size, size) * 1.5
-            py = y + rng.uniform(-size, size) * 0.9
+        for _ in range(int(14 + 30 * ax * ay * 4)):
+            a = rng.uniform(0, 2 * math.pi)
+            r = math.sqrt(rng.random())
+            px, py = cx + ax * r * math.cos(a), cy + ay * r * math.sin(a)
             if not (X_L + 0.02 < px < X_R - 0.02):
                 continue
-            rr = rng.uniform(0.35, 0.8) * size
-            m.dome((px, py, surface(px, py) + 0.035), (rr * 1.3, rr, rng.uniform(0.03, 0.06)), rng)
-        m.finish(f"roof_moss_{n}", mats["moss"], root)
+            rr = rng.uniform(0.07, 0.15)
+            h = rng.uniform(0.025, 0.04) * (1.15 - 0.6 * r)
+            m.dome((px, py, surface(px, py) + 0.045), (rr * 1.3, rr, h), rng, jitter=0.15)
+        m.finish(f"roof_moss_{n}", mats["moss"], root, smooth=True)
 
 
 def tarp(kit, mats, rng, root):
@@ -268,8 +262,8 @@ def tarp(kit, mats, rng, root):
 
 
 def eave_scraps(kit, mats, rng, root):
-    """A split board hanging by one nail from the eave gap."""
-    x = EAVE_GAP[0] + 0.08
-    top = (x, Y_F - 0.03, surface(x, Y_F) - 0.02)
-    kit.beam("hanging_board", top, (x + 0.1, Y_F - 0.3, top[2] - 0.5), (0.04, 0.2), mats["wood_dark"], bevel=0.005,
-             roll_deg=8, parent=root)
+    """A split board hanging by one nail from the fascia."""
+    x = 0.9
+    top = (x, Y_F - 0.04, surface(x, Y_F) - 0.02)
+    kit.beam("hanging_board", top, (x + 0.08, Y_F - 0.26, top[2] - 0.45), (0.04, 0.2), mats["wood_dark"],
+             bevel=0.005, roll_deg=8, parent=root)

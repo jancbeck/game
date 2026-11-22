@@ -307,9 +307,9 @@ def build_props(plan, mats, check_scale):
                (region[0][0] <= p[0] <= region[0][1] and region[1][0] <= p[1] <= region[1][1]))]
     for i, (x, y, z, wall_rot) in enumerate(rng.sample(perches, min(crows["perched"], len(perches)))):
         rot = wall_rot + rng.choice((0, 180)) + rng.uniform(-50, 50)
-        place_asset(f"crow#{i}", mats, Vector((x, y, z)), rot, 1.0, seed=200 + i)
+        place_asset(f"crow#{i}", mats, Vector((x, y, z)), rot, crows.get("scale", 1.0), seed=200 + i)
     for i, (x, y, z, rot) in enumerate(crows.get("points", [])):
-        place_asset(f"crow#p{i}", mats, Vector((x, y, z)), rot, 1.0, seed=230 + i)
+        place_asset(f"crow#p{i}", mats, Vector((x, y, z)), rot, crows.get("scale", 1.0), seed=230 + i)
     flier = "crow_flying" if "crow_flying" in assets.available() else "crow"
     for i, (x, y, z, rot) in enumerate(crows.get("flying", [])):
         place_asset(f"{flier}#{i}", mats, Vector((x, y, z)), rot, 1.0, seed=250 + i)
@@ -347,6 +347,27 @@ def build_environment(env):
         nt.links.new(ramp.outputs["Color"], bg.inputs[0])
     else:
         bg.inputs[0].default_value = (*env["sky_color"], 1.0)
+    # what the camera sees directly: a darker overcast sky with soft cloud banks.
+    # Lighting and reflections keep the brighter gradient above.
+    cam_sky = env.get("camera_sky")
+    if cam_sky:
+        lp = nt.nodes.new("ShaderNodeLightPath")
+        tc2 = nt.nodes.new("ShaderNodeTexCoord")
+        cloud = nt.nodes.new("ShaderNodeTexNoise")
+        cloud.inputs["Scale"].default_value = 2.5
+        cloud.inputs["Detail"].default_value = 6.0
+        nt.links.new(tc2.outputs["Generated"], cloud.inputs["Vector"])
+        cr = nt.nodes.new("ShaderNodeValToRGB")
+        cr.color_ramp.elements[0].color = (*[c * 0.6 for c in cam_sky], 1.0)
+        cr.color_ramp.elements[1].color = (*[c * 1.5 for c in cam_sky], 1.0)
+        nt.links.new(cloud.outputs["Fac"], cr.inputs["Fac"])
+        bg2 = nt.nodes.new("ShaderNodeBackground")
+        nt.links.new(cr.outputs["Color"], bg2.inputs[0])
+        mix = nt.nodes.new("ShaderNodeMixShader")
+        nt.links.new(lp.outputs["Is Camera Ray"], mix.inputs[0])
+        nt.links.new(bg.outputs[0], mix.inputs[1])
+        nt.links.new(bg2.outputs[0], mix.inputs[2])
+        nt.links.new(mix.outputs[0], nt.nodes["World Output"].inputs["Surface"])
     m = env["moon"]
     li = bpy.data.objects.new("moon", bpy.data.lights.new("moon", "SUN"))
     li.data.color = m["color"]

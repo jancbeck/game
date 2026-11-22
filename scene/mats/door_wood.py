@@ -1,4 +1,4 @@
-"""Gate oak: warmer brown than the props, greyed by weather, rain-soaked at the foot."""
+"""Gate oak: dark wet weathered oak, plank-to-plank tone changes, soaked foot, rust bleeding under the iron straps."""
 
 import sys
 from pathlib import Path
@@ -6,9 +6,13 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _wood  # noqa: E402
 
+# bottom edges of the gate's iron straps in world meters (scene/assets/gate_door.py: centres 0.55 ... 3.7, 0.15 tall)
+STRAP_BOTTOMS = (0.475, 1.275, 2.075, 2.875, 3.625)
+
 
 def build(mat, nt, bsdf):
-    _wood.build(nt, bsdf, dark=(0.068, 0.040, 0.025), light=(0.250, 0.165, 0.100),
-                edge=(0.24, 0.20, 0.16), edge_amount=0.4, rough=(0.55, 0.85), bump=0.006,
-                along=2.5, across=26.0, blotch=1.8, tone_var=0.5,
-                wet_tint=(0.42, 0.33, 0.26), wet_rough=0.34, ground=0.8, grime=0.4, streaks=0.55, film=0.4)
+    _wood.build(nt, bsdf, dark=(0.022, 0.014, 0.009), light=(0.105, 0.068, 0.040),
+                edge=(0.15, 0.12, 0.09), edge_amount=0.3, rough=(0.55, 0.85), bump=0.006,
+                along=2.5, across=26.0, blotch=1.8, tone_var=1.0,
+                wet_tint=(0.34, 0.28, 0.22), wet_rough=0.3, ground=1.5, grime=0.6, streaks=0.7, film=0.4,
+                mud_amount=0.5, bleed_z=STRAP_BOTTOMS)

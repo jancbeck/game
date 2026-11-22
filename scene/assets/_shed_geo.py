@@ -44,7 +44,7 @@ class Mesh:
         low = [v for v in verts if v.co.z < loc[2] - 0.15 * radii[2]]
         bmesh.ops.delete(self.bm, geom=low, context="VERTS")
 
-    def finish(self, name, mat, parent, bevel=0.0):
+    def finish(self, name, mat, parent, bevel=0.0, smooth=False):
         bm = self.bm
         if not bm.verts:
             bm.free()
@@ -64,7 +64,7 @@ class Mesh:
             me.materials.append(mat)
         ob.parent = parent
         for p in me.polygons:
-            p.use_smooth = False
+            p.use_smooth = smooth
         if bevel:
             mod = ob.modifiers.new("bevel", "BEVEL")
             mod.width = bevel

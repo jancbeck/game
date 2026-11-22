@@ -1,8 +1,10 @@
 """Bare, gnarled deciduous tree: twisted trunk, root flare, branches down to thin twigs.
 
 Origin at the trunk base on Z = 0, 5 to 9 m tall (the rng sets the height, the
-crown style, the lean and the trunk twist, so instances look different). One
-merged mesh in `bark`, about 40k to 80k triangles.
+crown style, the lean and the trunk twist, so instances look different).
+Trunk, limbs and roots are `bark`; branches thinner than 4 cm are a second mesh
+in `wood_dark`, which reads as a darker twig tangle. Branches bend back toward
+their start direction, so there are no long smooth arcs. 40k to 100k triangles.
 
 Styles: `spread` (wide crown of long crooked limbs), `upright` (narrow, limbs
 rise steeply), `lean` (spread crown on a leaning trunk) and `fork` (a short
@@ -71,29 +73,34 @@ def build(kit, mats, rng):
     up = st["up"]
 
     P = _tube.Params(
-        seg=[0.22, 0.24, 0.22, 0.20, 0.17, 0.15, 0.13, 0.12],
-        gnarl=[g * gn for g in (0.10, 0.28, 0.34, 0.38, 0.42, 0.45, 0.45, 0.45)],
-        kink=[0.0, 0.14, 0.14, 0.14, 0.16, 0.18, 0.18, 0.18],
-        up=[0.03, up, up * 0.7, 0.02, 0.0, -0.01, -0.02, -0.02],
-        density=[0, 1.8 * dens, 2.4 * dens, 3.0 * dens, 3.2 * dens, 3.2 * dens, 3.0 * dens, 0],
-        angle=[st["angle"], (40, 75), (35, 70), (35, 70), (30, 65), (30, 65), (30, 65), (30, 65)],
-        up_bias=[0.0, up * 2, 0.1, 0.08, 0.05, 0.03, 0.0, 0.0],
-        shrink=[(0.55, 0.80), (0.5, 0.7), (0.5, 0.7), (0.5, 0.7), (0.55, 0.75), (0.55, 0.75),
-                (0.55, 0.75), (0.55, 0.75)],
-        len_ratio=[st["limb_len"], (0.40, 0.70), (0.40, 0.70), (0.45, 0.75), (0.45, 0.75),
-                   (0.45, 0.75), (0.45, 0.75), (0.45, 0.75)],
-        t_first=[0.3, 0.2, 0.15, 0.15, 0.12, 0.12, 0.1, 0.1],
+        seg=[0.22, 0.24, 0.22, 0.20, 0.17, 0.15, 0.13, 0.12, 0.10],
+        gnarl=[g * gn for g in (0.10, 0.32, 0.38, 0.42, 0.46, 0.48, 0.50, 0.50, 0.50)],
+        kink=[0.0, 0.18, 0.20, 0.20, 0.22, 0.22, 0.22, 0.22, 0.22],
+        up=[0.03, up * 0.6, up * 0.5, 0.02, 0.0, -0.01, -0.02, -0.02, -0.02],
+        spring=[0.06, 0.12, 0.14, 0.12, 0.10, 0.08, 0.08, 0.08, 0.08],
+        keep=0.45,
+        density=[0, 2.0 * dens, 3.2 * dens, 4.4 * dens, 5.6 * dens, 6.0 * dens, 6.0 * dens, 5.0 * dens, 0],
+        angle=[st["angle"], (40, 80), (38, 75), (38, 75), (35, 70), (35, 70), (35, 70), (35, 70), (35, 70)],
+        up_bias=[0.0, up * 1.5, 0.08, 0.06, 0.04, 0.02, 0.0, 0.0, 0.0],
+        shrink=[(0.45, 0.65), (0.45, 0.65), (0.5, 0.7), (0.55, 0.78), (0.58, 0.8), (0.58, 0.8),
+                (0.58, 0.8), (0.58, 0.8), (0.58, 0.8)],
+        len_ratio=[st["limb_len"], (0.4, 0.7), (0.4, 0.7), (0.4, 0.7), (0.35, 0.6),
+                   (0.35, 0.6), (0.35, 0.6), (0.35, 0.6), (0.35, 0.6)],
+        t_first=[0.3, 0.2, 0.12, 0.1, 0.1, 0.08, 0.08, 0.08, 0.08],
+        r_min=0.0018,
+        min_len=0.1,
+        max_level=8,
         floor=0.3,
         break_p=0.06,
-        max_branches=7000,
+        max_branches=4500,
         lobe={0: (rng.uniform(0.10, 0.18), rng.choice((3, 4, 5)), rng.uniform(0.12, 0.35)),
               1: (rng.uniform(0.05, 0.10), rng.choice((3, 4)), rng.uniform(0.10, 0.25))},
     )
 
-    mesh = _tube.Mesh()
-    grower = _tube.Grower(mesh, rng, P)
+    mesh, twigs = _tube.Mesh(), _tube.Mesh()
+    grower = _tube.Grower(mesh, rng, P, fine=twigs, fine_r=0.02)
 
-    r_base = height * rng.uniform(0.040, 0.058)
+    r_base = height * rng.uniform(0.028, 0.040)
     trunk_len = height * rng.uniform(*st["trunk"])
     tilt = math.radians(rng.uniform(14, 28) if style_name == "lean" else rng.uniform(0, 7))
     az = rng.uniform(0, 2 * math.pi)
@@ -106,7 +113,7 @@ def build(kit, mats, rng):
     if style_name == "fork":
         spec.update(n_lat=rng.randint(*st["limbs"]), t_range=(0.35, 0.8), end_ratio=0.8,
                     n_term=3, term_shrink=(0.75, 0.95), term_angle=(22, 40),
-                    term_len=height * 0.45)
+                    term_len=height * 0.36)
     else:
         spec.update(n_lat=rng.randint(*st["limbs"]), t_range=(0.3, 0.97), end_ratio=0.22)
     grower.add((0, 0, -0.1), lean, trunk_len, r_base, 0, **spec)
@@ -114,7 +121,10 @@ def build(kit, mats, rng):
 
     _roots(mesh, rng, r_base, rng.randint(5, 8))
 
-    top = mesh.max_z()
-    mesh.scale(height / top)
+    top = max(mesh.max_z(), twigs.max_z() if twigs.verts else 0.0)
+    for m in (mesh, twigs):
+        m.scale(height / top)
     mesh.to_object("tree_wood", mats["bark"], root)
+    if twigs.faces:
+        twigs.to_object("tree_twigs", mats["wood_dark"], root)
     return root

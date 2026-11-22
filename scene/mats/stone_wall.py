@@ -34,12 +34,13 @@ LOWER_WARD_Z = (-3.0, -1.4)  # same for faces that stand on the lower ward
 STREAK_SCALE = (6.0, 0.55)  # rain streak noise frequency across and along
 REPLACED = 0.05  # share of stones that are newer, lighter replacements
 QUOIN_ZONE = (1.1, 0.7)  # distance from a tower corner where large quoin stones start and are full
-SOOT_TINT = (0.10, 0.10, 0.11)  # multiplier on a soot fan above a flame
+PLINTH_TINT = (0.40, 0.52, 0.42)  # plinth stones are darker with a green-black damp
+SOOT_MAX = 0.32  # darkest a soot fan gets, as a share of the stone color
 STAIN_TINT = (0.34, 0.36, 0.40)  # multiplier under water stains, runoff tongues and soot
 ALGAE_TINT = (0.78, 1.05, 0.80)  # green wash on shaded wall areas
 
 MORTAR = (0.012, 0.012, 0.012)  # eroded joint, dark and recessed
-LIME = (0.17, 0.17, 0.158)  # intact lime pointing, paler than the stone
+LIME = (0.115, 0.115, 0.108)  # intact lime pointing: a little paler than the stone, in small patches only
 PATCH = (0.66, 0.69)  # noise range of repaired areas: a hard edge, a few percent of the wall
 MUD = (0.018, 0.016, 0.011)  # dirt in flagstone joints
 CHIP = (0.210, 0.214, 0.220)  # fresh broken stone along chipped edges
@@ -137,15 +138,15 @@ def _plan():
 
 
 def _soot_sources(plan):
-    """World points (x, y, z, plume height) above which flames or lit openings blacken the wall."""
-    heights = {"torch_sconce": (0.5, 3.6), "lantern_hanging": (0.0, 1.5),
-               "lit_window": (0.5, 2.4), "lit_door": (2.4, 2.6)}
+    """World points (x, y, z, rise, strength) above which a real flame leaves a faint soot fan."""
+    flames = {"torch_sconce": (0.5, 2.0, 1.0), "lantern_hanging": (0.1, 1.0, 0.2),
+              "lit_window": (0.5, 1.2, 0.2)}  # lift above the mount, rise of the fan, relative strength
     out = []
     for key, m in plan.get("mounted", {}).items():
-        if key.split("#")[0] in heights and "pos" in m:
-            lift, rise = heights[key.split("#")[0]]
+        if key.split("#")[0] in flames and "pos" in m:
+            lift, rise, strength = flames[key.split("#")[0]]
             x, y, z = m["pos"]
-            out.append((x, y, z + lift, rise))
+            out.append((x, y, z + lift, rise, strength))
     return out
 
 
@@ -200,7 +201,7 @@ def _quoin_zone(nt, wx, wy, rects):
     return _max_of(nt, zones)
 
 
-def _coursed_blocks(nt, u, v, quoin, patch):
+def _coursed_blocks(nt, u, v, quoin, patch, plinth):
     """Courses of random height, each with its own block length and wandering joints."""
     # high-frequency wobble keeps block edges from being straight lines
     wob = _split(nt, _noise(nt, _combine(nt, u, v), 11.0, 2.0, color=True))
@@ -237,6 +238,8 @@ def _coursed_blocks(nt, u, v, quoin, patch):
     length = _math(nt, "MULTIPLY", length, _math(nt, "MULTIPLY_ADD", quoin, _math(nt, "MULTIPLY_ADD", parity, 0.9, 0.25), 1.0))
     # a repaired area uses shorter stones, so the pattern jumps along its edge
     length = _math(nt, "MULTIPLY", length, _math(nt, "SUBTRACT", 1.0, _math(nt, "MULTIPLY", patch, 0.3)))
+    # the plinth course has larger stones
+    length = _math(nt, "MULTIPLY", length, _math(nt, "MULTIPLY_ADD", plinth, 0.7, 1.0))
     p = _math(nt, "MULTIPLY_ADD", _hash(nt, row, 2.5), 9.0, u1)
     c = _math(nt, "FLOOR", _math(nt, "DIVIDE", p, length))
 
@@ -259,7 +262,7 @@ def _coursed_blocks(nt, u, v, quoin, patch):
     du = _math(nt, "MINIMUM", du, _lerp(nt, cut_v, 9.0, _math(nt, "ABSOLUTE", _math(nt, "SUBTRACT", p, mid_u))))
     height_m = _math(nt, "MULTIPLY", _math(nt, "SUBTRACT", end, start), PERIOD)
     cut_h = _math(nt, "MULTIPLY", _math(nt, "GREATER_THAN", _hash(nt, block, row, 3.3), 1.0 - SPLIT[1]),
-                  _math(nt, "MULTIPLY", _math(nt, "GREATER_THAN", height_m, 0.26), _math(nt, "SUBTRACT", 1.0, _math(nt, "MAXIMUM", quoin, patch))))
+                  _math(nt, "MULTIPLY", _math(nt, "GREATER_THAN", height_m, 0.26), _math(nt, "SUBTRACT", 1.0, _math(nt, "MAXIMUM", _math(nt, "MAXIMUM", quoin, patch), plinth))))
     mid_t = _math(nt, "ADD", _math(nt, "MULTIPLY", _math(nt, "ADD", start, end), 0.5),
                   _math(nt, "MULTIPLY", _math(nt, "SUBTRACT", _hash(nt, block, row, 4.5), 0.5),
                         _math(nt, "MULTIPLY", _math(nt, "SUBTRACT", end, start), 0.25)))
@@ -307,6 +310,10 @@ def build(mat, nt, bsdf):
     shade = _range(nt, _split(nt, geo.outputs["Normal"])[1], -0.6, 0.9, 0.35, 1.0)  # 1 on north-facing faces
     plan = _plan()
     quoin = _quoin_zone(nt, wx, wy, _tower_rects(plan))
+    # plinth: the bottom 2 m of each wall, above the courtyard floor (z 0) and the lower ward (z -3)
+    plinth = _math(nt, "MULTIPLY", _math(nt, "MAXIMUM", _range(nt, wz, -1.0, -1.5, 0.0, 1.0, smooth=True),
+                                         _math(nt, "MULTIPLY", _range(nt, wz, 2.0, 2.5, 1.0, 0.0, smooth=True),
+                                               _range(nt, wz, -0.6, -0.3))), side)
     patch_sv = _node(nt, "ShaderNodeMapping", {"Vector": wp, "Scale": (0.3, 0.3, 0.3), "Location": (11.0, 5.0, 2.0)}).outputs[0]
     patch = _range(nt, _noise(nt, patch_sv, 1.0, 3.0), *PATCH, smooth=True)  # repaired areas
 
@@ -318,10 +325,10 @@ def build(mat, nt, bsdf):
     dressed = sw.outputs[0]
     plain = _math(nt, "SUBTRACT", 1.0, dressed)
     obj_rand = _node(nt, "ShaderNodeObjectInfo").outputs["Random"]
-    w_joint, w_rim, w_rand, w_dome, grid, w_new = _coursed_blocks(nt, u, v, quoin, patch)
+    w_joint, w_rim, w_rand, w_dome, grid, w_new = _coursed_blocks(nt, u, v, quoin, patch, plinth)
     # tops: the same coursed pattern at a larger scale reads as laid flagstones
     f_joint, f_rim, f_rand, f_dome, fgrid, _ = _coursed_blocks(
-        nt, _math(nt, "MULTIPLY", u, FLAG_SCALE), _math(nt, "MULTIPLY", v, FLAG_SCALE), 0.0, 0.0)
+        nt, _math(nt, "MULTIPLY", u, FLAG_SCALE), _math(nt, "MULTIPLY", v, FLAG_SCALE), 0.0, 0.0, 0.0)
     f_worn = _math(nt, "MULTIPLY", f_dome, _range(nt, f_rand, 0.4, 0.7))  # some stones have sunk and hold water
     joint = _math(nt, "MULTIPLY", _lerp(nt, top, w_joint, f_joint), plain)
     rim = _math(nt, "MULTIPLY", _lerp(nt, top, w_rim, f_rim), plain)
@@ -354,7 +361,7 @@ def build(mat, nt, bsdf):
     stone = _mix(nt, _math(nt, "MULTIPLY", quoin, side), stone, _mix(nt, 1.0, stone, (1.15, 1.15, 1.15), "MULTIPLY"))
     # flagstone joints hold mud, wall joints hold dark mortar
     point_sv = _node(nt, "ShaderNodeMapping", {"Vector": wp, "Scale": (1.1, 1.1, 1.1), "Location": (2.0, 8.0, 5.0)}).outputs[0]
-    pointing = _math(nt, "MAXIMUM", _range(nt, _noise(nt, point_sv, 1.0, 3.0), 0.52, 0.64), patch)  # intact pointing
+    pointing = _math(nt, "MAXIMUM", _range(nt, _noise(nt, point_sv, 1.0, 3.0), 0.64, 0.72), _math(nt, "MULTIPLY", patch, 0.5))  # intact pointing
     joint_col = _mix(nt, top, _mix(nt, pointing, MORTAR, LIME), MUD)
     color = _mix(nt, joint, stone, joint_col)
 
@@ -377,13 +384,14 @@ def build(mat, nt, bsdf):
     tongue = _range(nt, _noise(nt, tongue_sv, 1.0, 3.0, rough=0.55), 0.48, 0.60, 0.0, 1.0, smooth=True)
     near_top = _range(nt, _split(nt, gen)[2], 0.3, 0.9, 0.35, 1.0, smooth=True)  # tongues start at the top edge
     tongue = _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", tongue, near_top), side)
-    soot = _max_of(nt, [_plume(nt, wxy, wz, src, 1, 0.34, 0.34, src[3]) for src in _soot_sources(plan)])
+    soot = _max_of(nt, [_math(nt, "MULTIPLY", _plume(nt, wxy, wz, src, 1, 0.10, 0.12, src[3]), src[4])
+                        for src in _soot_sources(plan)])  # narrow fans that widen as they rise
     slit = _max_of(nt, [_plume(nt, wxy, wz, src, -1, 0.07, 0.05, 2.6) for src in _slit_sources(plan)])
     stains = _math(nt, "MAXIMUM", _math(nt, "MAXIMUM", stain, _math(nt, "MULTIPLY", tongue, 0.9)),
-                   _math(nt, "MAXIMUM", soot, _math(nt, "MULTIPLY", slit, 0.85)))
+                   _math(nt, "MULTIPLY", slit, 0.6))
     stains = _math(nt, "MULTIPLY", stains, _math(nt, "SUBTRACT", 1.0, _math(nt, "MAXIMUM", _math(nt, "MULTIPLY", new, 0.7), _math(nt, "MULTIPLY", patch, 0.6))))  # new stones and repairs are cleaner
     color = _mix(nt, stains, color, STAIN_TINT, "MULTIPLY")
-    color = _mix(nt, _math(nt, "MULTIPLY", soot, 1.0), color, SOOT_TINT, "MULTIPLY")  # soot fans stay dark
+    color = _mix(nt, _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", soot, side), SOOT_MAX), color, (0.0, 0.0, 0.0))
     bleach_sv = _node(nt, "ShaderNodeMapping", {"Vector": wp, "Scale": (0.8, 0.8, 0.5), "Location": (7.0, 3.0, 1.0)}).outputs[0]
     bleach = _math(nt, "MULTIPLY", _range(nt, _noise(nt, bleach_sv, 1.0, 3.0), 0.60, 0.72, 0.0, 0.35, smooth=True),
                    _math(nt, "SUBTRACT", 1.0, stains))
@@ -393,6 +401,10 @@ def build(mat, nt, bsdf):
     algae = _math(nt, "MULTIPLY", _range(nt, _noise(nt, algae_sv, 1.0, 4.0), 0.50, 0.68, 0.0, 1.0, smooth=True),
                   _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", shade, side), _range(nt, wz, 7.0, 0.5, 0.25, 1.0)))
     color = _mix(nt, _math(nt, "MULTIPLY", algae, 0.85), color, ALGAE_TINT, "MULTIPLY")
+    # plinth: dark stones with a green-black damp that climbs unevenly
+    damp_sv = _node(nt, "ShaderNodeMapping", {"Vector": wp, "Scale": (1.4, 1.4, 1.0), "Location": (1.0, 4.0, 7.0)}).outputs[0]
+    plinth_damp = _math(nt, "MULTIPLY", plinth, _range(nt, _noise(nt, damp_sv, 1.0, 4.0), 0.3, 0.6, 0.5, 1.0))
+    color = _mix(nt, plinth_damp, color, PLINTH_TINT, "MULTIPLY")
 
     # ---- damp: wet near the ground (courtyard and lower ward), wet patches on tops ----
     # the damp line is ragged: rising damp climbs higher in some places than others
@@ -423,7 +435,7 @@ def build(mat, nt, bsdf):
     patch = _range(nt, _noise(nt, pos, 2.2, 5.0, rough=0.6), 0.40, 0.60)
     fuzz = _range(nt, _noise(nt, pos, 16.0, 3.0), 0.30, 0.70)
     in_joint = _math(nt, "MAXIMUM", joint, _math(nt, "MULTIPLY", rim, 0.6))
-    cover = _math(nt, "MULTIPLY", _math(nt, "MAXIMUM", _math(nt, "MULTIPLY", base, _math(nt, "MULTIPLY_ADD", shade, 0.6, 0.55)),
+    cover = _math(nt, "MULTIPLY", _math(nt, "MAXIMUM", _math(nt, "MAXIMUM", _math(nt, "MULTIPLY", base, _math(nt, "MULTIPLY_ADD", shade, 0.6, 0.55)), _math(nt, "MULTIPLY", plinth, 0.8)),
                                         _math(nt, "MAXIMUM", _math(nt, "MULTIPLY", top, 0.55), _math(nt, "MULTIPLY", algae, 0.5))),
                   patch)
     moss = _math(nt, "MULTIPLY", cover, _math(nt, "MULTIPLY_ADD", in_joint, 0.8, _math(nt, "MULTIPLY", fuzz, 0.25)),
@@ -447,10 +459,11 @@ def build(mat, nt, bsdf):
 
     # ---- relief: domed blocks, dished flags, recessed joints, fuzzy moss, grain ----
     grain = _noise(nt, pos, 17.0, 5.0, rough=0.62)
+    rustic = _math(nt, "MULTIPLY", _noise(nt, pos, 6.0, 3.0), plinth)  # coarse, rusticated face
     form = _math(nt, "MULTIPLY", _lerp(nt, top, _math(nt, "MULTIPLY", w_dome, 0.3), _math(nt, "MULTIPLY", f_dome, 0.35)), plain)
-    height = _math(nt, "ADD", _math(nt, "MULTIPLY_ADD", grain, 0.45, form),
+    height = _math(nt, "ADD", _math(nt, "MULTIPLY_ADD", grain, 0.45, _math(nt, "ADD", form, _math(nt, "MULTIPLY", rustic, 0.8))),
                    _math(nt, "MULTIPLY", moss, 0.35))
-    height = _math(nt, "MULTIPLY", height, _math(nt, "SUBTRACT", 1.0, _math(nt, "MULTIPLY", joint, 0.35)))
+    height = _math(nt, "MULTIPLY", height, _math(nt, "SUBTRACT", 1.0, _math(nt, "MULTIPLY", joint, 0.5)))
     height = _math(nt, "MULTIPLY", height, _math(nt, "SUBTRACT", 1.0, _math(nt, "MULTIPLY", puddle, 0.8)))  # still water is flat
     bump = _node(nt, "ShaderNodeBump", {"Height": height, "Strength": 1.0, "Distance": 0.025})
     nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])

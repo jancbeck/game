@@ -11,7 +11,7 @@
     "h": 0.75,
     "gap": 0.55,
     "depth": 0.6,
-    "broken": 0.06,
+    "broken": 0.14,
     "parapet": 1.0,
     "_doc": "w, h, gap, depth: merlon size; parapet: breast-high wall under the merlons; broken: share of broken merlons."
   },
@@ -345,7 +345,7 @@
         -2.6
       ],
       "rot_z": 0,
-      "scale": 0.75
+      "scale": 0.55
     },
     "gate_door": {
       "pos": [
@@ -853,6 +853,45 @@
       ],
       "z": 0.8,
       "rot_z": 0
+    },
+    "brazier#2": {
+      "pos": [
+        -7.6,
+        -7.9
+      ],
+      "rot_z": 0
+    },
+    "base_dressing#o0": {
+      "pos": [
+        -13.4,
+        -10.5
+      ],
+      "z": "lower_ward",
+      "rot_z": -90
+    },
+    "base_dressing#o1": {
+      "pos": [
+        -13.4,
+        -6.5
+      ],
+      "z": "lower_ward",
+      "rot_z": -90
+    },
+    "base_dressing#o2": {
+      "pos": [
+        -13.4,
+        -2.5
+      ],
+      "z": "lower_ward",
+      "rot_z": -90
+    },
+    "base_dressing#o3": {
+      "pos": [
+        -13.4,
+        1.5
+      ],
+      "z": "lower_ward",
+      "rot_z": -90
     }
   },
   "mounted": {
@@ -935,7 +974,7 @@
   "crows": {
     "_doc": "perched: how many crows sit on merlon tops, picked at random (seed) inside perch_region [[x0, x1], [y0, y1]]; perches buried inside a taller block are skipped. points: [x, y, z, rot_z] crows at explicit spots (gallows crossbeam). flying: [x, y, z, rot_z] birds in the air.",
     "seed": 3,
-    "perched": 10,
+    "perched": 14,
     "perch_region": [
       [
         -14,
@@ -997,7 +1036,8 @@
         9.25,
         190
       ]
-    ]
+    ],
+    "scale": 1.15
   },
   "humans": {
     "_doc": "1.8 m scale figures, rendered only by --check-scale.",

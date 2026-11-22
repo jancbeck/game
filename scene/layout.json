@@ -17,7 +17,7 @@
       0.095,
       0.14
     ],
-    "ambient_strength": 4.5,
+    "ambient_strength": 3.0,
     "moon": {
       "direction_euler": [
         70,
@@ -63,16 +63,21 @@
       0.225,
       0.25
     ],
-    "horizon_falloff": 0.8
+    "horizon_falloff": 0.8,
+    "camera_sky": [
+      0.05,
+      0.065,
+      0.1
+    ]
   },
-  "prop_light_scale": 1.35,
+  "prop_light_scale": 1.6,
   "post": {
     "_doc": "kuwahara: painterly brush size in px. bloom: glare strength above threshold. grade: lift/gamma/gain RGB. vignette: edge darkening 0..1.",
     "kuwahara": 3,
     "kuwahara_sharpness": 0.6,
-    "bloom": 0.7,
-    "bloom_threshold": 0.8,
-    "bloom_size": 0.6,
+    "bloom": 0.9,
+    "bloom_threshold": 0.6,
+    "bloom_size": 0.75,
     "grade": {
       "lift": [
         0.97,
@@ -92,7 +97,7 @@
     },
     "vignette": 0.45,
     "sharpen": 0.12,
-    "saturation": 0.8
+    "saturation": 0.95
   },
   "rain": {
     "_doc": "streaks: count in region [[x],[y],[z]], length range m, width m, wind (x, y) slant per meter fallen. splashes: crowns on the ground. layers: [share of count, brightness, length scale, width scale] per depth layer.",
@@ -115,7 +120,7 @@
       0.25,
       0.75
     ],
-    "width": 0.012,
+    "width": 0.01,
     "wind": [
       0.12,
       0.05

@@ -138,6 +138,9 @@ class Params:
         self.gnarl = [0.3]           # random wander per step
         self.kink = [0.1]            # chance per step of a sharp bend
         self.up = [0.0]              # per-step pull toward +Z (negative droops)
+        self.spring = [0.0]          # pull back toward the branch's start direction, stops long arcs
+        self.keep = 0.65             # how much of the last wander is kept (lower = more jagged)
+        self.max_turn = 0.75         # most a branch may turn between two rings, radians
         self.density = [3.0]         # lateral children per meter of branch
         self.angle = [(30, 65)]      # child angle from the parent, degrees
         self.up_bias = [0.0]         # extra +Z added to a child's start direction
@@ -165,6 +168,8 @@ class Params:
 
 
 def default_sides(r):
+    if r < 0.008:
+        return 3
     if r < 0.012:
         return 4
     if r < 0.03:
@@ -181,8 +186,10 @@ def default_sides(r):
 class Grower:
     """Grows branches breadth-first, so a branch limit thins the finest twigs first."""
 
-    def __init__(self, mesh, rng, params):
+    def __init__(self, mesh, rng, params, fine=None, fine_r=0.02):
+        """With `fine`, branches whose thickest radius is under `fine_r` go into that second mesh."""
         self.mesh, self.rng, self.P = mesh, rng, params
+        self.fine, self.fine_r = fine, fine_r
         self.queue = deque()
         self.count = 0
 
@@ -216,14 +223,18 @@ class Grower:
         wander = rand_unit(rng)
         sway = s.get("sway")
         for i in range(steps):
-            wander = wander * 0.65 + rand_unit(rng) * 0.35
-            dd = d + wander * P.at("gnarl", lv)
+            wander = wander * P.keep + rand_unit(rng) * (1 - P.keep)
+            dd = d + wander * P.at("gnarl", lv) + (s["dir"] - d) * P.at("spring", lv)
             dd.z += P.at("up", lv) - s.get("droop", 0.0) * i / steps
             if sway:
                 amp, freq, ph = sway
                 dd += Vector((math.cos(ph + i * freq), math.sin(ph + i * freq), 0)) * amp
             if rng.random() < P.at("kink", lv):
                 dd += rand_unit(rng) * rng.uniform(0.5, 0.9)
+            dd.normalize()
+            turn = d.angle(dd, 0.0)
+            if turn > P.max_turn:
+                dd = d.slerp(dd, P.max_turn / turn)
             d = dd.normalized()
             pos = pos + d * step
             if P.floor is not None and lv >= P.floor_level and pos.z < P.floor:
@@ -263,7 +274,8 @@ class Grower:
         if lobe:
             kw = dict(lobe=lobe[0], lobe_n=lobe[1], lobe_twist=lobe[2],
                       lobe_phase=rng.uniform(0, 6.28))
-        self.mesh.tube(pts, radii, s.get("sides") or P.sides(max(radii)), cap_end=broken, **kw)
+        target = self.fine if self.fine is not None and max(radii) < self.fine_r else self.mesh
+        target.tube(pts, radii, s.get("sides") or P.sides(max(radii)), cap_end=broken, **kw)
         self.count += 1
         if broken or lv >= P.max_level:
             return
