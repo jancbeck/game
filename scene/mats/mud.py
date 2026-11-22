@@ -1,8 +1,8 @@
 """Trodden mud outside the walls: lumpy dark earth, dead grass, standing water, cart ruts.
 
-One height field drives everything. Water fills the low ground, so lumps
-stand out of puddles as islands. Dead grass tints the higher, drier mud. A
-cart track of two ruts runs north-south and holds water. Puddles share the
+One height field drives everything. Water is rare: it stands only in the
+ruts of a cart track that runs north-south and in the lowest hollows, so most
+of the ground is damp trodden earth, dead grass and stones. Puddles share the
 ripples and rain rings of cobble_wet.py, so their reflections streak the same way.
 
 Object coordinates are meters; the terrain mesh sits at the origin, so they
@@ -13,23 +13,26 @@ from mats.cobble_wet import _math, _mix, _mix_vec, _node, _noise, _range, _vec, 
 
 LUMP_SCALE = 0.32  # big lumps are about 1 / this meters across
 PUDDLE_SCALE = 0.11  # standing water pools are about 1 / this meters across
-PUDDLE_LEVEL = 0.58  # raise for fewer pools
+PUDDLE_LEVEL = 0.64  # raise for fewer pools
 GRASS_SCALE = 0.45  # dead grass patches are about 1 / this meters across
-GRASS_LEVEL = 0.47  # raise for less grass
+GRASS_LEVEL = 0.42  # raise for less grass
 TRACK_X = 17.0  # center of the cart track, meters east
 TRACK_WANDER = 4.0  # how far the track meanders, meters
 RUT_GAUGE = 1.4  # distance between the two ruts
 RUT_WIDTH = 0.16  # half-width of a rut
-RELIEF = 0.12  # meters of bump height for the lumps
+RELIEF = 0.2  # meters of bump height for the lumps
+PEBBLES_PER_M = 4.0  # stone cells per meter
+PEBBLE_COVER = 0.14  # share of cells holding a stone
+PEBBLE_COLOR = (0.085, 0.080, 0.070)
 
-MUD_DARK = (0.045, 0.030, 0.012)
-MUD_LIGHT = (0.115, 0.075, 0.030)
+MUD_DARK = (0.036, 0.028, 0.014)
+MUD_LIGHT = (0.098, 0.074, 0.034)
 GRASS_DARK = (0.090, 0.070, 0.028)
 GRASS_LIGHT = (0.220, 0.170, 0.070)  # bleached straw
 WATER_TINT = (0.50, 0.48, 0.40)  # earth seen through the water
 WATER_COLOR = (0.060, 0.058, 0.048)  # silt suspended in the water
 TURBIDITY = 0.5  # how much of the water color is silt rather than the earth below
-ROUGH_DRY, ROUGH_WET, ROUGH_WATER = 0.88, 0.40, 0.045
+ROUGH_DRY, ROUGH_WET, ROUGH_WATER = 0.9, 0.6, 0.045
 WATER_SPECULAR = 1.0  # Specular IOR Level in standing water (0.5 is the neutral default)
 
 
@@ -44,6 +47,15 @@ def build(mat, nt, bsdf):
     height = _math(nt, "ADD", _math(nt, "MULTIPLY_ADD", lumps, 0.72, _math(nt, "MULTIPLY", clods, 0.22)),
                    _math(nt, "MULTIPLY", grit, 0.06))
 
+    # ---- stones: a share of Voronoi cells hold a pebble of random size ----
+    cell = _node(nt, "ShaderNodeTexVoronoi", {"Vector": pos, "Scale": PEBBLES_PER_M, "Randomness": 1.0},
+                 voronoi_dimensions="2D", feature="F1")
+    rnd = _node(nt, "ShaderNodeSeparateColor", {"Color": cell.outputs["Color"]})
+    radius = _math(nt, "MULTIPLY_ADD", rnd.outputs["Green"], 0.35, 0.15)  # cell units
+    pebble = _math(nt, "MULTIPLY", _range(nt, rnd.outputs["Red"], 1.0 - PEBBLE_COVER - 0.02, 1.0 - PEBBLE_COVER),
+                   _range(nt, cell.outputs["Distance"], _math(nt, "MULTIPLY", radius, 0.7), radius, 1.0, 0.0, smooth=True))
+    height = _math(nt, "MULTIPLY_ADD", pebble, 0.3, height)
+
     # ---- cart ruts: two channels along y, following a slow wander ----
     wander = _math(nt, "MULTIPLY", _math(nt, "SUBTRACT", _noise(nt, _math_to_vec(nt, y, 0.04), 1.0, 2.0, "2D"), 0.5),
                    TRACK_WANDER * 2)
@@ -55,10 +67,11 @@ def build(mat, nt, bsdf):
 
     # ---- standing water: pools plus low ground ----
     pools = _noise(nt, pos, PUDDLE_SCALE, 4.0, "2D", rough=0.55, distortion=0.3)
-    wetness = _math(nt, "SUBTRACT", pools, _math(nt, "MULTIPLY", _math(nt, "SUBTRACT", height, 0.5), 0.35))
+    wetness = _math(nt, "SUBTRACT", _math(nt, "MULTIPLY_ADD", pools, 0.5, 0.25),
+                    _math(nt, "MULTIPLY", _math(nt, "SUBTRACT", height, 0.5), 0.5))
     water = _range(nt, wetness, PUDDLE_LEVEL - 0.03, PUDDLE_LEVEL + 0.03, smooth=True)
-    water = _math(nt, "MAXIMUM", water, _math(nt, "MULTIPLY", ruts, _range(nt, pools, 0.35, 0.5)))
-    wet = _range(nt, wetness, PUDDLE_LEVEL - 0.14, PUDDLE_LEVEL, smooth=True)  # glossy trodden mud around pools
+    water = _math(nt, "MAXIMUM", water, _math(nt, "MULTIPLY", ruts, _range(nt, pools, 0.45, 0.58)))
+    wet = _range(nt, wetness, PUDDLE_LEVEL - 0.10, PUDDLE_LEVEL, smooth=True)  # glossy trodden mud around pools
 
     # ---- color: mud, dead grass on the higher dry ground ----
     tone = _node(nt, "ShaderNodeValToRGB", {"Fac": _math(nt, "ADD", _math(nt, "MULTIPLY", clods, 0.6),
@@ -73,6 +86,8 @@ def build(mat, nt, bsdf):
                   _math(nt, "MULTIPLY", _range(nt, wetness, PUDDLE_LEVEL - 0.10, PUDDLE_LEVEL - 0.30), 0.85))
     grass = _math(nt, "MULTIPLY", grass, _range(nt, grit, 0.35, 0.6, 0.5, 1.0))
     color = _mix(nt, grass, tone.outputs["Color"], blades.outputs["Color"])
+    pebble_color = _mix(nt, 1.0, PEBBLE_COLOR, _range(nt, grit, 0.3, 0.7, 0.6, 1.3), "MULTIPLY")
+    color = _mix(nt, pebble, color, pebble_color)
     color = _mix(nt, wet, color, (0.7, 0.68, 0.62), "MULTIPLY")
     submerged = _mix(nt, 1.0, color, WATER_TINT, "MULTIPLY")
     color = _mix(nt, water, color, _mix(nt, TURBIDITY, submerged, WATER_COLOR))

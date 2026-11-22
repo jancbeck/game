@@ -6,8 +6,8 @@ proud toward -Y; the door face is recessed 0.3 m toward +Y.
 
 Opening: 3.0 m wide, straight sides to 3.0 m, round arch to 4.5 m.
 
-A portcullis, lowered for the night, stands in its slot between the surround
-and the doors: a lattice of iron bars with spiked feet.
+A portcullis stands in its slot between the surround and the doors, raised
+so that only its spiked lower edge hangs in the crown of the arch.
 """
 
 import math
@@ -152,6 +152,7 @@ def _leaf(kit, mats, rng, root, side):
 PORTCULLIS_Y = 0.2  # bar plane, between the surround's back face and the doors
 BAR = 0.055  # bar section
 CELL = (0.32, 0.38)  # lattice spacing, x and z
+RAISED = 3.7  # height of the spike tips; the rest of the grille is hidden in the wall
 
 
 def _arch_top(x):
@@ -165,12 +166,14 @@ def _portcullis(kit, mats, rng, root):
     xs = [-HALF + 0.12 + i * (2 * HALF - 0.24) / (n - 1) for i in range(n)]
     for i, x in enumerate(xs):
         top = _arch_top(x) + 0.3  # runs up into the slot behind the arch stones
-        foot = 0.06
+        foot = max(RAISED, 0.06)
+        if foot > _arch_top(x) - 0.05:
+            continue
         kit.box(f"pc_bar_{i}", (BAR, BAR, top - foot), (x, PORTCULLIS_Y, (top + foot) / 2),
                 rot_deg=(0, kit.jitter(rng, 0.4), 0), mat=iron, bevel=0.006, parent=root)
         kit.cylinder(f"pc_spike_{i}", BAR * 0.6, 0.16, (x, PORTCULLIS_Y, foot - 0.02),
                      rot_deg=(180, 0, 0), mat=iron, segments=4, radius_top=0.0, parent=root)
-    z = 0.35
+    z = RAISED + 0.3
     k = 0
     while z < SPRING + HALF - 0.15:
         # horizontal bars stop where the arch closes in

@@ -39,3 +39,5 @@ render,iter_006 (4 views),,59,2026-11-22T02:45:18
 iteration,round5-total(7 agents+integration),1500,1319,2026-11-22T02:32:02
 iteration,round7-agents(4)+fable,900,800,2026-11-22T02:59:26
 render,iter_007 (4 views),,83,2026-11-22T03:00:50
+iteration,round8-agents(3)+builder,900,708,2026-11-22T03:16:48
+render,iter_008 (4 views),,102,2026-11-22T03:18:30

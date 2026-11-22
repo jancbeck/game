@@ -123,6 +123,16 @@ def build_block(name, b, mats, heights, merlon):
     ob = kit.box(f"block_{name}", (w, d, h - base), (cx, cy, (h + base) / 2),
                  (0, 0, b.get("rot_z", 0)), stone, bevel=0.03)
 
+    # battered plinth: the wall foot flares out where it stands on the lower ward
+    if h - base > 6.0:
+        flare, top = 0.5, base + 2.4
+        hw, hd = w / 2, d / 2
+        verts = [(-hw - flare, -hd - flare, base), (hw + flare, -hd - flare, base),
+                 (hw + flare, hd + flare, base), (-hw - flare, hd + flare, base),
+                 (-hw, -hd, top), (hw, -hd, top), (hw, hd, top), (-hw, hd, top)]
+        faces = [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]
+        kit.mesh(f"plinth_{name}", verts, faces, (cx, cy, 0), (0, 0, b.get("rot_z", 0)), stone, bevel=0.03)
+
     # battlements on the chosen top edges, in the block's local frame
     ux, uy = Vector((math.cos(rot), math.sin(rot), 0)), Vector((-math.sin(rot), math.cos(rot), 0))
     md, step = merlon["depth"], merlon["w"] + merlon["gap"]

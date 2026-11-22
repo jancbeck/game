@@ -10,10 +10,15 @@ view direction on the ground. Ripples narrow along the view direction break a
 reflected light into a long streak, which reads as the vertical torch
 reflections of a wet night street. The reflections themselves are raytraced.
 
+Silt collects along the wall bases (distance to the block footprints in
+plan.json) and in a shallow dip around the drain grate, where water pools.
+
 Object coordinates are meters because kit.py keeps object scale at 1.
 """
 
+import json
 import math
+from pathlib import Path
 
 STONES_PER_M = 7.5  # stone size is about 1 / this
 STONE_RANDOMNESS = 0.7  # 1 gives spiky cells, lower gives rounder, more even stones
@@ -31,16 +36,24 @@ RIPPLE_TILT = 0.016  # meters of height of the stretched ripples
 RING_CELLS = 1.8  # rain rings: one per cell, cells per meter
 RING_TILT = 0.010  # meters of height of the rings
 
-STONE_COLORS = [  # ramp over the per-stone random value
-    (0.00, (0.056, 0.046, 0.026)),  # dark brown
-    (0.30, (0.108, 0.092, 0.048)),  # olive brown
-    (0.55, (0.145, 0.125, 0.074)),  # light worn ochre-grey
-    (0.78, (0.108, 0.100, 0.084)),  # neutral grey
-    (1.00, (0.072, 0.069, 0.066)),  # dark grey
+APRON_FULL, APRON_FADE = 0.25, 0.85  # silt apron along wall bases: solid to here, gone by there, in meters
+APRON_WOBBLE = 0.22  # meters the apron edge wanders
+APRON_DRYING = 0.22  # water level lowered at the wall base, so silt shows instead of puddles
+DIP_RADIUS = 1.5  # meters from the grate rim over which the floor sags toward it
+DIP_DEPTH = 3.0  # stone height units of sag at the rim; the bump distance turns it into centimeters
+DIP_WETNESS = 0.22  # extra water level at the rim, so puddles collect around the grate
+SILT_RING = (0.06, 0.6)  # darker silt from this to that many meters outside the grate rim
+
+STONE_COLORS = [  # ramp over the per-stone random value; grey-brown and olive, warmth comes from the fires
+    (0.00, (0.052, 0.049, 0.040)),  # dark brown-grey
+    (0.30, (0.088, 0.086, 0.066)),  # olive grey-brown
+    (0.55, (0.118, 0.116, 0.098)),  # light worn grey
+    (0.78, (0.100, 0.100, 0.092)),  # neutral grey
+    (1.00, (0.070, 0.071, 0.072)),  # dark grey
 ]
-MUD_DARK = (0.034, 0.025, 0.011)
-MUD_LIGHT = (0.085, 0.070, 0.030)
-DAMP_TINT = (0.70, 0.67, 0.56)
+MUD_DARK = (0.034, 0.031, 0.020)
+MUD_LIGHT = (0.066, 0.062, 0.038)
+DAMP_TINT = (0.72, 0.70, 0.62)
 PUDDLE_TINT = (0.50, 0.50, 0.44)  # submerged stone and mud seen through the water
 WATER_COLOR = (0.085, 0.082, 0.068)  # silt suspended in the puddle, lit by the sky
 TURBIDITY = 0.55  # how much of a puddle's color is silt rather than the stones below
@@ -158,17 +171,83 @@ def water_ripples(nt, pos):
                  _math(nt, "MULTIPLY", rings, RING_TILT / 0.03))
 
 
+def _plan():
+    try:
+        return json.loads((Path(__file__).resolve().parents[1] / "plan.json").read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def _wall_rects(plan):
+    """(cx, cy, half width, half depth, rotation in radians) of every wall block, as build_block lays them out."""
+    out = []
+    for b in plan.get("blocks", {}).values():
+        if not isinstance(b, dict):
+            continue
+        if "from" in b:
+            ax, ay = b["from"]
+            bx, by = b["to"]
+            out.append(((ax + bx) / 2, (ay + by) / 2, (math.hypot(bx - ax, by - ay) + b["t"] * 0.5) / 2, b["t"] / 2,
+                        math.atan2(by - ay, bx - ax)))
+        elif "center" in b:
+            out.append((*b["center"], b["size"][0] / 2, b["size"][1] / 2, math.radians(b.get("rot_z", 0))))
+    return out
+
+
+def _rect_distance(nt, x, y, rect):
+    """Meters from (x, y) to a rotated rectangle (0 inside)."""
+    cx, cy, hx, hy, rot = rect
+    px, py = _math(nt, "SUBTRACT", x, cx), _math(nt, "SUBTRACT", y, cy)
+    c, s = math.cos(rot), math.sin(rot)
+    lx = _math(nt, "MULTIPLY_ADD", px, c, _math(nt, "MULTIPLY", py, s))
+    ly = _math(nt, "MULTIPLY_ADD", px, -s, _math(nt, "MULTIPLY", py, c))
+    qx = _math(nt, "MAXIMUM", _math(nt, "SUBTRACT", _math(nt, "ABSOLUTE", lx), hx), 0.0)
+    qy = _math(nt, "MAXIMUM", _math(nt, "SUBTRACT", _math(nt, "ABSOLUTE", ly), hy), 0.0)
+    return _math(nt, "SQRT", _math(nt, "ADD", _math(nt, "MULTIPLY", qx, qx), _math(nt, "MULTIPLY", qy, qy)))
+
+
+def _nearest(nt, x, y, rects):
+    """Distance to the closest of several rectangles."""
+    out = None
+    for r in rects:
+        d = _rect_distance(nt, x, y, r)
+        out = d if out is None else _math(nt, "MINIMUM", out, d)
+    return out
+
+
 def build(mat, nt, bsdf):
     pos = _node(nt, "ShaderNodeTexCoord").outputs["Object"]
     edge, stone_value, tilt, warped = _stones(nt, pos)
+    x, y, _ = _xyz(nt, pos)
+    plan = _plan()
+
+    # ---- wall bases: a wandering band of silt along every block footprint ----
+    walls = _wall_rects(plan)
+    wander = _math(nt, "MULTIPLY", _math(nt, "SUBTRACT", _noise(nt, pos, 1.6, 3.0, "2D"), 0.5), APRON_WOBBLE * 2)
+    apron = 0.0
+    if walls:
+        apron = _range(nt, _math(nt, "ADD", _nearest(nt, x, y, walls), wander), APRON_FULL, APRON_FADE, 1.0, 0.0, smooth=True)
+
+    # ---- drain grate: the floor dips toward it and silt rings the rim ----
+    dip, silt_ring = 0.0, 0.0
+    grate = plan.get("props", {}).get("grate")
+    if grate:
+        half = 0.62 * grate.get("scale", 1.0)
+        rim = _rect_distance(nt, x, y, (*grate["pos"], half, half, math.radians(grate.get("rot_z", 0))))
+        dip = _range(nt, rim, 0.0, DIP_RADIUS, 1.0, 0.0, smooth=True)
+        silt_ring = _math(nt, "MULTIPLY", _range(nt, rim, SILT_RING[0], SILT_RING[0] + 0.15, smooth=True),
+                          _range(nt, _math(nt, "ADD", rim, wander), SILT_RING[1] - 0.3, SILT_RING[1], 1.0, 0.0, smooth=True))
 
     # ---- where it is wet or muddy: blobs, lowered stones go under first ----
     blobs = _noise(nt, pos, PUDDLE_SCALE, 4.0, "2D", rough=0.55, distortion=0.35)
     mid = _noise(nt, pos, 1.1, 3.0, "2D")
     wetness = _math(nt, "ADD", blobs, _math(nt, "MULTIPLY_ADD", _math(nt, "SUBTRACT", mid, 0.5), 0.14,
                                               _math(nt, "MULTIPLY", _math(nt, "SUBTRACT", stone_value, 0.5), 0.10)))
+    wetness = _math(nt, "MULTIPLY_ADD", dip, DIP_WETNESS, wetness)
+    wetness = _math(nt, "SUBTRACT", wetness, _math(nt, "MULTIPLY", apron, APRON_DRYING))  # washed-in silt stands higher
     puddle = _range(nt, wetness, PUDDLE_LEVEL - 0.025, PUDDLE_LEVEL + 0.025, smooth=True)
-    damp = _range(nt, wetness, PUDDLE_LEVEL - 0.16, PUDDLE_LEVEL, smooth=True)
+    damp = _math(nt, "MAXIMUM", _range(nt, wetness, PUDDLE_LEVEL - 0.16, PUDDLE_LEVEL, smooth=True),
+                 _math(nt, "MULTIPLY", apron, 0.8))
 
     patch = _range(nt, _noise(nt, pos, MUD_PATCH_SCALE, 4.0, "2D", distortion=0.25),
                    MUD_PATCH_LEVEL - 0.06, MUD_PATCH_LEVEL + 0.06, smooth=True)
@@ -178,6 +257,8 @@ def build(mat, nt, bsdf):
     joint = _range(nt, _math(nt, "SUBTRACT", edge, _math(nt, "MULTIPLY", patch, 0.10)),
                    JOINT_HALF, JOINT_HALF + 0.07, 1.0, 0.0, smooth=True)
     mud = _math(nt, "MAXIMUM", joint, _math(nt, "MULTIPLY", patch, smear))
+    silt = _math(nt, "MAXIMUM", apron, silt_ring)
+    mud = _math(nt, "MAXIMUM", mud, _math(nt, "MULTIPLY", silt, _range(nt, _noise(nt, pos, 22.0, 3.0, "2D"), 0.25, 0.5, 0.75, 1.0)))
 
     # ---- color ----
     ramp = _node(nt, "ShaderNodeValToRGB", {"Fac": stone_value})
@@ -194,7 +275,8 @@ def build(mat, nt, bsdf):
     mud_tone = _node(nt, "ShaderNodeValToRGB", {"Fac": _noise(nt, pos, 9.0, 4.0, "2D")})
     mud_tone.color_ramp.elements[0].color = (*MUD_DARK, 1)
     mud_tone.color_ramp.elements[1].color = (*MUD_LIGHT, 1)
-    color = _mix(nt, mud, stone, mud_tone.outputs["Color"])
+    silt_tone = _mix(nt, silt, mud_tone.outputs["Color"], (0.55, 0.55, 0.55), "MULTIPLY")  # silt is the darkest mud
+    color = _mix(nt, mud, stone, silt_tone)
     color = _mix(nt, damp, color, DAMP_TINT, "MULTIPLY")
     submerged = _mix(nt, 1.0, color, PUDDLE_TINT, "MULTIPLY")
     color = _mix(nt, puddle, color, _mix(nt, TURBIDITY, submerged, WATER_COLOR))
@@ -212,6 +294,7 @@ def build(mat, nt, bsdf):
     stone_height = _math(nt, "MULTIPLY", crown, _math(nt, "ADD", _math(nt, "MULTIPLY_ADD", stone_value, 0.25, 0.6),
                                                       _math(nt, "MULTIPLY", tilt, STONE_TILT)))
     stone_height = _math(nt, "MULTIPLY_ADD", _noise(nt, pos, 55.0, 2.0, "2D"), 0.08, stone_height)
+    stone_height = _math(nt, "SUBTRACT", stone_height, _math(nt, "MULTIPLY", dip, DIP_DEPTH))
     stone_normal = _node(nt, "ShaderNodeBump", {"Height": stone_height, "Distance": STONE_RELIEF, "Strength": 1.0}) \
         .outputs["Normal"]
 

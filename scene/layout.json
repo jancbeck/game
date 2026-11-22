@@ -8,7 +8,7 @@
     "engine": "BLENDER_EEVEE",
     "samples": 64,
     "raytracing": true,
-    "exposure": 0.55
+    "exposure": 0.85
   },
   "environment": {
     "_doc": "Blue hour just after sunset under rain cloud: sky gradient from a dim warm-grey horizon glow to deep blue overhead lights the scene and the puddles; 'moon' is the residual skylight from the west, soft and low (angle_deg). haze is a mist box.",
@@ -47,12 +47,12 @@
         14
       ],
       "falloff_m": 2.5,
-      "ground_density": 0.07,
-      "density": 0.002,
+      "ground_density": 0.05,
+      "density": 0.0035,
       "color": [
-        0.4,
-        0.48,
-        0.66
+        0.46,
+        0.5,
+        0.58
       ],
       "anisotropy": 0.4,
       "tile_px": 4,
@@ -65,7 +65,7 @@
     ],
     "horizon_falloff": 0.8
   },
-  "prop_light_scale": 1.0,
+  "prop_light_scale": 1.35,
   "post": {
     "_doc": "kuwahara: painterly brush size in px. bloom: glare strength above threshold. grade: lift/gamma/gain RGB. vignette: edge darkening 0..1.",
     "kuwahara": 3,
@@ -96,7 +96,7 @@
   },
   "rain": {
     "_doc": "streaks: count in region [[x],[y],[z]], length range m, width m, wind (x, y) slant per meter fallen. splashes: crowns on the ground.",
-    "count": 4500,
+    "count": 9000,
     "region": [
       [
         -22,
@@ -112,10 +112,10 @@
       ]
     ],
     "length": [
-      0.5,
-      1.1
+      0.25,
+      0.75
     ],
-    "width": 0.014,
+    "width": 0.012,
     "wind": [
       0.12,
       0.05
