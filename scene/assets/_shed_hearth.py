@@ -128,8 +128,8 @@ def stack(kit, mats, rng, root):
 def smoke_and_sparks(kit, mats, rng, root):
     """Smoke plume and a few sparks over the crown, blown east like the other fires."""
     top = (STACK_CX, STACK_CY, STACK_TOP)
-    _fire.smoke(kit, mats["smoke"], root, "chimney_smoke", base=top, rise=3.3, drift=0.9, r0=0.3, r1=1.0,
-                density=4.0, seed=rng.uniform(0, 50))
+    _fire.smoke(kit, mats["smoke"], root, "chimney_smoke", base=top, rise=1.6, drift=1.8, r0=0.3, r1=1.4,
+                density=0.9, seed=rng.uniform(0, 50))
     _fire.sparks(kit, mats["embers"], root, "chimney_sparks", rng, 18, (STACK_CX, STACK_CY, STACK_TOP - 0.1), 2.0,
                  0.1, (0.9, 0.2), 0.05)
 

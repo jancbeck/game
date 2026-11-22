@@ -137,33 +137,17 @@ file `scene/mats/<key>.py` replaces the built-in recipe for that key, so each
 material is developed in its own file (see
 [scene/mats/README.md](scene/mats/README.md)).
 
-## Known geometry issues
+## Known issues
 
-The reference is now style direction only; the geometry follows realism.
-Open items for a geometry polish round:
-
-- Crows float above the merlons. Their perch heights in `plan.json` predate
-  the moved towers.
-- The cart's shafts look broken in two at the top and front.
-- The gallows rope and noose look like a metal ring, not a hanging rope.
-- `wall_stair` is built but not placed. From the reference camera it hides
-  behind the west curtain.
-- World haze (`environment.haze`) is off. A world volume swallows the whole
-  frame; it needs a bounded volume around the castle instead.
-
-## Known look issues
-
-- **Floor color:** the cobbles read cooler and bluer than the reference's
-  olive-brown mud. The puddles are bright blue: they use a faked emissive sky
-  sheen (`SKY_SHEEN` in `scene/mats/cobble_wet.py`), because the dark world has
-  nothing to reflect.
-- **Torch glints:** they are round sparkle pools, not the reference's long
-  vertical streaks. `TORCH_MIRRORS` in `cobble_wet.py` is hard-coded to the
-  torch positions in `plan.json`, so update it if the torches move.
-- **Gate door:** it sits almost black in the arch recess and needs a light.
-- **Wood grain:** the Kuwahara filter smears it away at the reference camera,
-  though it shows at eye level.
-- **Flames:** they read as faceted shards. The geometry needs softer tongues.
+- **Single-camera tricks:** rain streaks are quads facing the reference
+  camera. Everything else (puddles, smoke, lights) works from any angle.
+- **Hidden from the main camera:** the stable and most of the forge stand
+  behind the south-east curtain; check them in the plan and eye views.
+- **Shadow budget:** every point light uses EEVEE shadow tiles. Watch for
+  "Shadow buffer full" and raise `shadow_pool_size` in `render()` or drop a
+  light.
+- **Static only:** nothing is animated except the smoke noise, which follows
+  scene time. There are no colliders.
 
 ## Generated meshes (TRELLIS.2)
 

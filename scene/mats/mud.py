@@ -14,7 +14,7 @@ from mats.cobble_wet import _math, _mix, _mix_vec, _node, _noise, _range, _vec, 
 
 LUMP_SCALE = 0.32  # big lumps are about 1 / this meters across
 PUDDLE_SCALE = 0.11  # standing water pools are about 1 / this meters across
-PUDDLE_LEVEL = 0.64  # raise for fewer pools
+PUDDLE_LEVEL = 0.61  # raise for fewer pools
 GRASS_SCALE = 0.45  # dead grass patches are about 1 / this meters across
 GRASS_LEVEL = 0.42  # raise for less grass
 TRACK_X = 17.0  # center of the cart track, meters east
@@ -33,8 +33,9 @@ GRASS_LIGHT = (0.220, 0.170, 0.070)  # bleached straw
 WATER_TINT = (0.30, 0.28, 0.23)  # earth seen through the water
 WATER_COLOR = (0.019, 0.021, 0.023)  # silt suspended in the water: nearly black, the mirror does the rest
 TURBIDITY = 0.6  # how much of the water color is silt rather than the earth below
-ROUGH_DRY, ROUGH_WET, ROUGH_WATER = 0.9, 0.5, 0.06
+ROUGH_DRY, ROUGH_WET, ROUGH_WATER = 0.72, 0.4, 0.06  # in steady rain even the higher ground is damp
 WATER_SPECULAR = 1.0  # Specular IOR Level in standing water (0.5 is the neutral default)
+DAMP_SPECULAR = 0.65  # Specular IOR Level of wet ground
 WATER_COAT = 0.3  # weight of the water film's own reflection over the silt; low, since the haze behind the ruts is bright
 
 
@@ -98,7 +99,7 @@ def build(mat, nt, bsdf):
     rough = _range(nt, wet, 0.0, 1.0, ROUGH_DRY, ROUGH_WET)
     rough = _range(nt, water, 0.0, 1.0, rough, ROUGH_WATER)
     nt.links.new(rough, bsdf.inputs["Roughness"])
-    nt.links.new(_range(nt, water, 0.0, 1.0, 0.5, WATER_SPECULAR), bsdf.inputs["Specular IOR Level"])
+    nt.links.new(_range(nt, water, 0.0, 1.0, DAMP_SPECULAR, WATER_SPECULAR), bsdf.inputs["Specular IOR Level"])
 
     # ---- relief: lumpy ground, flat rippled water ----
     ground = _node(nt, "ShaderNodeBump", {"Height": height, "Distance": RELIEF, "Strength": 1.0}).outputs["Normal"]

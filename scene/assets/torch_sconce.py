@@ -1,7 +1,9 @@
 """Wall torch: iron back plate, arm and two rings hold a wooden stick tilted outward.
 
-The stick ends in a rag-wrapped, pitch-soaked head that burns with soft flame tongues,
-a few embers and a thin wisp of smoke. Wind blows toward +X, slightly +Y.
+The stick ends in a rag-wrapped, pitch-soaked head that burns with soft flame tongues, about
+0.5 m tall, a few embers and a low wisp of smoke that the wind lays down toward +X (slightly +Y).
+The light sits well out from the wall, so it throws a wide, warm pool onto the stone that
+fades out over about 2 m.
 Origin is the mount point on the wall (XZ plane at y = 0); the torch sticks out toward -Y.
 """
 
@@ -9,7 +11,7 @@ import math
 
 from . import _fire
 
-LIGHTS = [((0.0, -0.50, 0.58), (1.0, 0.34, 0.06), 95.0)]
+LIGHTS = [((0.0, -0.62, 0.62), (1.0, 0.34, 0.06), 150.0)]
 
 TILT = 15.0          # degrees, top of the torch leans toward -Y
 LENGTH = 0.64
@@ -73,21 +75,21 @@ def build(kit, mats, rng):
                parent=root)
 
     # flame: a teardrop of one fat tongue with three shorter ones overlapping it, all leaning
-    # downwind; the whole flame is about 0.4 m tall before the torch's own scale
+    # downwind; the whole flame is about 0.5 m tall before the torch's own scale
     base = (top[0], top[1], top[2] + 0.01)
     lx, ly = FLAME_LEAN
-    _fire.flame(kit, fire, root, "flame_core", base, 0.40, 0.085, lean=(lx + 0.04, ly - 0.10),
+    _fire.flame(kit, fire, root, "flame_core", base, 0.50, 0.105, lean=(lx + 0.04, ly - 0.10),
                 twist=1.4, phase=0.4)
-    _fire.flame(kit, fire, root, "flame_l", (base[0] - 0.025, base[1] + 0.01, base[2] - 0.01), 0.27,
-                0.062, lean=(lx - 0.12, ly - 0.04), twist=-1.2, phase=2.0)
-    _fire.flame(kit, fire, root, "flame_r", (base[0] + 0.025, base[1] - 0.012, base[2] - 0.01), 0.24,
-                0.058, lean=(lx + 0.10, ly - 0.08), twist=1.0, phase=4.0)
-    _fire.flame(kit, fire, root, "flame_b", (base[0] + 0.005, base[1] - 0.035, base[2] - 0.01), 0.20,
-                0.050, lean=(lx, ly - 0.22), twist=0.8, phase=5.3)
+    _fire.flame(kit, fire, root, "flame_l", (base[0] - 0.03, base[1] + 0.01, base[2] - 0.01), 0.34,
+                0.078, lean=(lx - 0.12, ly - 0.04), twist=-1.2, phase=2.0)
+    _fire.flame(kit, fire, root, "flame_r", (base[0] + 0.03, base[1] - 0.012, base[2] - 0.01), 0.30,
+                0.072, lean=(lx + 0.10, ly - 0.08), twist=1.0, phase=4.0)
+    _fire.flame(kit, fire, root, "flame_b", (base[0] + 0.005, base[1] - 0.04, base[2] - 0.01), 0.24,
+                0.062, lean=(lx, ly - 0.22), twist=0.8, phase=5.3)
 
-    # a couple of embers and a thin wisp of smoke
+    # a couple of embers and a low wisp of smoke, laid down by the wind
     _fire.sparks(kit, embers, root, "sparks", rng, 6, (base[0], base[1], base[2] + 0.1), 0.9, 0.04,
                  SPARK_WIND, 0.04)
-    _fire.smoke(kit, mats["smoke"], root, "smoke", (base[0], base[1], base[2] + 0.22),
-                rise=1.8, drift=0.4, r0=0.10, r1=0.42, density=4.0, seed=rng.uniform(0, 50))
+    _fire.smoke(kit, mats["smoke"], root, "smoke", (base[0], base[1], base[2] + 0.30),
+                rise=0.55, drift=0.6, r0=0.08, r1=0.35, density=1.6, seed=rng.uniform(0, 50))
     return root

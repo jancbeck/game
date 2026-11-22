@@ -110,28 +110,32 @@ def sparks(kit, mat, parent, name, rng, count, origin, height, spread, wind, siz
 WIND_YAW = 12.0       # world wind: toward +X, slightly +Y (degrees counter-clockwise from +X)
 
 
-def smoke(kit, mat, parent, name, base, rise, drift, r0, r1, density, ang0=WIND_YAW,
-          ang1=WIND_YAW, seed=0.0):
+def smoke(kit, mat, parent, name, base, rise, drift, r0, r1, density, ang0=WIND_YAW, seed=0.0):
     """Smoke plume: a volume box whose `smoke` material shapes the plume inside it.
 
-    The object origin is the base of the plume; `rise` is how high it climbs (meters),
-    `drift` how far the wind bends it (the axis is 0.9 * drift off at half the rise and
-    2.7 * drift at the top), `r0` and `r1` the radius at the base and the top, `density`
-    the peak density per meter. The wind blows along world yaw `ang0` at the base and
-    `ang1` at the top. The mesh is a plain box big enough for the whole plume; the
-    material fades to nothing before the walls, so the box never shows.
+    The object origin is the base of the plume. The wind blows along world yaw `ang0`. The
+    plume leaves the base at the angle atan(rise / drift) above the ground and flattens out
+    to a height of `rise` meters above the base; `drift` is the distance downwind over which
+    that happens (the plume is gone after about 2.7 * drift). The wind always wins: `rise` is
+    capped at `drift`, so no plume leaves the base steeper than 45 degrees. `r0` and `r1` are
+    the radius at the base and at the far end, `density` is the density per meter at the foot
+    (about 1 is a plume that is just visible in the dark). The material spreads
+    that density over the growing cross-section, so a plume that widens by 3x is about 5x
+    thinner at the far end before it fades out. The mesh is a plain box big enough for the
+    whole plume; the material fades to nothing before the walls, so the box never shows.
 
     EEVEE evaluates volumes in depth slices (`scene.eevee.volumetric_samples`). A plume thinner
-    than about a slice drops out, so the thin torch plume needs 192 samples to show; the wide
-    brazier plume shows at 64 and gets crisper at 192.
+    than about a slice drops out, so keep the plumes wide and set 192 samples.
     """
-    reach = 2.7 * drift + 1.3 * r1
-    verts = [(sx * reach, sy * reach, z) for z in (0.0, rise) for sx, sy in
+    rise = min(rise, drift)
+    reach = 2.7 * drift + 2.4 * r1
+    z0, z1 = -2.0 * r1, rise + 2.4 * r1
+    verts = [(sx * reach, sy * reach, z) for z in (z0, z1) for sx, sy in
              ((-1, -1), (1, -1), (1, 1), (-1, 1))]
     faces = [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]
     ob = kit.mesh(name, verts, faces, loc=base, mat=mat, parent=parent)
     for key, value in (("rise", rise), ("drift", drift), ("r0", r0), ("r1", r1),
-                       ("density", density), ("ang0", ang0), ("ang1", ang1), ("seed", seed)):
+                       ("density", density), ("ang0", ang0), ("seed", seed)):
         ob[key] = float(value)
     ob.visible_shadow = False
     return ob

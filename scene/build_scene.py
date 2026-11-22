@@ -547,6 +547,7 @@ def build_rain(spec, cam_yaw_deg, platform, mats, rng, clear=None):
     (x0, x1), (y0, y1), (z0, z1) = spec["region"]
     lmin, lmax = spec["length"]
     w = spec["width"]
+    sheltered = spec.get("sheltered", [])  # [[x0, x1], [y0, y1], [z0, z1]] boxes under a roof or vault
 
     # depth layers: many faint short drops, fewer bright long ones, so the rain has depth
     layers = spec.get("layers", [[1.0, 1.0, 1.0, 1.0]])
@@ -559,6 +560,8 @@ def build_rain(spec, cam_yaw_deg, platform, mats, rng, clear=None):
         for _ in range(int(spec["count"] * share)):
             p = Vector((rng.uniform(x0, x1), rng.uniform(y0, y1), rng.uniform(z0, z1)))
             if clear and (p - clear[0]).length < clear[1]:
+                continue
+            if any(a[0] < p.x < a[1] and b[0] < p.y < b[1] and c[0] < p.z < c[1] for a, b, c in sheltered):
                 continue
             d = wind * rng.uniform(lmin, lmax) * lscale
             side = right * (w * wscale * rng.uniform(0.6, 1.4) / 2)
