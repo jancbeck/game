@@ -22,7 +22,7 @@ def build(mat, nt, bsdf):
     tone = w.math(nt, "ADD", tone, w.math(nt, "MULTIPLY", w.math(nt, "SUBTRACT", rnd, 0.5), 0.3), clamp=True)
 
     ridge = w.ramp(nt, w.map_range(nt, tone, 0.25, 0.75),
-                   [(0.0, (0.052, 0.046, 0.040)), (1.0, (0.135, 0.120, 0.100))])
+                   [(0.0, (0.075, 0.068, 0.058)), (1.0, (0.190, 0.172, 0.146))])
     base = w.mix_color(nt, plate, (0.010, 0.009, 0.008), ridge)
     # lichen on the plates, mostly low and in patches
     spots = w.math(nt, "MULTIPLY", w.map_range(nt, w.noise(nt, obj, 6.0, 5.0, 0.62, seed), 0.58, 0.64),
@@ -30,7 +30,7 @@ def build(mat, nt, bsdf):
     base = w.mix_color(nt, w.math(nt, "MULTIPLY", spots, plate), base, (0.115, 0.125, 0.085))
 
     # wet: dark soaked bark low down and in runoff streaks
-    wet, film = w.rain_wetness(nt, wpos, wnrm, seed, ground=1.2, streaks=0.65, film=0.4)
+    wet, film, _ = w.rain_wetness(nt, wpos, wnrm, seed, ground=1.2, streaks=0.65, film=0.4)
     base = w.darken(nt, base, wet, (0.42, 0.38, 0.34))
     nt.links.new(base, bsdf.inputs["Base Color"])
 

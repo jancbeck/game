@@ -13,30 +13,32 @@ Layers, bottom to top:
   5. moss: in joints and on block edges near the base, patches on tops
 """
 
-COURSE = 0.27  # nominal course height in m (the warp makes it about 0.18-0.38)
-BLOCK = 0.50  # nominal block length in m (the warp makes it about 0.25-0.85)
+PERIOD = 1.25  # height in m that holds 4 courses, each period splits it differently
+COURSE_MIN = 0.55  # a course weighs COURSE_MIN + random, so heights run about 0.17-0.52 m
+BLOCK_LEN = (0.42, 0.95)  # nominal block length per course in m
+JITTER = 0.40  # how far vertical joints wander from the nominal spacing, as a share of the length
 JOINT = 0.05  # width of the soft edge band around each block, in m
 JOINT_CUT = (0.55, 0.82)  # edge value range that turns into dark mortar
 EDGE_WOBBLE = (0.07, 0.05)  # high-frequency edge wobble (along, up) in m
-FLAG = (0.95, 0.70)  # nominal flagstone size on tops, in m
-GROUND_Z = (0.0, 1.1)  # wet and mossy base fades out between these world z
+FLAG = (0.80, 0.58)  # nominal flagstone size on tops, in m
+GROUND_Z = (0.0, 1.6)  # wet and mossy base fades out between these world z
 LOWER_WARD_Z = (-3.0, -1.4)  # same for faces that stand on the lower ward
 STREAK_SCALE = (6.0, 0.55)  # rain streak noise frequency across and along
 
-MORTAR = (0.018, 0.017, 0.016)
-MUD = (0.030, 0.027, 0.019)  # dirt in flagstone joints
-CHIP = (0.200, 0.205, 0.210)  # fresh broken stone along chipped edges
+MORTAR = (0.010, 0.010, 0.010)
+MUD = (0.018, 0.016, 0.011)  # dirt in flagstone joints
+CHIP = (0.210, 0.214, 0.220)  # fresh broken stone along chipped edges
 MOSS = (0.030, 0.046, 0.018)
 MOSS_DRY = (0.060, 0.072, 0.034)
-GRIME = (0.38, 0.40, 0.42)  # multiplier under streaks
+GRIME = (0.30, 0.32, 0.35)  # multiplier under streaks
 DAMP = (0.46, 0.50, 0.55)  # multiplier on wet stone
 BLOCK_COLORS = [  # ramp over the per-block random value
-    (0.00, (0.040, 0.043, 0.050)),  # slate
-    (0.25, (0.082, 0.086, 0.092)),  # mid grey
-    (0.45, (0.130, 0.130, 0.130)),  # pale grey
-    (0.62, (0.076, 0.082, 0.074)),  # olive grey
-    (0.80, (0.098, 0.088, 0.078)),  # brown grey
-    (1.00, (0.060, 0.068, 0.084)),  # blue grey
+    (0.00, (0.022, 0.026, 0.032)),  # deep slate
+    (0.22, (0.060, 0.068, 0.078)),  # cool grey
+    (0.42, (0.150, 0.156, 0.160)),  # pale cool grey
+    (0.58, (0.062, 0.078, 0.064)),  # olive grey
+    (0.76, (0.100, 0.090, 0.080)),  # brown grey
+    (1.00, (0.040, 0.050, 0.068)),  # blue grey
 ]
 
 
@@ -104,27 +106,56 @@ def _noise(nt, vec, scale, detail=2.0, dims="3D", rough=0.5, color=False):
     return n.outputs["Color" if color else "Fac"]
 
 
+def _hash(nt, x, y, z=0.0):
+    """Random value in 0..1 from three numbers."""
+    return _node(nt, "ShaderNodeTexWhiteNoise", {"Vector": _combine(nt, x, y, z)},
+                 noise_dimensions="3D").outputs["Value"]
+
+
 def _coursed_blocks(nt, u, v):
-    """Wavy courses of varying height, staggered blocks of varying length."""
+    """Courses of random height, each with its own block length and wandering joints."""
     # high-frequency wobble keeps block edges from being straight lines
     wob = _split(nt, _noise(nt, _combine(nt, u, v), 11.0, 2.0, color=True))
     u1 = _math(nt, "MULTIPLY_ADD", _math(nt, "SUBTRACT", wob[0], 0.5), EDGE_WOBBLE[0], u)
     v1 = _math(nt, "MULTIPLY_ADD", _math(nt, "SUBTRACT", wob[1], 0.5), EDGE_WOBBLE[1], v)
-    # slow warp of the courses: thick and thin bands
-    v_w = _math(nt, "MULTIPLY_ADD", _noise(nt, v, 2.6, 1.0, "1D"), 0.42, v1)
-    row = _math(nt, "FLOOR", _math(nt, "MULTIPLY", v_w, 1.0 / COURSE))
-    row_rand = _node(nt, "ShaderNodeTexWhiteNoise", {"W": row}, noise_dimensions="1D").outputs["Value"]
-    u_row = _math(nt, "MULTIPLY_ADD", row_rand, 0.5, u1)
-    shift = _noise(nt, _combine(nt, u_row, _math(nt, "MULTIPLY", row, 5.3)), 2.2, 0.0, "2D")
-    u_w = _math(nt, "MULTIPLY_ADD", shift, 0.9, u_row)
-    grid = _combine(nt, u_w, v_w)
+    v_w = _math(nt, "MULTIPLY_ADD", _noise(nt, v, 0.9, 1.0, "1D"), 0.12, v1)  # gently wavy courses
 
-    brick = _node(nt, "ShaderNodeTexBrick", {
-        "Vector": grid, "Scale": 1.0, "Brick Width": BLOCK, "Row Height": COURSE,
-        "Mortar Size": JOINT, "Mortar Smooth": 1.0,
-        "Color1": (0, 0, 0, 1), "Color2": (1, 1, 1, 1), "Mortar": (0, 0, 0, 1),
-    }, offset=0.5, offset_frequency=2)
-    edge = brick.outputs["Fac"]  # 0 inside a block, 1 on the joint line, soft ramp between
+    # four courses per period, with random shares of the period height
+    t_full = _math(nt, "MULTIPLY", v_w, 1.0 / PERIOD)
+    period = _math(nt, "FLOOR", t_full)
+    t = _math(nt, "SUBTRACT", t_full, period)
+    w = [_math(nt, "ADD", _hash(nt, period, 10.0 + k), COURSE_MIN) for k in range(4)]
+    total = _math(nt, "ADD", _math(nt, "ADD", w[0], w[1]), _math(nt, "ADD", w[2], w[3]))
+    c1 = _math(nt, "DIVIDE", w[0], total)
+    c2 = _math(nt, "DIVIDE", _math(nt, "ADD", w[0], w[1]), total)
+    c3 = _math(nt, "DIVIDE", _math(nt, "ADD", _math(nt, "ADD", w[0], w[1]), w[2]), total)
+    g1, g2, g3 = (_math(nt, "GREATER_THAN", t, c) for c in (c1, c2, c3))
+    start = _math(nt, "ADD", _math(nt, "MULTIPLY", g1, c1),
+                  _math(nt, "ADD", _math(nt, "MULTIPLY", g2, _math(nt, "SUBTRACT", c2, c1)),
+                        _math(nt, "MULTIPLY", g3, _math(nt, "SUBTRACT", c3, c2))))
+    end = _math(nt, "ADD", c1, _math(nt, "ADD", _math(nt, "MULTIPLY", g1, _math(nt, "SUBTRACT", c2, c1)),
+                                      _math(nt, "ADD", _math(nt, "MULTIPLY", g2, _math(nt, "SUBTRACT", c3, c2)),
+                                            _math(nt, "MULTIPLY", g3, _math(nt, "SUBTRACT", 1.0, c3)))))
+    row = _math(nt, "MULTIPLY_ADD", period, 4.0, _math(nt, "ADD", g1, _math(nt, "ADD", g2, g3)))
+    dv = _math(nt, "MULTIPLY", _math(nt, "MINIMUM", _math(nt, "SUBTRACT", t, start),
+                                      _math(nt, "SUBTRACT", end, t)), PERIOD)
+
+    # blocks along the course: nominal length, vertical joints jittered per joint
+    length = _math(nt, "MULTIPLY_ADD", _hash(nt, row, 1.5), BLOCK_LEN[1] - BLOCK_LEN[0], BLOCK_LEN[0])
+    p = _math(nt, "MULTIPLY_ADD", _hash(nt, row, 2.5), 9.0, u1)
+    c = _math(nt, "FLOOR", _math(nt, "DIVIDE", p, length))
+
+    def joint_x(i):
+        return _math(nt, "MULTIPLY", length, _math(nt, "MULTIPLY_ADD", _math(nt, "SUBTRACT", _hash(nt, i, row, 5.5), 0.5),
+                                                    JITTER, i))
+
+    block = _math(nt, "SUBTRACT", c, _math(nt, "LESS_THAN", p, joint_x(c)))  # index of the block under p
+    x0, x1 = joint_x(block), joint_x(_math(nt, "ADD", block, 1.0))
+    du = _math(nt, "MINIMUM", _math(nt, "SUBTRACT", p, x0), _math(nt, "SUBTRACT", x1, p))
+    rand = _hash(nt, block, row, 9.5)
+
+    edge = _range(nt, _math(nt, "MINIMUM", du, dv), 0.0, JOINT, 1.0, 0.0, smooth=True)  # 1 on joint lines
+    grid = _combine(nt, p, v_w)
     # joint width varies along its length
     wide = _noise(nt, grid, 14.0, 2.0)
     joint = _range(nt, _math(nt, "ADD", edge, _math(nt, "MULTIPLY_ADD", wide, 0.5, -0.25)),
@@ -132,7 +163,7 @@ def _coursed_blocks(nt, u, v):
     rim = _math(nt, "MULTIPLY", _range(nt, edge, 0.04, 0.5), _math(nt, "SUBTRACT", 1.0, joint))
     # block faces are slightly domed
     dome = _math(nt, "SUBTRACT", 1.0, edge)
-    return joint, rim, brick.outputs["Color"], dome, grid
+    return joint, rim, rand, dome, grid
 
 
 def _flagstones(nt, u, v):
@@ -148,7 +179,7 @@ def _flagstones(nt, u, v):
     cell = _node(nt, "ShaderNodeTexVoronoi", {"Vector": p, "Scale": 1.0, "Randomness": 1.0},
                  voronoi_dimensions="2D", feature="F1").outputs["Color"]
     rand = _split(nt, cell)[0]
-    joint = _range(nt, edge, 0.035, 0.075, 1.0, 0.0, smooth=True)
+    joint = _range(nt, edge, 0.045, 0.095, 1.0, 0.0, smooth=True)
     rim = _math(nt, "MULTIPLY", _range(nt, edge, 0.07, 0.22, 1.0, 0.0), _math(nt, "SUBTRACT", 1.0, joint))
     worn = _range(nt, edge, 0.03, 0.30, 0.0, 1.0, smooth=True)  # flag faces dish toward the middle
     return joint, rim, rand, worn, p
@@ -187,13 +218,16 @@ def build(mat, nt, bsdf):
     for p, c in BLOCK_COLORS[1:-1]:
         e = ramp.color_ramp.elements.new(p)
         e.color = (*c, 1)
-    mottle = _range(nt, _noise(nt, pat, 4.5, 5.0, rough=0.6), 0.25, 0.75, 0.65, 1.25)
-    speckle = _range(nt, _noise(nt, pos, 48.0, 2.0), 0.3, 0.7, 0.80, 1.20)
+    mottle = _range(nt, _noise(nt, pat, 5.5, 5.0, rough=0.6), 0.25, 0.75, 0.50, 1.40)
+    speckle = _range(nt, _noise(nt, pos, 40.0, 3.0), 0.35, 0.65, 0.62, 1.20)  # dark pits and pale grains
     stone = _mix(nt, 1.0, ramp.outputs["Color"], _math(nt, "MULTIPLY", mottle, speckle), "MULTIPLY")
     chip = _math(nt, "MULTIPLY", rim, _range(nt, _noise(nt, pos, 26.0, 3.0), 0.46, 0.64))
-    stone = _mix(nt, _math(nt, "MULTIPLY", chip, 0.75), stone, CHIP)
+    stone = _mix(nt, _math(nt, "MULTIPLY", chip, 0.7), stone, CHIP)
+    # old repairs and weathering: large patches lighter and darker
+    stone = _mix(nt, 1.0, stone, _range(nt, _noise(nt, pat, 0.45, 3.0), 0.3, 0.7, 0.72, 1.25), "MULTIPLY")
     # flagstone joints hold mud, wall joints hold dark mortar
     joint_col = _mix(nt, top, MORTAR, MUD)
+    stone = _mix(nt, _math(nt, "MULTIPLY", top, 0.35), stone, (0.0, 0.0, 0.0))  # worn tops read darker than faces
     color = _mix(nt, joint, stone, joint_col)
 
     # ---- grime: vertical rain streaks, darker under the top edge ----
@@ -233,16 +267,16 @@ def build(mat, nt, bsdf):
     nt.links.new(color, bsdf.inputs["Base Color"])
 
     # ---- surface: glossy where damp, matte in joints and moss ----
-    rough = _range(nt, damp, 0.0, 1.0, 0.90, 0.38)
+    rough = _range(nt, damp, 0.0, 1.0, 0.90, 0.42)
     rough = _lerp(nt, joint, rough, 0.95)
     rough = _lerp(nt, moss, rough, 0.92)
     nt.links.new(rough, bsdf.inputs["Roughness"])
 
     # ---- relief: domed blocks, dished flags, recessed joints, fuzzy moss, grain ----
     grain = _noise(nt, pos, 17.0, 5.0, rough=0.62)
-    form = _lerp(nt, top, _math(nt, "MULTIPLY", w_dome, 0.9), _math(nt, "MULTIPLY", f_worn, 0.9))
+    form = _lerp(nt, top, _math(nt, "MULTIPLY", w_dome, 0.55), _math(nt, "MULTIPLY", f_worn, 0.9))
     height = _math(nt, "ADD", _math(nt, "MULTIPLY_ADD", grain, 0.45, form),
                    _math(nt, "MULTIPLY", moss, 0.35))
-    height = _math(nt, "MULTIPLY", height, _math(nt, "SUBTRACT", 1.0, _math(nt, "MULTIPLY", joint, 0.6)))
-    bump = _node(nt, "ShaderNodeBump", {"Height": height, "Strength": 1.0, "Distance": 0.035})
+    height = _math(nt, "MULTIPLY", height, _math(nt, "SUBTRACT", 1.0, _math(nt, "MULTIPLY", joint, 0.45)))
+    bump = _node(nt, "ShaderNodeBump", {"Height": height, "Strength": 1.0, "Distance": 0.025})
     nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])

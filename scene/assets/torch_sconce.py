@@ -9,12 +9,12 @@ import math
 
 from . import _fire
 
-LIGHTS = [((0.0, -0.24, 0.52), (1.0, 0.44, 0.11), 330.0)]
+LIGHTS = [((0.0, -0.40, 0.58), (1.0, 0.36, 0.07), 150.0)]
 
 TILT = 15.0          # degrees, top of the torch leans toward -Y
 LENGTH = 0.64
 BASE = (0.0, -0.07, -0.20)   # bottom end of the torch
-WIND = (0.30, -0.22)         # lateral drift in meters per meter of height
+WIND = (0.12, -0.34)         # lateral drift in meters per meter of height
 
 
 def build(kit, mats, rng):
@@ -73,18 +73,18 @@ def build(kit, mats, rng):
 
     # flame: a tall tongue, two side tongues and a few short licks around the rim
     base = (top[0], top[1], top[2] + 0.01)
-    _fire.flame(kit, fire, root, "flame_core", base, 0.40, 0.062, lean=(0.06, -0.14), twist=1.4,
+    _fire.flame(kit, fire, root, "flame_core", base, 0.52, 0.075, lean=(0.06, -0.14), twist=1.4,
                 phase=0.4)
-    _fire.flame(kit, fire, root, "flame_l", (base[0] - 0.03, base[1] + 0.01, base[2] - 0.01), 0.26,
-                0.045, lean=(-0.22, -0.06), twist=-1.2, phase=2.0)
-    _fire.flame(kit, fire, root, "flame_r", (base[0] + 0.03, base[1] - 0.012, base[2] - 0.01), 0.22,
-                0.042, lean=(0.24, -0.12), twist=1.0, phase=4.0)
-    _fire.flame(kit, fire, root, "flame_b", (base[0] + 0.005, base[1] - 0.04, base[2] - 0.01), 0.18,
-                0.035, lean=(0.05, -0.3), twist=0.8, phase=5.3)
+    _fire.flame(kit, fire, root, "flame_l", (base[0] - 0.03, base[1] + 0.01, base[2] - 0.01), 0.34,
+                0.054, lean=(-0.22, -0.06), twist=-1.2, phase=2.0)
+    _fire.flame(kit, fire, root, "flame_r", (base[0] + 0.03, base[1] - 0.012, base[2] - 0.01), 0.29,
+                0.050, lean=(0.24, -0.12), twist=1.0, phase=4.0)
+    _fire.flame(kit, fire, root, "flame_b", (base[0] + 0.005, base[1] - 0.04, base[2] - 0.01), 0.24,
+                0.042, lean=(0.05, -0.3), twist=0.8, phase=5.3)
 
     # embers and a thin wisp of smoke
     _fire.sparks(kit, embers, root, "sparks", rng, 9, (base[0], base[1], base[2] + 0.15), 1.0, 0.05,
-                 WIND, 0.03)
+                 WIND, 0.035)
     _fire.smoke(kit, mats["smoke"], root, "smoke", (base[0], base[1], base[2] + 0.15), 1.6, 0.30,
                 WIND, 8.0)
     return root

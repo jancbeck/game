@@ -63,7 +63,8 @@ def build(mat, nt, bsdf):
     color = _mix(nt, dry, color, DEAD)
     # fine mottling so a bare sphere does not read as flat green
     fine = _range(nt, _noise(nt, pos, 70.0, 4.0), 0.3, 0.7, 0.75, 1.25)
-    color = _mix(nt, 1.0, color, _mix(nt, 1.0, (1, 1, 1), (fine, fine, fine), "MULTIPLY"), "MULTIPLY")
+    grey = _node(nt, "ShaderNodeCombineXYZ", {"X": fine, "Y": fine, "Z": fine}).outputs[0]
+    color = _mix(nt, 1.0, color, grey, "MULTIPLY")
     nt.links.new(color, bsdf.inputs["Base Color"])
 
     # damp: some sheen, rougher toward the dry tips

@@ -29,17 +29,17 @@ def _roots(mesh, rng, r_base, count):
     """Buttress roots that leave the trunk 0.5 to 1 m up, curve over the ground and dive."""
 
     def root(start, az, length, r0, z0, sub):
-        n = 9
+        n = 10
         ph = rng.uniform(0, 6.28)
-        curve = rng.uniform(-0.6, 0.6)
+        curve = rng.uniform(-0.35, 0.35)
         pts, radii, frames = [], [], []
         for i in range(n + 1):
             t = i / n
-            r = max(0.012, r0 * (1 - t) ** 0.85)
+            r = max(0.02, r0 * (1 - t) ** 0.6)
             a = az + curve * t + 0.25 * math.sin(2 * math.pi * 1.2 * t + ph)
             x = start[0] + math.cos(az) * length * t + math.cos(a + 1.57) * 0.12 * length * math.sin(3 * t + ph)
             y = start[1] + math.sin(az) * length * t + math.sin(a + 1.57) * 0.12 * length * math.sin(3 * t + ph)
-            z = z0 * (1 - t) ** 2.5 + r * 0.22 - 0.14 * t ** 2
+            z = max(-0.18, z0 * (1 - t) ** 3.5 + r * 0.3 - 0.2 * t ** 3)
             pts.append(Vector((x, y, z)))
             radii.append(r)
             frames.append((t, a))
@@ -57,8 +57,8 @@ def _roots(mesh, rng, r_base, count):
     for k in range(count):
         az = 2 * math.pi * (k + rng.uniform(-0.3, 0.3)) / count
         start = (math.cos(az) * r_base * 0.4, math.sin(az) * r_base * 0.4)
-        root(start, az, r_base * rng.uniform(5.0, 9.0), r_base * rng.uniform(0.5, 0.75),
-             rng.uniform(0.45, 0.95), True)
+        root(start, az, r_base * rng.uniform(2.5, 6.0), r_base * rng.uniform(0.45, 0.7),
+             rng.uniform(0.25, 0.6), True)
 
 
 def build(kit, mats, rng):
@@ -72,8 +72,8 @@ def build(kit, mats, rng):
 
     P = _tube.Params(
         seg=[0.22, 0.24, 0.22, 0.20, 0.17, 0.15, 0.13, 0.12],
-        gnarl=[g * gn for g in (0.10, 0.28, 0.34, 0.36, 0.38, 0.38, 0.38, 0.38)],
-        kink=[0.0, 0.14, 0.14, 0.12, 0.10, 0.08, 0.08, 0.08],
+        gnarl=[g * gn for g in (0.10, 0.28, 0.34, 0.38, 0.42, 0.45, 0.45, 0.45)],
+        kink=[0.0, 0.14, 0.14, 0.14, 0.16, 0.18, 0.18, 0.18],
         up=[0.03, up, up * 0.7, 0.02, 0.0, -0.01, -0.02, -0.02],
         density=[0, 1.8 * dens, 2.4 * dens, 3.0 * dens, 3.2 * dens, 3.2 * dens, 3.0 * dens, 0],
         angle=[st["angle"], (40, 75), (35, 70), (35, 70), (30, 65), (30, 65), (30, 65), (30, 65)],
@@ -100,7 +100,7 @@ def build(kit, mats, rng):
     lean = Vector((math.sin(tilt) * math.cos(az), math.sin(tilt) * math.sin(az), math.cos(tilt)))
     spec = dict(
         sway=(rng.uniform(0.05, 0.12), rng.uniform(0.25, 0.5), rng.uniform(0, 6.28)),
-        flare=(rng.uniform(0.35, 0.7), 0.5),
+        flare=(rng.uniform(0.12, 0.3), 0.4),
         sides=12,
     )
     if style_name == "fork":
@@ -109,7 +109,7 @@ def build(kit, mats, rng):
                     term_len=height * 0.45)
     else:
         spec.update(n_lat=rng.randint(*st["limbs"]), t_range=(0.3, 0.97), end_ratio=0.22)
-    grower.add((0, 0, -0.15), lean, trunk_len, r_base, 0, **spec)
+    grower.add((0, 0, -0.1), lean, trunk_len, r_base, 0, **spec)
     grower.run()
 
     _roots(mesh, rng, r_base, rng.randint(5, 8))

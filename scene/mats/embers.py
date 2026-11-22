@@ -11,7 +11,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _wood as w  # noqa: E402
 
-SPARK_STRENGTH = 14.0
+SPARK_STRENGTH = 5.0
 
 
 def build(mat, nt, bsdf):

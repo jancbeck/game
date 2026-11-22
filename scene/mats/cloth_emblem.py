@@ -23,7 +23,7 @@ def build(mat, nt, bsdf):
     aged = w.mix_color(nt, w.map_range(nt, blotch, 0.4, 0.65, 0.0, 0.7), paint, (0.130, 0.105, 0.070))
     aged = w.mix_color(nt, hem, aged, (0.050, 0.040, 0.030))
     # worn through to the dark red cloth
-    nt.links.new(w.mix_color(nt, worn, aged, (0.085, 0.024, 0.026)), bsdf.inputs["Base Color"])
+    nt.links.new(w.mix_color(nt, worn, aged, (0.060, 0.030, 0.030)), bsdf.inputs["Base Color"])
     nt.links.new(w.lerp(nt, hem, 0.88, 0.55), bsdf.inputs["Roughness"])
     bsdf.inputs["Specular IOR Level"].default_value = 0.2
     bump = nt.nodes.new("ShaderNodeBump")

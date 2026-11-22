@@ -36,7 +36,7 @@ def flame(kit, mat, parent, name, base, height, radius, lean=(0.0, 0.0), twist=1
     for i in range(rings):
         t = i / rings
         swell = 0.5 + 0.5 * math.sin(min(1.0, t / 0.22) * math.pi / 2)
-        r = radius * swell * (1 - t) ** 0.8 * (1 - 0.18 * math.sin(7 * t + phase))
+        r = radius * swell * (1 - t ** 1.45) ** 0.85 * (1 - 0.16 * math.sin(7 * t + phase))
         cx = bx + lean[0] * t * t * height + curl * height * t ** 3 * math.cos(phase) \
             + 0.25 * radius * math.sin(5.5 * t + phase)
         cy = by + lean[1] * t * t * height + curl * height * t ** 3 * math.sin(phase) \

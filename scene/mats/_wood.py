@@ -161,7 +161,8 @@ def darken(nt, color, amount, tint=(0.0, 0.0, 0.0)):
 def rain_wetness(nt, wpos, wnrm, seed, ground=0.7, streaks=0.5, film=0.6):
     """Wet mask 0..1 from splash height, runoff streaks and the film on up-facing surfaces.
 
-    Returns (wet, film_mask): `wet` darkens and glosses, `film_mask` is the up-facing part alone.
+    Returns (wet, film_mask, splash): `wet` darkens and glosses, `film_mask` is the up-facing part
+    alone, `splash` is the soaked zone near the floor alone.
     """
     wx, wy, wz = sep(nt, wpos)
     # splash zone: soaked near the floor, ragged top edge
@@ -177,7 +178,7 @@ def rain_wetness(nt, wpos, wnrm, seed, ground=0.7, streaks=0.5, film=0.6):
     patch = map_range(nt, noise(nt, wpos, 2.2, 3.0, 0.6, seed), 0.40, 0.58)
     film_mask = math(nt, "MULTIPLY", facing_up, math(nt, "MULTIPLY", patch, film))
     wet = math(nt, "MAXIMUM", math(nt, "MAXIMUM", near_floor, runoff), film_mask)
-    return wet, film_mask
+    return wet, film_mask, near_floor
 
 
 # ---- wood -----------------------------------------------------------------------------------
@@ -206,25 +207,26 @@ def grain_axes(nt, along, across):
 def build(nt, bsdf, *, dark, light, rough, bump, edge=(0.0, 0.0, 0.0), edge_amount=0.0,
           along=3.0, across=30.0, blotch=2.2, edge_width=0.03, tone_var=0.45,
           wet_tint=(0.38, 0.32, 0.27), wet_rough=0.38, ground=0.7, streaks=0.5, film=0.6,
-          grime=0.55, lichen=None, lichen_color=(0.17, 0.19, 0.13)):
+          grime=0.55, mud_amount=0.6, lichen=None, lichen_color=(0.17, 0.19, 0.13)):
     """Weathered wood.
 
     dark/light: colour at the two ends of the grain ramp (dry, silvered). rough: (rough, smooth)
     roughness at the ends of the ramp. tone_var: plank-to-plank tone range. wet_tint multiplies the
     colour where wet. ground/streaks/film: splash height (m), runoff strength, top-film strength.
-    grime: how strongly occlusion darkens corners. lichen: (lo, hi) noise thresholds of pale spots.
+    grime: how strongly occlusion darkens corners. mud_amount: floor-mud splash on the lowest part. lichen: (lo, hi) noise thresholds of pale spots.
     """
     tc = nt.nodes.new("ShaderNodeTexCoord")
     obj = tc.outputs["Object"]
     seed, rnd = seed_of(nt)
     size, half, in_plane, stretched = grain_axes(nt, along, across)
-    grain = noise(nt, stretched, 1.0, 4.0, 0.6, seed)
-    stain = noise(nt, obj, blotch, 3.0, 0.6, seed)
-    t = lerp(nt, 0.35, grain, stain)
+    # noise sits near 0.5, so stretch both to the full 0..1 range before mixing
+    grain = map_range(nt, noise(nt, stretched, 1.0, 4.0, 0.6, seed), 0.3, 0.7)
+    stain = map_range(nt, noise(nt, obj, blotch, 3.0, 0.6, seed), 0.32, 0.68)
+    t = lerp(nt, 0.4, grain, stain)
     # each plank gets its own tone
     t = math(nt, "ADD", t, math(nt, "MULTIPLY", math(nt, "SUBTRACT", rnd, 0.5), tone_var), clamp=True)
 
-    base = ramp(nt, t, [(0.25, dark), (0.72, light)])
+    base = ramp(nt, t, [(0.0, dark), (1.0, light)])
 
     # worn edges: distance to the nearest in-plane face
     if edge_amount:
@@ -244,7 +246,9 @@ def build(nt, bsdf, *, dark, light, rough, bump, edge=(0.0, 0.0, 0.0), edge_amou
 
     # rain
     wpos, wnrm = world(nt)
-    wet, film_mask = rain_wetness(nt, wpos, wnrm, seed, ground, streaks, film)
+    wet, film_mask, splash = rain_wetness(nt, wpos, wnrm, seed, ground, streaks, film)
+    # mud thrown up from the floor, then the soaking darkens everything wet
+    base = mix_color(nt, math(nt, "MULTIPLY", math(nt, "MULTIPLY", splash, splash), mud_amount), base, (0.042, 0.036, 0.028))
     base = darken(nt, base, wet, wet_tint)
 
     # grime gathers in corners and joints
@@ -253,7 +257,7 @@ def build(nt, bsdf, *, dark, light, rough, bump, edge=(0.0, 0.0, 0.0), edge_amou
                   (0.30, 0.28, 0.26))
     nt.links.new(base, bsdf.inputs["Base Color"])
 
-    dry_rough = map_range(nt, t, 0.25, 0.72, rough[1], rough[0])
+    dry_rough = map_range(nt, t, 0.0, 1.0, rough[1], rough[0])
     nt.links.new(lerp(nt, wet, dry_rough, wet_rough), bsdf.inputs["Roughness"])
     nt.links.new(lerp(nt, film_mask, 0.3, 0.7), bsdf.inputs["Specular IOR Level"])
     b = nt.nodes.new("ShaderNodeBump")

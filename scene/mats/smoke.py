@@ -21,12 +21,12 @@ import bpy
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _wood as w  # noqa: E402
 
-DENSITY = 1.1            # peak density per meter; the column is subtle at this value
+DENSITY = 3.2           # peak density per meter; the column is subtle at this value
 BEND = 0.30              # axis offset at the top, in cylinder radii
 RADIUS_BASE, RADIUS_TOP = 0.28, 0.66   # plume radius as a fraction of the cylinder radius
 COLOR = (0.50, 0.50, 0.54)
 GLOW = (1.0, 0.36, 0.08)
-GLOW_STRENGTH = 0.5
+GLOW_STRENGTH = 0.06
 
 
 def _smooth(nt, value, lo, hi, to_lo=0.0, to_hi=1.0):

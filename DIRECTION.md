@@ -6,14 +6,25 @@ goal is the fixed part.
 
 ## Goal
 
-A realistic, lived-in 3D castle courtyard at night that can be used in a
-film or game. [ref/courtyard.webp](ref/courtyard.webp) gives the mood and the
+A realistic, lived-in 3D castle courtyard at dusk, just after sunset (blue
+hour), that can be used in a film or game. [ref/courtyard.webp](ref/courtyard.webp) gives the mood and the
 style. It is not a blueprint: geometry follows realism wherever the AI image
 makes no physical sense.
 
+## Where it is heading
+
+The scene will become a playable game level. The current rounds optimize
+still frames, but prefer choices that will also animate and work from other
+camera angles: real geometry over camera-facing tricks, effects that can move
+(rain, smoke, embers, flames), and nothing that only reads from the reference
+camera. Animation and multi-angle checks come in later rounds.
+
 ## Art direction
 
-- **Rain.** The reference is a rainy night: everything is wet, puddles
+- **Time of day.** Post-sunset blue hour under rain clouds, not pitch-black
+  night. The torch and brazier light stays physically plausible; the
+  environment carries enough dim sky light that the whole castle reads.
+- **Rain.** The reference is a rainy evening: everything is wet, puddles
   reflect the fire, and rain is falling. Particle effects are welcome, for
   example rain streaks, splashes, drips from roofs and battlements, drifting
   embers and smoke from the brazier and torches.
@@ -42,7 +53,15 @@ makes no physical sense.
 - Each round should move realism or detail forward and can mix geometry and
   look work. Pick what most improves the image.
 - Use subagents in parallel for independent work.
+- A round is a best effort, not a theme. Do everything that can improve the
+  image now, render, critique the result, and only then decide the next round.
+  Rounds run one at a time.
 - Log estimate against actual time in `timings.csv`.
+- **Audio round** after the last image round: generate the scene's sound
+  effects (rain, fire, crows, wind, distant ambience) with both Stable Audio 3
+  and MOSS-SoundEffect, and slow, moody, near-ambient music with both
+  MiniMax-Music3 and ACE-Step, so the user can A/B them. Run one model at a
+  time, never in parallel, because of memory limits.
 - Keep a short changelog of rounds in git or the final report, not in the docs.
 
 ## State after iteration 4

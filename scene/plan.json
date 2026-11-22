@@ -363,6 +363,233 @@
       ],
       "z": "tower",
       "rot_z": 0
+    },
+    "tree": {
+      "pos": [
+        -15.0,
+        -4.0
+      ],
+      "z": "lower_ward",
+      "rot_z": 20,
+      "scale": 1.0
+    },
+    "tree#2": {
+      "pos": [
+        -15.5,
+        -9.5
+      ],
+      "z": "lower_ward",
+      "rot_z": 130,
+      "scale": 1.15
+    },
+    "tree#3": {
+      "pos": [
+        -14.5,
+        1.5
+      ],
+      "z": "lower_ward",
+      "rot_z": 250,
+      "scale": 0.9
+    },
+    "tree#4": {
+      "pos": [
+        -13.5,
+        -14.0
+      ],
+      "z": "lower_ward",
+      "rot_z": 60,
+      "scale": 1.1
+    },
+    "tree#5": {
+      "pos": [
+        -9.0,
+        -17.5
+      ],
+      "z": "lower_ward",
+      "rot_z": 300,
+      "scale": 1.15
+    },
+    "dead_bush": {
+      "pos": [
+        -13.2,
+        -1.6
+      ],
+      "z": "lower_ward",
+      "rot_z": 40
+    },
+    "dead_bush#2": {
+      "pos": [
+        -13.3,
+        -6.4
+      ],
+      "z": "lower_ward",
+      "rot_z": 200
+    },
+    "dead_bush#3": {
+      "pos": [
+        -13.4,
+        4.6
+      ],
+      "z": "lower_ward",
+      "rot_z": 120
+    },
+    "dead_bush#4": {
+      "pos": [
+        -9.8,
+        -15.0
+      ],
+      "z": "lower_ward",
+      "rot_z": 300
+    },
+    "grass_tuft": {
+      "pos": [
+        -13.3,
+        -3.2
+      ],
+      "z": "lower_ward",
+      "rot_z": 10
+    },
+    "grass_tuft#2": {
+      "pos": [
+        -13.6,
+        0.4
+      ],
+      "z": "lower_ward",
+      "rot_z": 80
+    },
+    "grass_tuft#3": {
+      "pos": [
+        -13.5,
+        6.0
+      ],
+      "z": "lower_ward",
+      "rot_z": 160
+    },
+    "grass_tuft#4": {
+      "pos": [
+        -14.6,
+        -6.2
+      ],
+      "z": "lower_ward",
+      "rot_z": 220
+    },
+    "firewood": {
+      "pos": [
+        -10.17,
+        -2.25
+      ],
+      "rot_z": 90
+    },
+    "straw_pile": {
+      "pos": [
+        -9.2,
+        0.55
+      ],
+      "rot_z": 40
+    },
+    "bucket": {
+      "pos": [
+        -5.4,
+        0.5
+      ],
+      "rot_z": 0
+    },
+    "tools": {
+      "pos": [
+        -6.2,
+        3.24
+      ],
+      "rot_z": 0
+    },
+    "tools#2": {
+      "pos": [
+        -10.04,
+        -7.0
+      ],
+      "rot_z": 90
+    },
+    "sack": {
+      "pos": [
+        -4.0,
+        2.4
+      ],
+      "rot_z": 0
+    },
+    "sack#2": {
+      "pos": [
+        1.2,
+        -4.9
+      ],
+      "rot_z": 30
+    },
+    "sack#3": {
+      "pos": [
+        -9.8,
+        -4.6
+      ],
+      "rot_z": 90
+    },
+    "sack#4": {
+      "pos": [
+        4.2,
+        1.7
+      ],
+      "rot_z": 0
+    },
+    "straw_pile#2": {
+      "pos": [
+        1.9,
+        -8.4
+      ],
+      "rot_z": 0,
+      "scale": 1.2
+    },
+    "straw_pile#3": {
+      "pos": [
+        1.3,
+        1.4
+      ],
+      "rot_z": 90,
+      "scale": 0.9
+    },
+    "straw_pile#4": {
+      "pos": [
+        -5.8,
+        -1.6
+      ],
+      "rot_z": 20,
+      "scale": 0.9
+    },
+    "straw_pile#5": {
+      "pos": [
+        -3.2,
+        -4.6
+      ],
+      "rot_z": 70,
+      "scale": 0.9
+    },
+    "debris": {
+      "pos": [
+        3.1,
+        -3.7
+      ],
+      "rot_z": 15,
+      "scale": 0.85
+    },
+    "debris#2": {
+      "pos": [
+        -7.5,
+        -9.0
+      ],
+      "rot_z": 160,
+      "scale": 0.9
+    },
+    "bucket#2": {
+      "pos": [
+        2.9,
+        -4.9
+      ],
+      "rot_z": 0
     }
   },
   "mounted": {

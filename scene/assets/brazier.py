@@ -2,22 +2,22 @@
 
 Footprint is centered on X/Y = 0, rests on Z = 0, rim at about 0.8 m. Above the fire:
 flame tongues, drifting embers and a smoke column about 4 m high that leans with the
-wind toward +X / -Y (out of the shed it stands in).
+wind toward -Y (out of the open front of the shed it stands in).
 """
 
 import math
 
 from . import _fire
 
-LIGHTS = [((0.0, 0.0, 1.20), (1.0, 0.42, 0.10), 520.0)]
+LIGHTS = [((0.0, 0.0, 1.20), (1.0, 0.36, 0.07), 300.0)]
 
 BOWL_Z0, BOWL_Z1 = 0.38, 0.77
 BOWL_R0, BOWL_R1 = 0.24, 0.35
 
-WIND = (0.30, -0.22)          # lateral drift in meters per meter of height
+WIND = (0.12, -0.34)          # lateral drift in meters per meter of height
 SMOKE_HEIGHT = 4.0
 SMOKE_RADIUS = 1.1
-SMOKE_LEAN_DEG = 9.0
+SMOKE_LEAN_DEG = 14.0
 EMBER_COUNT = 70
 
 
@@ -80,6 +80,9 @@ def build(kit, mats, rng):
         _fire.flame(kit, fire, root, f"flame_{i}", (0.13 * math.cos(a), 0.13 * math.sin(a), zb - 0.03),
                     h, rad, lean=(out * math.cos(a) + WIND[0], out * math.sin(a) + WIND[1]),
                     twist=-1.4 + i * 0.55, phase=i * 1.9)
+    for i, (dx, dy, h) in enumerate(((0.04, 0.02, 0.62), (-0.05, -0.03, 0.50))):
+        _fire.flame(kit, fire, root, f"inner_{i}", (dx, dy, zb + 0.02), h, 0.085,
+                    lean=(0.12 + dx, -0.05 + dy), twist=1.0 + i, phase=3.1 + i * 2.0)
     for i in range(4):
         a = 2 * math.pi * i / 4 + 0.6
         _fire.flame(kit, fire, root, f"lick_{i}", (0.27 * math.cos(a), 0.27 * math.sin(a), zb - 0.05),
@@ -87,7 +90,7 @@ def build(kit, mats, rng):
                     twist=1.0, phase=i * 2.3)
 
     # rising embers and the smoke column
-    _fire.sparks(kit, embers, root, "sparks", rng, EMBER_COUNT, (0, 0, 1.0), 3.2, 0.2, WIND, 0.04)
+    _fire.sparks(kit, embers, root, "sparks", rng, EMBER_COUNT, (0, 0, 1.0), 3.2, 0.2, WIND, 0.055)
     _fire.smoke(kit, mats["smoke"], root, "smoke", (0, 0, 1.0), SMOKE_HEIGHT, SMOKE_RADIUS,
                 WIND, SMOKE_LEAN_DEG)
     return root

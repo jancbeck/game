@@ -32,9 +32,9 @@ def build(mat, nt, bsdf):
     fibre = w.noise(nt, obj, 60.0, 3.0, 0.55)
     tone = w.math(nt, "ADD", w.noise(nt, obj, 2.0, 4.0, 0.6, seed),
                   w.math(nt, "MULTIPLY", w.math(nt, "SUBTRACT", rnd, 0.5), 0.35), clamp=True)
-    base = w.ramp(nt, w.lerp(nt, 0.25, tone, weave), [(0.2, (0.095, 0.075, 0.050)), (0.8, (0.215, 0.175, 0.118))])
-    base = w.mix_color(nt, w.map_range(nt, w.noise(nt, obj, 5.0, 4.0, 0.6, seed), 0.5, 0.68, 0.0, 0.8),
-                       base, (0.055, 0.042, 0.028))
+    base = w.ramp(nt, w.lerp(nt, 0.15, tone, weave), [(0.2, (0.075, 0.062, 0.045)), (0.8, (0.170, 0.145, 0.108))])
+    base = w.mix_color(nt, w.map_range(nt, w.noise(nt, obj, 5.0, 4.0, 0.6, seed), 0.46, 0.64, 0.0, 0.9),
+                       base, (0.040, 0.032, 0.022))
     # dirty low down and wet along the ground
     ragged = w.noise(nt, wpos, 5.0, 3.0, 0.6)
     low = w.map_range(nt, w.math(nt, "DIVIDE", wz, w.math(nt, "MULTIPLY_ADD", ragged, 0.35, 0.12)), 0.0, 1.0, 1.0, 0.0)

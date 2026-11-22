@@ -18,6 +18,7 @@ import argparse
 import json
 import math
 import random
+import zlib
 import sys
 from pathlib import Path
 
@@ -260,7 +261,8 @@ def build_props(plan, mats, check_scale):
         z = height(p.get("z", 0.0), heights)
         loc = Vector((p["pos"][0], p["pos"][1], z))
         scale = p.get("scale", 1.0)
-        place_asset(key, mats, loc, p.get("rot_z", 0), scale, seed=i)
+        # seeded by key, so a prop keeps its shape when entries are added or reordered
+        place_asset(key, mats, loc, p.get("rot_z", 0), scale, seed=zlib.crc32(key.encode()))
         if key.split("#")[0] == "grate":
             s = scale if not isinstance(scale, (list, tuple)) else scale[0]
             holes.append((loc, math.radians(p.get("rot_z", 0)), 0.62 * s, 0.62 * s))
@@ -292,14 +294,32 @@ def build_environment(env):
     world = bpy.data.worlds.new("world")
     bpy.context.scene.world = world
     world.use_nodes = True
-    bg = world.node_tree.nodes["Background"]
-    bg.inputs[0].default_value = (*env["sky_color"], 1.0)
+    nt = world.node_tree
+    bg = nt.nodes["Background"]
     bg.inputs[1].default_value = env.get("ambient_strength", 1.0)
+    # overcast night sky: brighter low cloud near the horizon, dark overhead.
+    # Wet ground reflects the low sky at grazing angles, which lights the puddles.
+    horizon = env.get("horizon_color")
+    if horizon:
+        tc = nt.nodes.new("ShaderNodeTexCoord")
+        sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+        nt.links.new(tc.outputs["Generated"], sep.inputs[0])
+        ramp = nt.nodes.new("ShaderNodeValToRGB")
+        els = ramp.color_ramp.elements
+        els[0].position, els[0].color = 0.0, (*horizon, 1.0)
+        els[1].position, els[1].color = env.get("horizon_falloff", 0.35), (*env["sky_color"], 1.0)
+        absz = nt.nodes.new("ShaderNodeMath")
+        absz.operation = "ABSOLUTE"
+        nt.links.new(sep.outputs["Z"], absz.inputs[0])
+        nt.links.new(absz.outputs[0], ramp.inputs["Fac"])
+        nt.links.new(ramp.outputs["Color"], bg.inputs[0])
+    else:
+        bg.inputs[0].default_value = (*env["sky_color"], 1.0)
     m = env["moon"]
     li = bpy.data.objects.new("moon", bpy.data.lights.new("moon", "SUN"))
     li.data.color = m["color"]
     li.data.energy = m["strength"]
-    li.data.angle = math.radians(3)
+    li.data.angle = math.radians(m.get("angle_deg", 3))
     li.rotation_euler = [math.radians(a) for a in m["direction_euler"]]
     bpy.context.collection.objects.link(li)
 

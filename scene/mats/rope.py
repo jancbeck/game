@@ -29,14 +29,14 @@ def build(mat, nt, bsdf):
     strands = w.lerp(nt, 0.35, wave.outputs["Fac"], fibre)
 
     # hemp: grey-tan, dirt packed between the strands
-    base = w.ramp(nt, strands, [(0.15, (0.085, 0.068, 0.045)), (0.85, (0.340, 0.275, 0.185))])
+    base = w.ramp(nt, strands, [(0.0, (0.110, 0.092, 0.066)), (1.0, (0.300, 0.255, 0.188))])
     # frayed ends: sparse bright fibres standing out of the lay
     fray = w.math(nt, "MULTIPLY", w.map_range(nt, w.noise(nt, obj, 260.0, 2.0, 0.5, seed), 0.60, 0.68),
                   w.map_range(nt, w.noise(nt, obj, 7.0, 2.0, 0.5, seed), 0.40, 0.62))
     base = w.mix_color(nt, w.math(nt, "MULTIPLY", fray, 0.7), base, (0.40, 0.34, 0.25))
 
     # damp: soaked patches, the splash zone, and a general rain darkening
-    wet, film = w.rain_wetness(nt, wpos, wnrm, seed, ground=0.6, streaks=0.0, film=0.0)
+    wet, film, _ = w.rain_wetness(nt, wpos, wnrm, seed, ground=0.6, streaks=0.0, film=0.0)
     soaked = w.map_range(nt, w.noise(nt, obj, 2.5, 3.0, 0.55, seed), 0.35, 0.6, 0.25, 0.95)
     damp = w.math(nt, "MAXIMUM", wet, soaked)
     base = w.darken(nt, base, damp, (0.34, 0.30, 0.26))

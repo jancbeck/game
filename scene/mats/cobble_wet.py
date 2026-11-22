@@ -16,30 +16,31 @@ Object coordinates are meters because kit.py keeps object scale at 1.
 import math
 
 STONES_PER_M = 7.5  # stone size is about 1 / this
-STONE_RANDOMNESS = 0.8  # 1 gives spiky cells, lower gives rounder, more even stones
+STONE_RANDOMNESS = 0.7  # 1 gives spiky cells, lower gives rounder, more even stones
 STONE_WARP = 0.045  # meters of domain warp: makes the outlines irregular
 JOINT_HALF = 0.06  # mud half-width between stones, in stone-cell units
 PUDDLE_SCALE = 0.20  # puddle blobs are about 1 / this meters across
-PUDDLE_LEVEL = 0.535  # noise value where water begins; raise for fewer puddles
+PUDDLE_LEVEL = 0.515  # noise value where water begins; raise for fewer puddles
 MUD_PATCH_SCALE = 0.33  # mud patches are about 1 / this meters across
 MUD_PATCH_LEVEL = 0.56  # raise for fewer patches
 CAMERA_YAW_DEG = 11.0  # ground direction the camera looks along, from north toward east
-STONE_TILT = 0.25  # how much each stone slants; more reads as gravel
+STONE_RELIEF = 0.014  # meters from joint to crown
+STONE_TILT = 0.12  # how much each stone slants; more reads as gravel
 RIPPLE_FREQ = (1.3, 9.0)  # ripple noise per meter across and along the view direction
 RIPPLE_TILT = 0.016  # meters of height of the stretched ripples
-RING_CELLS = 2.2  # rain rings: one per cell, cells per meter
+RING_CELLS = 1.8  # rain rings: one per cell, cells per meter
 RING_TILT = 0.010  # meters of height of the rings
 
 STONE_COLORS = [  # ramp over the per-stone random value
-    (0.00, (0.050, 0.043, 0.032)),  # dark brown
-    (0.30, (0.086, 0.076, 0.056)),  # olive brown
-    (0.55, (0.118, 0.106, 0.082)),  # light worn brown-grey
-    (0.78, (0.090, 0.090, 0.086)),  # neutral grey
-    (1.00, (0.064, 0.066, 0.070)),  # cool dark grey
+    (0.00, (0.055, 0.042, 0.024)),  # dark brown
+    (0.30, (0.105, 0.080, 0.042)),  # olive brown
+    (0.55, (0.135, 0.108, 0.062)),  # light worn ochre-grey
+    (0.78, (0.100, 0.090, 0.072)),  # neutral grey
+    (1.00, (0.068, 0.064, 0.060)),  # dark grey
 ]
-MUD_DARK = (0.026, 0.021, 0.012)
-MUD_LIGHT = (0.058, 0.049, 0.027)
-DAMP_TINT = (0.62, 0.60, 0.56)
+MUD_DARK = (0.034, 0.025, 0.011)
+MUD_LIGHT = (0.085, 0.064, 0.028)
+DAMP_TINT = (0.66, 0.62, 0.52)
 PUDDLE_TINT = (0.52, 0.50, 0.44)  # submerged stone and mud, muddy water
 ROUGH_DRY, ROUGH_DAMP, ROUGH_WET = 0.72, 0.38, 0.045
 PUDDLE_SPECULAR = 0.8  # Specular IOR Level in puddles (0.5 is the neutral default)
@@ -133,6 +134,28 @@ def _stones(nt, pos):
     return edge, value, tilt, warped
 
 
+def water_ripples(nt, pos):
+    """Height (0.03 m bump distance) of a puddle surface; also used by mud.py.
+
+    Ripples are long across the camera's ground direction and short along it,
+    so a reflected light smears into a streak that runs up the image. Rain
+    rings sit one per Voronoi cell, some cells dry.
+    """
+    yaw = _node(nt, "ShaderNodeVectorRotate", {"Vector": pos, "Angle": math.radians(CAMERA_YAW_DEG)},
+                rotation_type="Z_AXIS").outputs[0]  # +y of the result is the camera's ground direction
+    streak = _noise(nt, _vec(nt, "MULTIPLY", yaw, (*RIPPLE_FREQ, 1.0)), 1.0, 2.0, "2D", rough=0.6)
+    rings_cell = _node(nt, "ShaderNodeTexVoronoi", {"Vector": pos, "Scale": RING_CELLS, "Randomness": 1.0},
+                       voronoi_dimensions="2D", feature="F1")
+    ring_phase = _node(nt, "ShaderNodeSeparateColor", {"Color": rings_cell.outputs["Color"]}).outputs["Red"]
+    ring_r = rings_cell.outputs["Distance"]  # 0 at the center, about 0.5 at the cell edge
+    wave = _math(nt, "SINE", _math(nt, "MULTIPLY_ADD", ring_r, 2 * math.pi * 5.0, _math(nt, "MULTIPLY", ring_phase, 6.28)))
+    ring_fade = _range(nt, ring_r, 0.05, 0.42, 1.0, 0.0, smooth=True)
+    ring_on = _range(nt, ring_phase, 0.35, 0.5, 0.0, 1.0)
+    rings = _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", wave, ring_fade), ring_on)
+    return _math(nt, "ADD", _math(nt, "MULTIPLY", streak, RIPPLE_TILT / 0.03),
+                 _math(nt, "MULTIPLY", rings, RING_TILT / 0.03))
+
+
 def build(mat, nt, bsdf):
     pos = _node(nt, "ShaderNodeTexCoord").outputs["Object"]
     edge, stone_value, tilt, warped = _stones(nt, pos)
@@ -179,33 +202,19 @@ def build(mat, nt, bsdf):
     rough_damp = _range(nt, damp, 0.0, 1.0, rough_dry, ROUGH_DAMP)
     rough = _range(nt, puddle, 0.0, 1.0, rough_damp, ROUGH_WET)
     nt.links.new(rough, bsdf.inputs["Roughness"])
-    bsdf.inputs["Specular IOR Level"].default_value = 0.5
     nt.links.new(_range(nt, puddle, 0.0, 1.0, 0.5, PUDDLE_SPECULAR), bsdf.inputs["Specular IOR Level"])
 
     # ---- relief of the stones: pillow crowns, per-stone height and tilt ----
-    crown = _range(nt, edge, 0.03, 0.34, smooth=True)
+    crown = _math(nt, "POWER", _range(nt, edge, 0.0, 0.30, smooth=True), 0.6)  # rounded shoulders
     stone_height = _math(nt, "MULTIPLY", crown, _math(nt, "ADD", _math(nt, "MULTIPLY_ADD", stone_value, 0.25, 0.6),
                                                       _math(nt, "MULTIPLY", tilt, STONE_TILT)))
     stone_height = _math(nt, "MULTIPLY_ADD", _noise(nt, pos, 55.0, 2.0, "2D"), 0.08, stone_height)
-    stone_normal = _node(nt, "ShaderNodeBump", {"Height": stone_height, "Distance": 0.03, "Strength": 1.0}) \
+    stone_normal = _node(nt, "ShaderNodeBump", {"Height": stone_height, "Distance": STONE_RELIEF, "Strength": 1.0}) \
         .outputs["Normal"]
 
-    # ---- relief of the water: ripples long across, short along the view, plus rain rings ----
-    yaw = _node(nt, "ShaderNodeVectorRotate", {"Vector": pos, "Angle": math.radians(CAMERA_YAW_DEG)},
-                rotation_type="Z_AXIS").outputs[0]  # +y of the result is the camera's ground direction
-    streak = _noise(nt, _vec(nt, "MULTIPLY", yaw, (*RIPPLE_FREQ, 1.0)), 1.0, 2.0, "2D", rough=0.6)
-    rings_cell = _node(nt, "ShaderNodeTexVoronoi", {"Vector": pos, "Scale": RING_CELLS, "Randomness": 1.0},
-                       voronoi_dimensions="2D", feature="F1")
-    ring_phase = _node(nt, "ShaderNodeSeparateColor", {"Color": rings_cell.outputs["Color"]}).outputs["Red"]
-    ring_r = rings_cell.outputs["Distance"]  # 0 at the center, about 0.5 at the cell edge
-    wave = _math(nt, "SINE", _math(nt, "MULTIPLY_ADD", ring_r, 2 * math.pi * 5.0, _math(nt, "MULTIPLY", ring_phase, 6.28)))
-    ring_fade = _range(nt, ring_r, 0.05, 0.42, 1.0, 0.0, smooth=True)
-    ring_on = _range(nt, ring_phase, 0.35, 0.5, 0.0, 1.0)
-    rings = _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", wave, ring_fade), ring_on)
-    water_height = _math(nt, "ADD", _math(nt, "MULTIPLY", streak, RIPPLE_TILT / 0.03),
-                         _math(nt, "MULTIPLY", rings, RING_TILT / 0.03))
-    water_normal = _node(nt, "ShaderNodeBump", {"Height": water_height, "Distance": 0.03, "Strength": 1.0}) \
-        .outputs["Normal"]
+    # ---- relief of the water: ripples and rain rings, flat water hides the stones ----
+    water_normal = _node(nt, "ShaderNodeBump", {"Height": water_ripples(nt, pos), "Distance": 0.03,
+                                                 "Strength": 1.0}).outputs["Normal"]
 
     normal = _mix_vec(nt, _range(nt, puddle, 0.2, 0.8, smooth=True), stone_normal, water_normal)
     nt.links.new(_vec(nt, "NORMALIZE", normal), bsdf.inputs["Normal"])

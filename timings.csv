@@ -26,3 +26,11 @@ render,iter_004 (4 views),,27,2026-11-22T01:43:34
 agent,mats-stone+cobble,1200,772,2026-11-22T01:39:30
 agent,mats-wood+iron+cloth+fire,1200,905,2026-11-22T01:41:42
 iteration,iter_004-look,1500,1039,2026-11-22T01:43:56
+agent,round5-weathering,900,685,2026-11-22T02:21:28
+agent,round5-trees,900,795,2026-11-22T02:23:18
+agent,round5-walls,900,916,2026-11-22T02:25:19
+agent,round5-ground,900,936,2026-11-22T02:25:39
+agent,round5-clutter,900,981,2026-11-22T02:26:24
+agent,round5-propfix,900,1097,2026-11-22T02:28:20
+agent,round5-fire,900,1265,2026-11-22T02:31:08
+render,iter_005 (4 views),,54,2026-11-22T02:32:02

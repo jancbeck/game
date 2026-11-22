@@ -144,7 +144,8 @@ class Params:
         self.min_len = 0.12
         self.max_level = 7
         self.break_p = 0.0           # chance per branch (level >= 2) of a snapped stub
-        self.floor = None            # branches never go below this z (levels >= 1)
+        self.floor = None            # branches never go below this z ...
+        self.floor_level = 1         # ... from this level on
         self.max_branches = 6000
         self.sides = default_sides
         self.lobe = {}               # level -> (amplitude, ribs, twist per ring)
@@ -210,7 +211,7 @@ class Grower:
         for i in range(steps):
             wander = wander * 0.65 + rand_unit(rng) * 0.35
             dd = d + wander * P.at("gnarl", lv)
-            dd.z += P.at("up", lv)
+            dd.z += P.at("up", lv) - s.get("droop", 0.0) * i / steps
             if sway:
                 amp, freq, ph = sway
                 dd += Vector((math.cos(ph + i * freq), math.sin(ph + i * freq), 0)) * amp
@@ -218,7 +219,7 @@ class Grower:
                 dd += rand_unit(rng) * rng.uniform(0.5, 0.9)
             d = dd.normalized()
             pos = pos + d * step
-            if P.floor is not None and lv >= 1 and pos.z < P.floor:
+            if P.floor is not None and lv >= P.floor_level and pos.z < P.floor:
                 pos.z = P.floor
                 d.z = abs(d.z) * 0.5
                 d.normalize()

@@ -19,7 +19,7 @@ def build(mat, nt, bsdf):
     patch = w.noise(nt, wpos, 1.6, 4.0, 0.6, seed)
     tone = w.math(nt, "ADD", w.lerp(nt, 0.35, patch, fine),
                   w.math(nt, "MULTIPLY", w.math(nt, "SUBTRACT", rnd, 0.5), 0.5), clamp=True)
-    base = w.ramp(nt, tone, [(0.2, (0.085, 0.070, 0.042)), (0.8, (0.265, 0.220, 0.130))])
+    base = w.ramp(nt, tone, [(0.2, (0.090, 0.077, 0.050)), (0.8, (0.235, 0.205, 0.140))])
     grey = w.map_range(nt, w.noise(nt, wpos, 3.0, 3.0, 0.55, seed), 0.42, 0.62)
     base = w.mix_color(nt, w.math(nt, "MULTIPLY", grey, 0.65), base, (0.185, 0.170, 0.135))
 

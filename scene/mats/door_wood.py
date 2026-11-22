@@ -8,7 +8,7 @@ import _wood  # noqa: E402
 
 
 def build(mat, nt, bsdf):
-    _wood.build(nt, bsdf, dark=(0.050, 0.030, 0.019), light=(0.190, 0.130, 0.082),
+    _wood.build(nt, bsdf, dark=(0.068, 0.040, 0.025), light=(0.250, 0.165, 0.100),
                 edge=(0.24, 0.20, 0.16), edge_amount=0.4, rough=(0.55, 0.85), bump=0.006,
                 along=2.5, across=26.0, blotch=1.8, tone_var=0.5,
-                wet_tint=(0.40, 0.31, 0.24), wet_rough=0.34, ground=1.0, streaks=0.55, film=0.4)
+                wet_tint=(0.42, 0.33, 0.26), wet_rough=0.34, ground=0.8, grime=0.4, streaks=0.55, film=0.4)
