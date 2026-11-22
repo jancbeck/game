@@ -8,14 +8,14 @@
     "engine": "BLENDER_EEVEE",
     "samples": 64,
     "raytracing": true,
-    "exposure": 0.85
+    "exposure": 0.55
   },
   "environment": {
     "_doc": "Blue hour just after sunset under rain cloud: sky gradient from a dim warm-grey horizon glow to deep blue overhead lights the scene and the puddles; 'moon' is the residual skylight from the west, soft and low (angle_deg). haze is a mist box.",
     "sky_color": [
-      0.09,
-      0.115,
-      0.18
+      0.06,
+      0.095,
+      0.19
     ],
     "ambient_strength": 3.0,
     "moon": {
@@ -50,25 +50,25 @@
       "ground_density": 0.07,
       "density": 0.002,
       "color": [
-        0.45,
-        0.5,
-        0.6
+        0.4,
+        0.48,
+        0.66
       ],
       "anisotropy": 0.4,
       "tile_px": 4,
       "samples": 64
     },
     "horizon_color": [
-      0.3,
-      0.27,
-      0.28
+      0.22,
+      0.25,
+      0.34
     ],
     "horizon_falloff": 0.8
   },
   "prop_light_scale": 1.0,
   "post": {
     "_doc": "kuwahara: painterly brush size in px. bloom: glare strength above threshold. grade: lift/gamma/gain RGB. vignette: edge darkening 0..1.",
-    "kuwahara": 6,
+    "kuwahara": 3,
     "kuwahara_sharpness": 0.6,
     "bloom": 0.7,
     "bloom_threshold": 0.8,
@@ -80,19 +80,19 @@
         1.03
       ],
       "gamma": [
-        1.02,
         1.0,
-        0.99
+        1.0,
+        1.0
       ],
       "gain": [
-        1.1,
         1.02,
-        0.9
+        1.0,
+        1.0
       ]
     },
     "vignette": 0.45,
-    "sharpen": 0.35,
-    "saturation": 0.85
+    "sharpen": 0.12,
+    "saturation": 1.0
   },
   "rain": {
     "_doc": "streaks: count in region [[x],[y],[z]], length range m, width m, wind (x, y) slant per meter fallen. splashes: crowns on the ground.",

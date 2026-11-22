@@ -7,6 +7,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _wood as w  # noqa: E402
 
 
+OVERALL = 0.8  # how much the whole straw is pulled toward dark, wet, trodden
+
+
 def build(mat, nt, bsdf):
     tc = nt.nodes.new("ShaderNodeTexCoord")
     obj = tc.outputs["Object"]
@@ -29,9 +32,11 @@ def build(mat, nt, bsdf):
     damp = w.math(nt, "MAXIMUM", low, w.map_range(nt, w.noise(nt, wpos, 2.2, 3.0, 0.6, seed), 0.52, 0.7, 0.0, 0.5))
     base = w.mix_color(nt, w.math(nt, "MULTIPLY", low, 0.5), base, (0.060, 0.048, 0.030))
     base = w.darken(nt, base, damp, (0.40, 0.37, 0.30))
+    # trodden into the wet yard: straw on the ground is dull and dark, not pale gold
+    base = w.darken(nt, base, OVERALL, (0.5, 0.48, 0.42))
     nt.links.new(base, bsdf.inputs["Base Color"])
 
-    nt.links.new(w.lerp(nt, damp, 0.78, 0.5), bsdf.inputs["Roughness"])
+    nt.links.new(w.lerp(nt, damp, 0.85, 0.6), bsdf.inputs["Roughness"])
     bsdf.inputs["Specular IOR Level"].default_value = 0.3
     bump = nt.nodes.new("ShaderNodeBump")
     bump.inputs["Distance"].default_value = 0.004

@@ -93,6 +93,17 @@ def height(value, heights):
 
 
 PERCHES = []  # merlon tops (x, y, z, rot_z) where crows can sit
+FOOTPRINTS = []  # (center, half size, rot_z rad, top z) of every block, to drop buried perches
+
+
+def _buried(x, y, z):
+    for (cx, cy), (hw, hd), rot, top in FOOTPRINTS:
+        dx, dy = x - cx, y - cy
+        lx = dx * math.cos(rot) + dy * math.sin(rot)
+        ly = -dx * math.sin(rot) + dy * math.cos(rot)
+        if abs(lx) < hw - 0.05 and abs(ly) < hd - 0.05 and top > z - 0.3:
+            return True
+    return False
 
 
 def build_block(name, b, mats, heights, merlon):
@@ -108,6 +119,7 @@ def build_block(name, b, mats, heights, merlon):
     w, d = b["size"]
     rot = math.radians(b.get("rot_z", 0))
     cx, cy = b["center"]
+    FOOTPRINTS.append(((cx, cy), (w / 2, d / 2), rot, h))
     ob = kit.box(f"block_{name}", (w, d, h - base), (cx, cy, (h + base) / 2),
                  (0, 0, b.get("rot_z", 0)), stone, bevel=0.03)
 
@@ -274,11 +286,13 @@ def build_props(plan, mats, check_scale):
     crows = plan["crows"]
     rng = random.Random(crows.get("seed", 0))
     region = crows.get("perch_region")
-    perches = [p for p in PERCHES if not region or
-               (region[0][0] <= p[0] <= region[0][1] and region[1][0] <= p[1] <= region[1][1])]
+    perches = [p for p in PERCHES if not _buried(*p[:3]) and (not region or
+               (region[0][0] <= p[0] <= region[0][1] and region[1][0] <= p[1] <= region[1][1]))]
     for i, (x, y, z, wall_rot) in enumerate(rng.sample(perches, min(crows["perched"], len(perches)))):
         rot = wall_rot + rng.choice((0, 180)) + rng.uniform(-50, 50)
         place_asset(f"crow#{i}", mats, Vector((x, y, z)), rot, 1.0, seed=200 + i)
+    for i, (x, y, z, rot) in enumerate(crows.get("points", [])):
+        place_asset(f"crow#p{i}", mats, Vector((x, y, z)), rot, 1.0, seed=230 + i)
     flier = "crow_flying" if "crow_flying" in assets.available() else "crow"
     for i, (x, y, z, rot) in enumerate(crows.get("flying", [])):
         place_asset(f"{flier}#{i}", mats, Vector((x, y, z)), rot, 1.0, seed=250 + i)

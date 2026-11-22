@@ -1,148 +1,158 @@
-"""Open lean-to shed that stands against the castle wall on its +Y side.
+"""Old lean-to smithy and workshop shelter against the north-west tower.
 
-Roof falls from 3.4 m at the wall to 2.5 m at the front and sags between its
-supports. The front (-Y) and left (-X) are open; a board wall closes the right
-side. Under the roof: a plank partition, a crate, leaning tools and scraps.
-The castle wall, fire, brazier and barrel come from other modules.
+Footprint 4.45 m wide (X) and 4.3 m deep (Y), built at full size, so place it at scale 1.
+The back (+Y) stands against the tower, the left (-X) against the curtain wall. The front is
+open: two heavy posts on stone pads carry a bowed header, with a patched-in third post and
+knee braces. The roof is staggered split shingles on open battens, sagging between header and
+wall, with lost, broken and slipped shingles, wet dark patches, moss along the eave and a
+rotted stretch of fascia. The right side is closed by a ragged board wall.
+
+The area about 1.25 m right of center and 1.4 m in front of the center line is kept open for
+the brazier; the roof and header are above 2.5 m there. Inside: workbench with vise, shelves
+with crocks and pots, tool rack, anvil on a stump, quench tub, chopping block, log stack,
+crate and sacks, a hanging rope coil.
 """
 
-import math
-
-Y_FRONT, Y_BACK = -1.4, 1.4
-Z_FRONT, Z_BACK = 2.5, 3.4
-SLOPE = (Z_BACK - Z_FRONT) / (Y_BACK - Y_FRONT)
-SLOPE_DEG = math.degrees(math.atan(SLOPE))
-ROOF_W = 4.3                 # roof width along X
-COLUMNS = 13                 # roof planks across
-THICK = 0.045                # roof plank thickness
-RAFTER = (0.10, 0.16)        # width, depth
-UNDER = THICK + RAFTER[1]    # roof surface to underside of rafters
+from . import _shed_geo as geo
+from . import _shed_props as props
+from . import _shed_roof as roof
 
 
-def roof_z(y):
-    """Top of the straight roof surface above ground position y."""
-    return Z_FRONT + (y - Y_FRONT) * SLOPE
+def _pad(kit, mats, rng, root, name, x, y, s=0.5):
+    sx, sy = s * rng.uniform(0.9, 1.15), s * rng.uniform(0.9, 1.15)
+    kit.box(name, (sx, sy, 0.2), (x, y, 0.04), (rng.uniform(-1.5, 1.5), rng.uniform(-1.5, 1.5), rng.uniform(-12, 12)),
+            mats["stone_wall"], bevel=0.035, parent=root)
 
 
-def sag(y):
-    """How far the roof dips below the straight line; zero at the supports."""
-    t = (y - 0.0) / 1.5
-    return 0.06 * max(0.0, 1 - t * t)
+def _moss_on_pad(kit, mats, rng, root, name, x, y):
+    m = geo.Mesh()
+    for _ in range(rng.randint(3, 5)):
+        px, py = x + rng.uniform(-0.2, 0.2), y + rng.uniform(-0.2, 0.2)
+        r = rng.uniform(0.04, 0.08)
+        m.dome((px, py, 0.1), (r * 1.2, r, rng.uniform(0.025, 0.045)), rng)
+    m.finish(name, mats["moss"], root)
 
 
-def _course(kit, mat, root, rng, tag, y_top, y_front, y_ragged, angle, lift, skip=()):
-    """One course of down-slope planks. The front edge is uneven by up to `y_ragged`."""
-    w = ROOF_W / COLUMNS
-    for i in range(COLUMNS):
-        if i in skip:
-            continue
-        yf = y_front + rng.uniform(0, y_ragged)
-        length = (y_top - yf) / math.cos(math.radians(angle))
-        yc = (y_top + yf) / 2
-        zc = roof_z(yc) - sag(yc) - THICK / 2 + lift + (0.015 if i % 2 else 0.0)
-        x = -ROOF_W / 2 + w * (i + 0.5) + kit.jitter(rng, 0.01)
-        kit.box(f"roof_{tag}_{i}", (w - 0.012 + kit.jitter(rng, 0.01), length, THICK),
-                (x, yc, zc), (angle + kit.jitter(rng, 1.0), kit.jitter(rng, 1.5),
-                              kit.jitter(rng, 0.8)), mat, bevel=0.01, parent=root)
+def _post(kit, mats, rng, root, name, x, y, top_z, section=0.19, mat=None, lean=0.012):
+    kit.beam(name, (x, y, 0.1), (x + rng.uniform(-lean, lean), y + rng.uniform(-lean, lean), top_z),
+             (section, section), mat or mats["wood_dark"], bevel=0.015, parent=root)
 
 
-def _crate(kit, mats, rng, root):
-    g = kit.group("crate", (1.25, 0.15, 0), parent=root)
-    g.rotation_euler = (0, 0, math.radians(14))
+def _frame(kit, mats, rng, root):
+    wd, wo, iron = mats["wood_dark"], mats["wood_old"], mats["iron"]
+    Y_P = roof.Y_P
+
+    def header_bottom(x):
+        return roof.surface(x, Y_P) - roof.UNDER - roof.HEADER_H
+
+    # front posts on stone pads, a patched-in third post, and the right side's own posts
+    front = [(-1.95, wd, 0.2), (2.0, wd, 0.2)]
+    for n, (x, mat, sec) in enumerate(front):
+        _pad(kit, mats, rng, root, f"pad_front_{n}", x, Y_P)
+        _moss_on_pad(kit, mats, rng, root, f"pad_moss_{n}", x, Y_P)
+        _post(kit, mats, rng, root, f"front_post_{n}", x, Y_P, header_bottom(x) + 0.03, sec, mat)
+    _pad(kit, mats, rng, root, "pad_prop", -0.5, Y_P, 0.36)
+    _post(kit, mats, rng, root, "prop_post", -0.5, Y_P, header_bottom(-0.5) + 0.02, 0.13, wo, lean=0.02)
+    kit.box("prop_post_wedge", (0.07, 0.07, 0.1), (-0.5, Y_P, header_bottom(-0.5) - 0.04), (0, 0, 20), wo, parent=root)
+
+    # braces: left one across the front bay, right one in the side plane, out of the brazier's way
+    kit.beam("brace_left", (-1.95, Y_P, 1.72), (-1.1, Y_P, header_bottom(-1.1) + 0.05), (0.1, 0.1), wd, bevel=0.01,
+             parent=root)
+    kit.beam("brace_right", (2.0, Y_P, 1.72), (2.0, Y_P + 0.85, roof.surface(2.0, Y_P + 0.85) - roof.UNDER - 0.02),
+             (0.1, 0.1), wd, bevel=0.01, parent=root)
+    for n, (x, y) in enumerate(((-1.95, Y_P), (2.0, Y_P))):
+        kit.box(f"post_strap_{n}", (0.2, 0.2, 0.05), (x, y, header_bottom(x) - 0.08), mat=iron, bevel=0.004, parent=root)
+
+    # right side posts, rails and the back corner post
+    for n, y in enumerate((0.1, 1.95)):
+        _pad(kit, mats, rng, root, f"pad_side_{n}", 2.0, y, 0.45)
+        top = roof.surface(2.0, y) - roof.UNDER - 0.02
+        _post(kit, mats, rng, root, f"side_post_{n}", 2.0, y, top, 0.17, wd)
+    for n, z in enumerate((0.5, 1.35)):
+        kit.box(f"side_rail_{n}", (0.08, 2.9, 0.1), (1.99, 0.55, z), (0, 0, rng.uniform(-0.4, 0.4)), wd, bevel=0.008,
+                parent=root)
+
+    # tie beam from the header to the tower side, only a stub left over the bench end
+    kit.beam("tie_stub", (-1.95, Y_P, header_bottom(-1.95) + 0.1), (-1.95, Y_P + 1.1, header_bottom(-1.95) + 0.14),
+             (0.1, 0.12), wd, bevel=0.008, parent=root)
+
+
+def _side_wall(kit, mats, rng, root):
+    """Upright boards on the right side and the back corner, some gone, some rotted short."""
     wo, wd = mats["wood_old"], mats["wood_dark"]
-    w, d, h = 0.75, 0.55, 0.45
-    kit.box("crate_bottom", (w, d, 0.04), (0, 0, 0.02), mat=wo, bevel=0.008, parent=g)
-    for sy in (-1, 1):
-        kit.box(f"crate_side_{sy}", (w, 0.04, h), (0, sy * (d / 2 - 0.02), h / 2 + 0.02),
-                mat=wo, bevel=0.01, parent=g)
-    kit.box("crate_end_a", (0.04, d - 0.08, h), (-(w / 2 - 0.02), 0, h / 2 + 0.02), mat=wo,
-            bevel=0.01, parent=g)
-    kit.box("crate_end_b", (0.04, d - 0.08, h - 0.15), (w / 2 - 0.02, 0, (h - 0.15) / 2 + 0.02),
-            mat=wo, bevel=0.01, parent=g)
-    for n, x in enumerate((-0.3, 0.3)):
-        kit.box(f"crate_batten_{n}", (0.06, d + 0.01, 0.05), (x, 0, h + 0.02), mat=wd, bevel=0.008,
-                parent=g)
-    # lid plank slid half across the top
-    kit.box("crate_lid", (0.5, 0.2, 0.03), (0.15, -0.1, h + 0.07), (0, 4, 18), wo, bevel=0.008,
-            parent=g)
+
+    def build_run(coords, name, along_y):
+        y = coords[0]
+        n = 0
+        while y < coords[1] - 0.1:
+            w = rng.uniform(0.17, 0.25)
+            gap = rng.uniform(0.01, 0.03)
+            lo, hi = y, min(y + w, coords[1])
+            y += w + gap
+            n += 1
+            if n in (4, 5, 9, 14):
+                continue    # missing
+            yc = (lo + hi) / 2
+            if along_y:
+                top_full = roof.surface(2.1, yc) - roof.UNDER - 0.04
+            else:
+                top_full = roof.surface(yc, 2.0) - roof.UNDER - 0.04
+            short = n in (2, 3, 6, 11, 12)
+            h = top_full * (rng.uniform(0.35, 0.75) if short else rng.uniform(0.93, 1.0))
+            slant = rng.uniform(0.08, 0.3) if short else rng.uniform(-0.02, 0.02)
+            lean = rng.uniform(-0.02, 0.03)
+            t = 0.032
+            if along_y:
+                x0, x1 = 2.095, 2.095 + t
+                m = geo.Mesh()
+                bot = [(x0, lo, 0.0), (x1, lo, 0.0), (x1, hi, 0.0), (x0, hi, 0.0)]
+                top = [(x0 + lean, lo, h), (x1 + lean, lo, h), (x1 + lean, hi, h - slant), (x0 + lean, hi, h - slant)]
+            else:
+                y0, y1 = 2.0, 2.0 + 0.0
+                m = geo.Mesh()
+                x_lo, x_hi = lo, hi
+                y0, y1 = 2.05 - t, 2.05
+                bot = [(x_lo, y0, 0.0), (x_hi, y0, 0.0), (x_hi, y1, 0.0), (x_lo, y1, 0.0)]
+                top = [(x_lo, y0 + lean, h), (x_hi, y0 + lean, h - slant), (x_hi, y1 + lean, h - slant),
+                       (x_lo, y1 + lean, h)]
+            m.prism(bot, top)
+            m.finish(f"{name}_{n}", wo if rng.random() < 0.7 else wd, root, bevel=0.005)
+
+    build_run((-0.9, 2.04), "side_board", True)
+    build_run((1.4, 2.08), "back_board", False)
+
+
+def _rafter_hangings(kit, mats, rng, root):
+    """Bundle of dried straw and an iron hook hanging from a rafter over the workshop end."""
+    straw = mats["straw"]
+    x, y = -0.95, 0.35
+    top = roof.surface(x, y) - roof.UNDER - 0.01
+    kit.cylinder("hook_pin", 0.012, 0.12, (x, y, top - 0.05), mat=mats["iron"], segments=6, parent=root)
+    kit.cylinder("straw_bundle", 0.055, 0.32, (x, y, top - 0.22), mat=straw, segments=8, radius_top=0.025,
+                 parent=root)
+    kit.cylinder("straw_bundle_end", 0.07, 0.12, (x, y, top - 0.42), mat=straw, segments=8, radius_top=0.05,
+                 parent=root)
 
 
 def build(kit, mats, rng):
-    wo, wd, iron, rope = mats["wood_old"], mats["wood_dark"], mats["iron"], mats["rope"]
-    j = lambda a: kit.jitter(rng, a)  # noqa: E731
     root = kit.group("shed")
-
-    # supports: two front posts under a header, three back posts under a wall plate
-    header_y = -1.25
-    header_z = roof_z(header_y) - UNDER - 0.11
-    for n, x in enumerate((-1.9, 1.9)):
-        kit.beam(f"front_post_{n}", (x, header_y, 0), (x + j(0.03), header_y + j(0.03),
-                 header_z - 0.11), (0.18, 0.18), wd, bevel=0.015, parent=root)
-        kit.beam(f"brace_{n}", (x * 0.99, header_y, 1.55), (x * 0.68, header_y, header_z - 0.05),
-                 (0.1, 0.1), wd, bevel=0.012, parent=root)
-    kit.box("header", (ROOF_W, 0.2, 0.22), (0, header_y, header_z), (0, 0, j(0.6)), wd,
-            bevel=0.015, parent=root)
-    plate_y = 1.3
-    plate_z = roof_z(plate_y) - UNDER - 0.1
-    kit.box("wall_plate", (ROOF_W, 0.2, 0.2), (0, plate_y, plate_z), mat=wd, bevel=0.015,
-            parent=root)
-    for n, x in enumerate((-1.95, 0.0, 1.95)):
-        kit.beam(f"back_post_{n}", (x, plate_y, 0), (x, plate_y, plate_z - 0.1), (0.16, 0.16),
-                 wd, bevel=0.015, parent=root)
-
-    # rafters
-    for n, x in enumerate((-1.95, -0.97, 0.0, 0.97, 1.95)):
-        y0, y1 = -1.55, 1.4
-        kit.beam(f"rafter_{n}", (x, y0, roof_z(y0) - 0.12), (x, y1, roof_z(y1) - 0.12), RAFTER,
-                 wd, bevel=0.01, parent=root)
-
-    # roof: upper course overlaps the lower one; one lower plank missing, one stub left
-    _course(kit, wo, root, rng, "up", 1.45, -0.15, 0.08, SLOPE_DEG + 1.5, 0.03)
-    _course(kit, wo, root, rng, "lo", 0.0, -1.5, 0.2, SLOPE_DEG - 1.5, 0.0, skip=(5,))
-    yc = -0.15 + 0.0
-    kit.box("roof_stub", (0.31, 0.5, THICK), (-ROOF_W / 2 + 0.346 * 5.5, yc, roof_z(yc) - sag(yc) - 0.03),
-            (SLOPE_DEG - 1.5, 0, 6), wo, bevel=0.01, parent=root)
-
-    # right wall: upright boards of uneven height
-    for k in range(9):
-        y = -1.15 + k * 0.285
-        full = roof_z(y) - UNDER
-        h = full * (rng.uniform(0.9, 1.0) if k not in (2, 6, 7) else rng.uniform(0.5, 0.7))
-        kit.box(f"wall_board_{k}", (0.045, 0.26, h), (2.05, y + j(0.01), h / 2),
-                (j(1.0), j(1.0), j(2.0)), wo, bevel=0.01, parent=root)
-
-    # plank partition: three stakes and four horizontal boards, forming a bin by the right wall
-    for n, y in enumerate((-0.5, 0.4, 1.2)):
-        kit.beam(f"partition_stake_{n}", (0.7, y, 0), (0.7 + j(0.02), y, 1.0 + j(0.08)),
-                 (0.07, 0.07), wd, bevel=0.01, parent=root)
-    for k in range(4):
-        length = 1.7 - rng.uniform(0, 0.15)
-        kit.box(f"partition_board_{k}", (0.04, length, 0.17),
-                (0.76, 0.4 + (1.7 - length) / 2 * rng.choice((-1, 1)), 0.2 + 0.2 * k + j(0.01)),
-                (j(1.5), j(1.0), j(1.5)), wo, bevel=0.01, parent=root)
-
-    _crate(kit, mats, rng, root)
-
-    # tools leaning on the right wall: two long poles, one with a pick head, one with a blade
-    for n, (y, h) in enumerate(((0.75, 1.95), (0.95, 1.8), (1.15, 1.9))):
-        bx = 1.55 + 0.1 * n
-        top = (1.98, y + 0.05, h)
-        kit.beam(f"tool_{n}", (bx, y, 0.04), top, (0.05, 0.05), wo if n != 1 else wd, bevel=0.008,
-                 parent=root)
-    kit.box("pick_head", (0.04, 0.34, 0.06), (1.97, 1.0, 1.95), (0, 0, 8), iron, bevel=0.008,
-            parent=root)
-    kit.box("blade", (0.04, 0.2, 0.26), (1.95, 1.18, 1.93 - 0.14), (4, 0, 0), iron, bevel=0.008,
-            parent=root)
-
-    # scraps: boards against the right front post, loose boards, a rope coil
-    kit.beam("leaning_board_a", (1.45, -1.0, 0.05), (1.82, -1.2, 1.35), (0.04, 0.2), wo, bevel=0.01,
-             parent=root)
-    kit.beam("leaning_board_b", (1.35, -1.0, 0.05), (1.72, -1.18, 1.2), (0.04, 0.17), wd,
-             bevel=0.01, parent=root)
-    kit.box("loose_board_a", (0.9, 0.16, 0.035), (-0.9, 0.85, 0.018), (0, 0, 22), wo, bevel=0.008,
-            parent=root)
-    kit.box("loose_board_b", (0.6, 0.14, 0.035), (-1.3, 0.55, 0.018), (0, 0, -35), wd, bevel=0.008,
-            parent=root)
-    kit.torus("rope_coil", 0.2, 0.035, (-0.5, 0.95, 0.07), (j(6), j(6), 0), rope, major_segments=18,
-              parent=root)
+    roof.frame(kit, mats, rng, root)
+    roof.shingles(kit, mats, rng, root)
+    roof.moss(kit, mats, rng, root)
+    roof.tarp(kit, mats, rng, root)
+    roof.eave_scraps(kit, mats, rng, root)
+    _frame(kit, mats, rng, root)
+    _side_wall(kit, mats, rng, root)
+    props.workbench(kit, mats, rng, root)
+    props.wall_shelves(kit, mats, rng, root)
+    props.tool_rack(kit, mats, rng, root)
+    props.rope_coil_hanging(kit, mats, root, (-2.07, -0.95, 1.85))
+    props.anvil(kit, mats, rng, root)
+    props.quench_tub(kit, mats, rng, root)
+    props.chopping_block(kit, mats, rng, root)
+    props.log_stack(kit, mats, rng, root)
+    props.crate_and_sacks(kit, mats, rng, root)
+    props.leaning_planks(kit, mats, rng, root)
+    props.litter(kit, mats, rng, root)
+    _rafter_hangings(kit, mats, rng, root)
     return root

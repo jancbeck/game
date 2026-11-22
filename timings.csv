@@ -34,5 +34,8 @@ agent,round5-clutter,900,981,2026-11-22T02:26:24
 agent,round5-propfix,900,1097,2026-11-22T02:28:20
 agent,round5-fire,900,1265,2026-11-22T02:31:08
 render,iter_005 (4 views),,54,2026-11-22T02:32:02
-iteration,round6-agents(4),720,-461,2026-11-22T02:44:19
+iteration,round6-agents(4),720,639,2026-11-22T02:44:19
 render,iter_006 (4 views),,59,2026-11-22T02:45:18
+iteration,round5-total(7 agents+integration),1500,1319,2026-11-22T02:32:02
+iteration,round7-agents(4)+fable,900,800,2026-11-22T02:59:26
+render,iter_007 (4 views),,83,2026-11-22T03:00:50

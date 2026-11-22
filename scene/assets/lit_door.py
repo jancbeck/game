@@ -31,7 +31,8 @@ LIGHTS = [
 
 
 def _case(kit, mats, rng, root):
-    stone = mats["stone_wall"]
+    from assets.gate_door import _dressed  # the gate's chiseled-stone variant of the wall material
+    stone = _dressed(mats["stone_wall"])
     courses = 5
     base = HEIGHT / courses
     for side in (-1, 1):

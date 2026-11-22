@@ -55,7 +55,9 @@ camera. Animation and multi-angle checks come in later rounds.
 - Use subagents in parallel for independent work.
 - A round is a best effort, not a theme. Do everything that can improve the
   image now, render, critique the result, and only then decide the next round.
-  Rounds run one at a time.
+  Rounds run one at a time. At the end of each round a separate advisor
+  (a Fable subagent) critiques only the finished renders, like showing them
+  to a colleague, without looking at code or data.
 - Log estimate against actual time in `timings.csv`.
 - **Audio round** after the last image round: generate the scene's sound
   effects (rain, fire, crows, wind, distant ambience) with both Stable Audio 3

@@ -8,9 +8,9 @@ lantern_hanging and lantern_standing do that, so a plan entry picks its variant 
   short chain, so its flame is about 0.47 m under the mount point.
 - standing: footprint centered on X/Y = 0, rests on Z = 0.
 
-The cage is four posts, two frames, a pyramid cap with a vent and a ring handle. Panes are left
-out so the flame shows. The flame is the only emitter; LIGHTS is set by build() to the flame of
-the chosen variant, and build_scene.py reads it after build().
+The cage is four posts, two frames, a pyramid cap with a vent and a ring handle. Four horn panes
+glow with the `fire` material. The flame and the panes are the only emitters. LIGHTS is set by
+build() to the chosen variant, and build_scene.py reads it after build().
 """
 
 import math
@@ -18,13 +18,14 @@ import math
 from . import _fire
 
 COLOR = (1.0, 0.50, 0.16)
-WATTS = 60.0
+WATTS_STANDING = 25.0      # a standing lantern lights the surface it sits on from 0.15 m: keep it low
+WATTS_HANGING = 40.0       # a hanging one is 0.4 m from the wall and lights a wider patch
 FLAME_Z = 0.155            # flame center above the lantern's base
 ARM = 0.42                 # how far the arm reaches from the wall
 HANG_Z0 = -0.625           # base of a hanging lantern relative to the mount point
 
-LIGHTS_STANDING = [((0.0, 0.0, FLAME_Z), COLOR, WATTS)]
-LIGHTS_HANGING = [((0.0, -ARM, HANG_Z0 + FLAME_Z), COLOR, WATTS)]
+LIGHTS_STANDING = [((0.0, 0.0, FLAME_Z), COLOR, WATTS_STANDING)]
+LIGHTS_HANGING = [((0.0, -ARM, HANG_Z0 + FLAME_Z), COLOR, WATTS_HANGING)]
 LIGHTS = LIGHTS_STANDING
 
 
@@ -35,7 +36,7 @@ def _lantern(kit, mats, rng, root, x, y, z0, sway):
     grp.rotation_euler = (math.radians(sway[0]), math.radians(sway[1]), math.radians(sway[2]))
     h = 0.07            # post offset from the center
     top = 0.285         # top frame height
-    bar = 0.012
+    bar = 0.016
 
     # base pan with a lip, then three little feet
     kit.box("pan", (0.175, 0.175, 0.022), (0, 0, 0.011), mat=iron, bevel=0.004, parent=grp)
@@ -51,6 +52,14 @@ def _lantern(kit, mats, rng, root, x, y, z0, sway):
         kit.box(f"{name}_x1", (2 * h + t, t, t), (0, h, z), mat=iron, parent=grp)
         kit.box(f"{name}_y0", (t, 2 * h + t, t), (-h, 0, z), mat=iron, parent=grp)
         kit.box(f"{name}_y1", (t, 2 * h + t, t), (h, 0, z), mat=iron, parent=grp)
+
+    # horn panes: warm translucent glow between the posts (no shadow, so the flame's light escapes)
+    zc, ph = (0.06 + top) / 2, top - 0.07
+    for i, sy in enumerate((-1, 1)):
+        kit.box(f"pane_y{i}", (2 * h - 0.012, 0.004, ph), (0, sy * (h - 0.004), zc), mat=fire,
+                parent=grp)
+        kit.box(f"pane_x{i}", (0.004, 2 * h - 0.012, ph), (sy * (h - 0.004), 0, zc), mat=fire,
+                parent=grp)
 
     # hinged glass door on the front: a thin vertical bar and its latch
     kit.box("door_bar", (0.008, 0.008, top - 0.05), (0.0, -h - 0.004, 0.17), mat=iron, parent=grp)

@@ -58,7 +58,7 @@ SPECS = {
     "moss": {"kind": "noise", "a": (0.020, 0.030, 0.012), "b": (0.060, 0.080, 0.030),
              "scale": 30.0, "rough": (0.6, 0.9), "bump": 0.3},
     # falling rain streaks and splash droplets: faint, cool, see-through
-    "rain": {"kind": "emission", "color": (0.55, 0.62, 0.75), "strength": 0.25},
+    "rain": {"kind": "emission", "color": (0.55, 0.62, 0.75), "strength": 0.12},
     # smoke above fires; scene/mats/smoke.py turns it into a volume
     "smoke": {"kind": "noise", "a": (0.05, 0.05, 0.05), "b": (0.12, 0.12, 0.12),
               "scale": 3.0, "rough": (1.0, 1.0), "bump": 0.0},
