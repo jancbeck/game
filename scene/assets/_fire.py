@@ -25,13 +25,13 @@ def _link(ob, parent):
 
 def flame(kit, mat, parent, name, base, height, radius, lean=(0.0, 0.0), twist=1.2, phase=0.0,
           flat=0.55, curl=0.18, rings=16, sides=12):
-    """Tapered flame tongue, smooth shaded.
+    """Tapered flame tongue, smooth shaded. The object origin is the base of the tongue.
 
     Elliptical rings (width `radius`, depth `flat` of it) swell near the base and shrink to a
     point. The spine leans quadratically by `lean` (meters per meter of height), curls at
     the tip by `curl` and wobbles with `phase`; the rings twist by `twist` radians.
     """
-    bx, by, bz = base
+    bx = by = bz = 0.0       # mesh is built around its own base; the object sits at `base`
     verts, faces = [], []
     for i in range(rings):
         t = i / rings
@@ -59,7 +59,7 @@ def flame(kit, mat, parent, name, base, height, radius, lean=(0.0, 0.0), twist=1
     for k in range(sides):
         faces.append((top + k, top + (k + 1) % sides, apex))
     faces.append(tuple(range(sides))[::-1])
-    ob = kit.mesh(name, verts, faces, mat=mat, parent=parent)
+    ob = kit.mesh(name, verts, faces, loc=base, mat=mat, parent=parent)
     for p in ob.data.polygons:
         p.use_smooth = True
     ob.visible_shadow = False
@@ -74,7 +74,7 @@ def sparks(kit, mat, parent, name, rng, count, origin, height, spread, wind, siz
     """
     bm = bmesh.new()
     heat = []
-    ox, oy, oz = origin
+    ox = oy = oz = 0.0       # points are relative to the emitter; the object sits at `origin`
     for _ in range(count):
         t = rng.random() ** 1.5
         ang = rng.uniform(0, 2 * math.pi)
@@ -102,7 +102,17 @@ def sparks(kit, mat, parent, name, rng, count, origin, height, spread, wind, siz
     attr = me.attributes.new("spark", "FLOAT", "POINT")
     attr.data.foreach_set("value", heat)
     me.materials.append(mat)
-    return _link(bpy.data.objects.new(name, me), parent)
+    ob = _link(bpy.data.objects.new(name, me), parent)
+    ob.location = origin
+    return ob
+
+
+def plume_point(base, height, wind, lean_deg, frac):
+    """Point `frac` of the way up a smoke cylinder made by smoke() with the same arguments."""
+    yaw = math.atan2(wind[1], wind[0])
+    tilt = math.radians(lean_deg)
+    axis = Vector((math.sin(tilt) * math.cos(yaw), math.sin(tilt) * math.sin(yaw), math.cos(tilt)))
+    return Vector(base) + axis * (height * frac)
 
 
 def smoke(kit, mat, parent, name, base, height, radius, wind, lean_deg):
@@ -111,14 +121,11 @@ def smoke(kit, mat, parent, name, base, height, radius, wind, lean_deg):
     The `smoke` material shapes the plume inside it (narrow at the base, wider and bending
     along the object's +X at the top) and fades to nothing before the walls, so the
     cylinder itself never shows. The object is yawed so +X points along `wind` (x, y) and
-    tilted by `lean_deg` that way.
+    tilted by `lean_deg` that way, about `base`.
     """
     yaw = math.degrees(math.atan2(wind[1], wind[0]))
     tilt = math.radians(lean_deg)
-    # tilt about the base point: the cylinder's center moves by half the height along the axis
-    axis = Vector((math.sin(tilt) * math.cos(math.radians(yaw)),
-                   math.sin(tilt) * math.sin(math.radians(yaw)), math.cos(tilt)))
-    center = Vector(base) + axis * (height / 2)
+    center = plume_point(base, height, wind, lean_deg, 0.5)
     ob = kit.cylinder(name, radius, height, tuple(center), mat=mat, segments=24, parent=parent)
     ob.rotation_mode = "QUATERNION"
     ob.rotation_quaternion = (Euler((0, 0, math.radians(yaw))).to_quaternion()

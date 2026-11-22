@@ -268,7 +268,8 @@ def build_props(plan, mats, check_scale):
             holes.append((loc, math.radians(p.get("rot_z", 0)), 0.62 * s, 0.62 * s))
 
     for i, (key, m) in enumerate(entries(plan["mounted"])):
-        place_asset(key, mats, Vector(m["pos"]), m.get("rot_z", 0), m.get("scale", 1.0), seed=100 + i)
+        place_asset(key, mats, Vector(m["pos"]), m.get("rot_z", 0), m.get("scale", 1.0),
+                    seed=zlib.crc32(key.encode()))
 
     crows = plan["crows"]
     rng = random.Random(crows.get("seed", 0))
@@ -529,6 +530,8 @@ def _inside(x, y, poly):
 def render(out_path, spec):
     sc = bpy.context.scene
     sc.render.engine = spec.get("engine", "BLENDER_EEVEE")
+    # every prop light casts shadows; the default 512 MB pool overflows with a dozen lights
+    sc.eevee.shadow_pool_size = "1024"
     sc.eevee.taa_render_samples = spec.get("samples", 64)
     if spec.get("raytracing") and hasattr(sc.eevee, "use_raytracing"):
         sc.eevee.use_raytracing = True

@@ -13,9 +13,9 @@
   "environment": {
     "_doc": "Blue hour just after sunset under rain cloud: sky gradient from a dim warm-grey horizon glow to deep blue overhead lights the scene and the puddles; 'moon' is the residual skylight from the west, soft and low (angle_deg). haze is a mist box.",
     "sky_color": [
-      0.035,
-      0.05,
-      0.09
+      0.09,
+      0.115,
+      0.18
     ],
     "ambient_strength": 3.0,
     "moon": {
@@ -46,9 +46,9 @@
         -3.5,
         14
       ],
-      "falloff_m": 3.0,
-      "ground_density": 0.03,
-      "density": 0.003,
+      "falloff_m": 2.5,
+      "ground_density": 0.07,
+      "density": 0.002,
       "color": [
         0.45,
         0.5,
@@ -63,7 +63,7 @@
       0.27,
       0.28
     ],
-    "horizon_falloff": 0.45
+    "horizon_falloff": 0.8
   },
   "prop_light_scale": 1.0,
   "post": {

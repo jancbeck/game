@@ -32,18 +32,20 @@ RING_CELLS = 1.8  # rain rings: one per cell, cells per meter
 RING_TILT = 0.010  # meters of height of the rings
 
 STONE_COLORS = [  # ramp over the per-stone random value
-    (0.00, (0.055, 0.042, 0.024)),  # dark brown
-    (0.30, (0.105, 0.080, 0.042)),  # olive brown
-    (0.55, (0.135, 0.108, 0.062)),  # light worn ochre-grey
-    (0.78, (0.100, 0.090, 0.072)),  # neutral grey
-    (1.00, (0.068, 0.064, 0.060)),  # dark grey
+    (0.00, (0.056, 0.046, 0.026)),  # dark brown
+    (0.30, (0.108, 0.092, 0.048)),  # olive brown
+    (0.55, (0.145, 0.125, 0.074)),  # light worn ochre-grey
+    (0.78, (0.108, 0.100, 0.084)),  # neutral grey
+    (1.00, (0.072, 0.069, 0.066)),  # dark grey
 ]
 MUD_DARK = (0.034, 0.025, 0.011)
-MUD_LIGHT = (0.085, 0.064, 0.028)
-DAMP_TINT = (0.66, 0.62, 0.52)
-PUDDLE_TINT = (0.52, 0.50, 0.44)  # submerged stone and mud, muddy water
+MUD_LIGHT = (0.085, 0.070, 0.030)
+DAMP_TINT = (0.70, 0.67, 0.56)
+PUDDLE_TINT = (0.50, 0.50, 0.44)  # submerged stone and mud seen through the water
+WATER_COLOR = (0.085, 0.082, 0.068)  # silt suspended in the puddle, lit by the sky
+TURBIDITY = 0.55  # how much of a puddle's color is silt rather than the stones below
 ROUGH_DRY, ROUGH_DAMP, ROUGH_WET = 0.72, 0.38, 0.045
-PUDDLE_SPECULAR = 0.8  # Specular IOR Level in puddles (0.5 is the neutral default)
+PUDDLE_SPECULAR = 1.0  # Specular IOR Level in puddles (0.5 is the neutral default)
 
 
 def _link(nt, sock, value):
@@ -194,7 +196,8 @@ def build(mat, nt, bsdf):
     mud_tone.color_ramp.elements[1].color = (*MUD_LIGHT, 1)
     color = _mix(nt, mud, stone, mud_tone.outputs["Color"])
     color = _mix(nt, damp, color, DAMP_TINT, "MULTIPLY")
-    color = _mix(nt, puddle, color, PUDDLE_TINT, "MULTIPLY")
+    submerged = _mix(nt, 1.0, color, PUDDLE_TINT, "MULTIPLY")
+    color = _mix(nt, puddle, color, _mix(nt, TURBIDITY, submerged, WATER_COLOR))
     nt.links.new(color, bsdf.inputs["Base Color"])
 
     # ---- roughness and specular: dry stone, damp film, mirror water ----

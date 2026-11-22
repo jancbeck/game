@@ -12,10 +12,12 @@ and the doors: a lattice of iron bars with spiked feet.
 
 import math
 
+import bpy
+
 HALF = 1.5  # half the opening width, also the arch radius
 SPRING = 3.0  # height where the arch starts
 BACK = 0.3  # back face of the surround stones, front face of the door
-VOUSSOIRS = 11
+VOUSSOIRS = 9
 
 
 def _wedge(kit, name, a0, a1, r0, r1, y0, y1, mat, parent):
@@ -34,52 +36,67 @@ def _wedge(kit, name, a0, a1, r0, r1, y0, y1, mat, parent):
         (v(0, 0, 0), v(1, 0, 0), v(1, 1, 0), v(0, 1, 0)),
         (v(0, 0, 1), v(0, 1, 1), v(1, 1, 1), v(1, 0, 1)),
     ]
-    return kit.mesh(name, verts, faces, mat=mat, parent=parent, bevel=0.02)
+    return kit.mesh(name, verts, faces, mat=mat, parent=parent, bevel=0.03)
 
 
-def _front(rng):
-    """Front face of a surround stone: 0.1-0.2 m proud of the wall."""
-    return -rng.uniform(0.10, 0.20)
+def _dressed(mat):
+    """Copy of the wall material with `dressed` on: one chiseled stone per piece, paler than the rubble."""
+    copy = bpy.data.materials.get("stone_dressed")
+    if copy is None:
+        copy = mat.copy()
+        copy.name = "stone_dressed"
+        copy.node_tree.nodes["dressed"].outputs[0].default_value = 1.0
+    return copy
+
+
+FRONT = 0.13  # surround stones stand this far proud of the wall face
+KEY_FRONT = 0.22  # the keystone stands further out
+RING = 0.55  # radial depth of the arch ring
+KEY_RING = 0.85  # the keystone reaches higher
+KEY_SPAN = 0.15  # keystone angle as a share of the half circle
 
 
 def _surround(kit, mats, rng, root):
-    stone = mats["stone_wall"]
+    stone = _dressed(mats["stone_wall"])
 
-    # Arch ring: odd count so the middle stone is the keystone.
-    step = math.pi / VOUSSOIRS
-    gap = 0.012
-    key = VOUSSOIRS // 2
-    for i in range(VOUSSOIRS):
-        r1 = HALF + 0.50 + kit.jitter(rng, 0.04) + (0.06 if i % 2 == 0 else 0.0)
-        if i == key:
-            r1 = HALF + 0.72
-        y0 = _front(rng)
-        _wedge(kit, f"voussoir_{i}", i * step + gap, (i + 1) * step - gap,
-               HALF + kit.jitter(rng, 0.008), r1, y0, BACK, stone, root)
+    # Arch ring: odd count so the middle stone is the keystone. The keystone is wider,
+    # taller and further out; the others are equal and alternate a little in height.
+    n = VOUSSOIRS
+    key = n // 2
+    key_span = KEY_SPAN * math.pi
+    span = (math.pi - key_span) / (n - 1)
+    gap = 0.014
+    a0 = 0.0
+    for i in range(n):
+        w = key_span if i == key else span
+        r1 = HALF + (KEY_RING if i == key else RING + (0.07 if i % 2 else 0.0))
+        front = KEY_FRONT if i == key else FRONT
+        _wedge(kit, f"voussoir_{i}", a0 + gap, a0 + w - gap, HALF + kit.jitter(rng, 0.004), r1,
+               -front, BACK, stone, root)
+        a0 += w
 
-    # Jamb stones: courses of alternating width up to the impost.
+    # Jamb stones: courses of alternating width up to the impost (long-and-short work).
     top = SPRING - 0.2
-    courses = 6
+    courses = 5
     base = top / courses
     for side in (-1, 1):
         z = 0.0
         for c in range(courses):
-            h = base + kit.jitter(rng, 0.05) if c < courses - 1 else top - z
-            width = 0.62 if c % 2 == 0 else 0.92
-            width += kit.jitter(rng, 0.04)
-            y0 = _front(rng)
+            h = base + kit.jitter(rng, 0.04) if c < courses - 1 else top - z
+            width = 0.70 if c % 2 == 0 else 1.05
+            width += kit.jitter(rng, 0.03)
             kit.box(f"jamb_{'R' if side > 0 else 'L'}{c}",
-                    (width, BACK - y0, h - 0.016),
-                    (side * (HALF + width / 2), (y0 + BACK) / 2, z + h / 2),
-                    mat=stone, bevel=0.02, parent=root)
+                    (width, BACK + FRONT, h - 0.03),
+                    (side * (HALF + width / 2), (BACK - FRONT) / 2, z + h / 2),
+                    mat=stone, bevel=0.03, parent=root)
             z += h
 
     # Imposts mark where the arch springs from the jambs.
     for side in (-1, 1):
-        w = 0.86
-        kit.box(f"impost_{'R' if side > 0 else 'L'}", (w, BACK + 0.26, 0.2),
-                (side * (HALF - 0.06 + w / 2), (BACK - 0.26) / 2, SPRING - 0.1),
-                mat=stone, bevel=0.02, parent=root)
+        w = 1.0
+        kit.box(f"impost_{'R' if side > 0 else 'L'}", (w, BACK + 0.28, 0.22),
+                (side * (HALF - 0.06 + w / 2), (BACK - 0.28) / 2, SPRING - 0.1),
+                mat=stone, bevel=0.03, parent=root)
 
     kit.box("sill", (2 * HALF, 0.65, 0.07), (0, 0.025, 0.035), mat=stone, bevel=0.015, parent=root)
 

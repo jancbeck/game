@@ -9,8 +9,9 @@ the position inside its bounding box, so the plume is the same on any cylinder s
   fall-off to zero well before the cylinder wall, so the mesh never shows as an edge.
 - Warped, vertically stretched noise breaks the column into billows.
 
-Lighting comes from the scene (point lights of the fires, moonlight). On top of that the
-foot of the plume glows faintly orange, as if lit from the fire below.
+Smoke is dark grey, so it shows only where the scene lights it: warm near the fire's
+point lights, a little cool from the moon. A faint orange glow at the foot stands in for
+light bounced up from the flames.
 """
 
 import sys
@@ -21,12 +22,12 @@ import bpy
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _wood as w  # noqa: E402
 
-DENSITY = 3.2           # peak density per meter; the column is subtle at this value
+DENSITY = 3.0            # peak density per meter
 BEND = 0.30              # axis offset at the top, in cylinder radii
 RADIUS_BASE, RADIUS_TOP = 0.28, 0.66   # plume radius as a fraction of the cylinder radius
-COLOR = (0.50, 0.50, 0.54)
+COLOR = (0.24, 0.22, 0.20)   # dark grey: moonlight alone barely lifts it
 GLOW = (1.0, 0.36, 0.08)
-GLOW_STRENGTH = 0.06
+GLOW_STRENGTH = 0.07
 
 
 def _smooth(nt, value, lo, hi, to_lo=0.0, to_hi=1.0):
@@ -77,7 +78,7 @@ def build(mat, nt, bsdf):
     # billows: noise stretched along the plume, warped by its own distortion
     stretch = w.vm(nt, "MULTIPLY", obj, (1.15, 1.15, 0.55))
     billow = _smooth(nt, _noise(nt, stretch.outputs[0], 1.0, 6.0, 0.55, 0.9), 0.30, 0.72)
-    shape = w.math(nt, "ADD", 0.18, w.math(nt, "MULTIPLY", billow, 0.82))
+    shape = w.math(nt, "ADD", 0.08, w.math(nt, "MULTIPLY", billow, 0.92))
 
     density = w.math(nt, "MULTIPLY",
                      w.math(nt, "MULTIPLY", w.math(nt, "MULTIPLY", edge, fade_in), fade_out),
@@ -85,7 +86,7 @@ def build(mat, nt, bsdf):
 
     vol = nt.nodes.new("ShaderNodeVolumePrincipled")
     vol.inputs["Color"].default_value = (*COLOR, 1.0)
-    vol.inputs["Anisotropy"].default_value = 0.3
+    vol.inputs["Anisotropy"].default_value = 0.15
     nt.links.new(density, vol.inputs["Density"])
     vol.inputs["Emission Color"].default_value = (*GLOW, 1.0)
     glow = w.map_range(nt, z, 0.0, 0.5, GLOW_STRENGTH, 0.0)

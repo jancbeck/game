@@ -5,17 +5,22 @@ Texture coordinates come from the object-space face normal. A wall face uses
 ashlar on its sides and flagstones on its top. Object coordinates are meters
 because kit.py keeps object scale at 1.
 
+A material copy with the `dressed` value node set to 1 shows single chiseled stones
+instead of the block pattern (used by the gate arch).
+
 Layers, bottom to top:
-  1. block or flag pattern: joint mask, chipped rim, per-stone random, height
+  1. block or flag pattern: joint mask, chipped rim, per-stone random, height;
+     courses of random height, some blocks cut in two
   2. cool grey stone color with per-stone and within-stone variation
   3. grime: vertical rain streaks and a dark band under the top edge
   4. damp: dark, glossy stone near the ground, patchy wet flags on tops
   5. moss: in joints and on block edges near the base, patches on tops
 """
 
-PERIOD = 1.25  # height in m that holds 4 courses, each period splits it differently
-COURSE_MIN = 0.55  # a course weighs COURSE_MIN + random, so heights run about 0.17-0.52 m
-BLOCK_LEN = (0.42, 0.95)  # nominal block length per course in m
+PERIOD = 1.5  # height in m that holds 4 courses, each period splits it differently
+COURSE_MIN = 0.40  # a course weighs COURSE_MIN + random, so heights run about 0.2-0.7 m
+BLOCK_LEN = (0.50, 1.15)  # nominal block length per course in m
+SPLIT = (0.38, 0.30)  # share of wide blocks cut in two by a vertical joint, of tall blocks by a horizontal one
 JITTER = 0.40  # how far vertical joints wander from the nominal spacing, as a share of the length
 JOINT = 0.05  # width of the soft edge band around each block, in m
 JOINT_CUT = (0.55, 0.82)  # edge value range that turns into dark mortar
@@ -30,16 +35,18 @@ MUD = (0.018, 0.016, 0.011)  # dirt in flagstone joints
 CHIP = (0.210, 0.214, 0.220)  # fresh broken stone along chipped edges
 MOSS = (0.030, 0.046, 0.018)
 MOSS_DRY = (0.060, 0.072, 0.034)
-GRIME = (0.30, 0.32, 0.35)  # multiplier under streaks
+GRIME = (0.40, 0.42, 0.45)  # multiplier under streaks
 DAMP = (0.46, 0.50, 0.55)  # multiplier on wet stone
-BLOCK_COLORS = [  # ramp over the per-block random value
-    (0.00, (0.022, 0.026, 0.032)),  # deep slate
-    (0.22, (0.060, 0.068, 0.078)),  # cool grey
-    (0.42, (0.150, 0.156, 0.160)),  # pale cool grey
-    (0.58, (0.062, 0.078, 0.064)),  # olive grey
-    (0.76, (0.100, 0.090, 0.080)),  # brown grey
-    (1.00, (0.040, 0.050, 0.068)),  # blue grey
+BLOCK_COLORS = [  # ramp over the per-block random value; a narrow value range keeps the wall calm
+    (0.00, (0.040, 0.046, 0.054)),  # dark slate
+    (0.25, (0.062, 0.069, 0.078)),  # cool grey
+    (0.45, (0.090, 0.094, 0.100)),  # pale cool grey
+    (0.62, (0.056, 0.067, 0.058)),  # olive grey
+    (0.80, (0.078, 0.073, 0.068)),  # brown grey
+    (1.00, (0.048, 0.056, 0.070)),  # blue grey
 ]
+COOL = (0.92, 1.0, 1.08)  # multiplier on stone color, keeps torch-lit faces from going orange
+DRESSED_GAIN = 1.35  # dressed stone (arch, jambs) is paler than the rubble around it
 
 
 def _link(nt, sock, value):
@@ -118,7 +125,7 @@ def _coursed_blocks(nt, u, v):
     wob = _split(nt, _noise(nt, _combine(nt, u, v), 11.0, 2.0, color=True))
     u1 = _math(nt, "MULTIPLY_ADD", _math(nt, "SUBTRACT", wob[0], 0.5), EDGE_WOBBLE[0], u)
     v1 = _math(nt, "MULTIPLY_ADD", _math(nt, "SUBTRACT", wob[1], 0.5), EDGE_WOBBLE[1], v)
-    v_w = _math(nt, "MULTIPLY_ADD", _noise(nt, v, 0.9, 1.0, "1D"), 0.12, v1)  # gently wavy courses
+    v_w = _math(nt, "MULTIPLY_ADD", _noise(nt, v, 0.9, 1.0, "1D"), 0.18, v1)  # gently wavy courses
 
     # four courses per period, with random shares of the period height
     t_full = _math(nt, "MULTIPLY", v_w, 1.0 / PERIOD)
@@ -149,10 +156,31 @@ def _coursed_blocks(nt, u, v):
         return _math(nt, "MULTIPLY", length, _math(nt, "MULTIPLY_ADD", _math(nt, "SUBTRACT", _hash(nt, i, row, 5.5), 0.5),
                                                     JITTER, i))
 
-    block = _math(nt, "SUBTRACT", c, _math(nt, "LESS_THAN", p, joint_x(c)))  # index of the block under p
+    # index of the block under p: jittered joints can move into the neighbouring slot either way
+    block = _math(nt, "ADD", _math(nt, "SUBTRACT", c, _math(nt, "LESS_THAN", p, joint_x(c))),
+                  _math(nt, "GREATER_THAN", p, joint_x(_math(nt, "ADD", c, 1.0))))
     x0, x1 = joint_x(block), joint_x(_math(nt, "ADD", block, 1.0))
     du = _math(nt, "MINIMUM", _math(nt, "SUBTRACT", p, x0), _math(nt, "SUBTRACT", x1, p))
-    rand = _hash(nt, block, row, 9.5)
+    width = _math(nt, "SUBTRACT", x1, x0)
+    # wide blocks are sometimes cut in two by a vertical joint, tall ones by a horizontal joint
+    cut_v = _math(nt, "MULTIPLY", _math(nt, "GREATER_THAN", _hash(nt, block, row, 7.5), 1.0 - SPLIT[0]),
+                  _math(nt, "GREATER_THAN", width, 0.6))
+    mid_u = _math(nt, "ADD", _math(nt, "MULTIPLY", _math(nt, "ADD", x0, x1), 0.5),
+                  _math(nt, "MULTIPLY", _math(nt, "SUBTRACT", _hash(nt, block, row, 6.5), 0.5),
+                        _math(nt, "MULTIPLY", width, 0.25)))
+    du = _math(nt, "MINIMUM", du, _lerp(nt, cut_v, 9.0, _math(nt, "ABSOLUTE", _math(nt, "SUBTRACT", p, mid_u))))
+    height_m = _math(nt, "MULTIPLY", _math(nt, "SUBTRACT", end, start), PERIOD)
+    cut_h = _math(nt, "MULTIPLY", _math(nt, "GREATER_THAN", _hash(nt, block, row, 3.3), 1.0 - SPLIT[1]),
+                  _math(nt, "GREATER_THAN", height_m, 0.34))
+    mid_t = _math(nt, "ADD", _math(nt, "MULTIPLY", _math(nt, "ADD", start, end), 0.5),
+                  _math(nt, "MULTIPLY", _math(nt, "SUBTRACT", _hash(nt, block, row, 4.5), 0.5),
+                        _math(nt, "MULTIPLY", _math(nt, "SUBTRACT", end, start), 0.25)))
+    dv = _math(nt, "MINIMUM", dv, _lerp(nt, cut_h, 9.0, _math(
+        nt, "MULTIPLY", _math(nt, "ABSOLUTE", _math(nt, "SUBTRACT", t, mid_t)), PERIOD)))
+    # each piece of a cut block is its own stone
+    piece = _math(nt, "ADD", _math(nt, "MULTIPLY", _math(nt, "GREATER_THAN", p, mid_u), cut_v),
+                  _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", _math(nt, "GREATER_THAN", t, mid_t), cut_h), 2.0))
+    rand = _hash(nt, _math(nt, "MULTIPLY_ADD", piece, 0.37, block), row, 9.5)
 
     edge = _range(nt, _math(nt, "MINIMUM", du, dv), 0.0, JOINT, 1.0, 0.0, smooth=True)  # 1 on joint lines
     grid = _combine(nt, p, v_w)
@@ -201,11 +229,18 @@ def build(mat, nt, bsdf):
     side = _math(nt, "SUBTRACT", 1.0, top)
 
     # ---- patterns ----
+    # `dressed` is 1 on stones that are single chiseled pieces (arch ring, jambs): no block
+    # pattern, a paler tone and a random tone per object. Callers copy the material and set it.
+    sw = nt.nodes.new("ShaderNodeValue")
+    sw.name = "dressed"
+    dressed = sw.outputs[0]
+    plain = _math(nt, "SUBTRACT", 1.0, dressed)
+    obj_rand = _node(nt, "ShaderNodeObjectInfo").outputs["Random"]
     w_joint, w_rim, w_rand, w_dome, grid = _coursed_blocks(nt, u, v)
     f_joint, f_rim, f_rand, f_worn, fgrid = _flagstones(nt, u, v)
-    joint = _lerp(nt, top, w_joint, f_joint)
-    rim = _lerp(nt, top, w_rim, f_rim)
-    rand = _lerp(nt, top, w_rand, f_rand)
+    joint = _math(nt, "MULTIPLY", _lerp(nt, top, w_joint, f_joint), plain)
+    rim = _math(nt, "MULTIPLY", _lerp(nt, top, w_rim, f_rim), plain)
+    rand = _lerp(nt, dressed, _lerp(nt, top, w_rand, f_rand), obj_rand)
     pat = _combine(nt, _lerp(nt, top, _split(nt, grid)[0], _split(nt, fgrid)[0]),
                    _lerp(nt, top, _split(nt, grid)[1], _split(nt, fgrid)[1]))
 
@@ -218,9 +253,11 @@ def build(mat, nt, bsdf):
     for p, c in BLOCK_COLORS[1:-1]:
         e = ramp.color_ramp.elements.new(p)
         e.color = (*c, 1)
-    mottle = _range(nt, _noise(nt, pat, 5.5, 5.0, rough=0.6), 0.25, 0.75, 0.50, 1.40)
+    mottle = _range(nt, _noise(nt, pat, 5.5, 5.0, rough=0.6), 0.25, 0.75, 0.68, 1.30)
     speckle = _range(nt, _noise(nt, pos, 40.0, 3.0), 0.35, 0.65, 0.62, 1.20)  # dark pits and pale grains
     stone = _mix(nt, 1.0, ramp.outputs["Color"], _math(nt, "MULTIPLY", mottle, speckle), "MULTIPLY")
+    stone = _mix(nt, 1.0, stone, COOL, "MULTIPLY")
+    stone = _mix(nt, dressed, stone, _mix(nt, 1.0, stone, (DRESSED_GAIN,) * 3, "MULTIPLY"))
     chip = _math(nt, "MULTIPLY", rim, _range(nt, _noise(nt, pos, 26.0, 3.0), 0.46, 0.64))
     stone = _mix(nt, _math(nt, "MULTIPLY", chip, 0.7), stone, CHIP)
     # old repairs and weathering: large patches lighter and darker
@@ -237,8 +274,8 @@ def build(mat, nt, bsdf):
     sv2 = _node(nt, "ShaderNodeMapping", {"Vector": pos, "Scale": (19.0, 19.0, 1.6)}).outputs[0]
     streak_b = _range(nt, _noise(nt, sv2, 1.0, 2.0, rough=0.5), 0.55, 0.70, 0.0, 1.0)
     top_band = _range(nt, _split(nt, gen)[2], 0.93, 1.0, 0.0, 0.8, smooth=True)
-    grime = _math(nt, "MULTIPLY", _math(nt, "MAXIMUM", _math(nt, "MAXIMUM", _math(nt, "MULTIPLY", streak_a, 0.8),
-                                                             _math(nt, "MULTIPLY", streak_b, 0.55)), top_band),
+    grime = _math(nt, "MULTIPLY", _math(nt, "MAXIMUM", _math(nt, "MAXIMUM", _math(nt, "MULTIPLY", streak_a, 0.6),
+                                                             _math(nt, "MULTIPLY", streak_b, 0.35)), top_band),
                   side)
     color = _mix(nt, grime, color, GRIME, "MULTIPLY")
 
@@ -252,6 +289,10 @@ def build(mat, nt, bsdf):
     damp = _math(nt, "MAXIMUM", _lerp(nt, top, _math(nt, "MAXIMUM", _math(nt, "MULTIPLY", grime, 0.8),
                                                     _math(nt, "MULTIPLY", base, 0.9)), wet_top),
                  _math(nt, "MULTIPLY", base, 0.6))
+    # gloss follows the ground wetness and the wet flags only: glossy streaks would turn into
+    # pale ice where a wall is seen at a grazing angle
+    gloss = _math(nt, "MAXIMUM", _lerp(nt, top, _math(nt, "MULTIPLY", grime, 0.25), wet_top),
+                  _math(nt, "MULTIPLY", base, 0.7))
     color = _mix(nt, _math(nt, "MULTIPLY", damp, 0.9), color, DAMP, "MULTIPLY")
 
     # ---- moss: joints and block edges near the base, patches on tops ----
@@ -265,16 +306,17 @@ def build(mat, nt, bsdf):
     moss_col = _mix(nt, _range(nt, _noise(nt, pos, 7.0, 2.0), 0.3, 0.7), MOSS, MOSS_DRY)
     color = _mix(nt, moss, color, moss_col)
     nt.links.new(color, bsdf.inputs["Base Color"])
+    bsdf.inputs["Specular IOR Level"].default_value = 0.25  # rough stone: little sheen at grazing angles
 
     # ---- surface: glossy where damp, matte in joints and moss ----
-    rough = _range(nt, damp, 0.0, 1.0, 0.90, 0.42)
+    rough = _range(nt, gloss, 0.0, 1.0, 0.90, 0.42)
     rough = _lerp(nt, joint, rough, 0.95)
     rough = _lerp(nt, moss, rough, 0.92)
     nt.links.new(rough, bsdf.inputs["Roughness"])
 
     # ---- relief: domed blocks, dished flags, recessed joints, fuzzy moss, grain ----
     grain = _noise(nt, pos, 17.0, 5.0, rough=0.62)
-    form = _lerp(nt, top, _math(nt, "MULTIPLY", w_dome, 0.55), _math(nt, "MULTIPLY", f_worn, 0.9))
+    form = _math(nt, "MULTIPLY", _lerp(nt, top, _math(nt, "MULTIPLY", w_dome, 0.55), _math(nt, "MULTIPLY", f_worn, 0.9)), plain)
     height = _math(nt, "ADD", _math(nt, "MULTIPLY_ADD", grain, 0.45, form),
                    _math(nt, "MULTIPLY", moss, 0.35))
     height = _math(nt, "MULTIPLY", height, _math(nt, "SUBTRACT", 1.0, _math(nt, "MULTIPLY", joint, 0.45)))

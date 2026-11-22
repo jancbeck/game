@@ -1,23 +1,28 @@
 """Iron fire basket on four splayed legs: staves, charred logs, glowing coals, a big fire.
 
 Footprint is centered on X/Y = 0, rests on Z = 0, rim at about 0.8 m. Above the fire:
-flame tongues, drifting embers and a smoke column about 4 m high that leans with the
-wind toward -Y (out of the open front of the shed it stands in).
+flame tongues, drifting embers and a smoke plume. The plume rises under the shed roof,
+slides out below the eave over the open front (-Y) and drifts on toward +X, about 4 m in
+all. Every effect part is its own object with its pivot at its base or emitter.
 """
 
 import math
 
 from . import _fire
 
-LIGHTS = [((0.0, 0.0, 1.20), (1.0, 0.36, 0.07), 300.0)]
+# main fire light, plus a lower, redder light in front that spills onto the floor and posts
+LIGHTS = [((0.0, 0.0, 1.10), (1.0, 0.36, 0.07), 340.0),
+          ((0.0, -0.45, 0.95), (1.0, 0.27, 0.04), 120.0)]
 
 BOWL_Z0, BOWL_Z1 = 0.38, 0.77
 BOWL_R0, BOWL_R1 = 0.24, 0.35
 
-WIND = (0.12, -0.34)          # lateral drift in meters per meter of height
-SMOKE_HEIGHT = 4.0
-SMOKE_RADIUS = 1.1
-SMOKE_LEAN_DEG = 14.0
+WIND = (0.12, -0.34)          # flame lean in meters per meter of height
+SPARK_WIND = (0.35, -0.85)    # embers drift out under the eave: meters per meter, at the top
+FLAME_SCALE = 1.15
+# smoke: a steep part inside the shed, then a shallow part that leaves under the eave
+SMOKE_RISE = dict(base=(0, 0, 1.05), height=1.9, radius=0.7, wind=(0.15, -0.99), lean_deg=30.0)
+SMOKE_DRIFT = dict(height=3.4, radius=0.95, wind=(0.85, -0.50), lean_deg=62.0)
 EMBER_COUNT = 70
 
 
@@ -71,26 +76,30 @@ def build(kit, mats, rng):
 
     # flames: a tall core tongue, a ring of medium ones, and short licks over the rim
     zb = 0.90
-    _fire.flame(kit, fire, root, "flame_core", (0, 0, zb), 0.95, 0.17, lean=(0.10, -0.06),
+    f = FLAME_SCALE
+    _fire.flame(kit, fire, root, "flame_core", (0, 0, zb), 0.95 * f, 0.17 * f, lean=(0.10, -0.06),
                 twist=1.5, phase=0.3)
     ring = ((15, 0.62, 0.12, 0.30), (85, 0.50, 0.11, 0.28), (150, 0.68, 0.12, 0.34),
             (215, 0.46, 0.10, 0.26), (275, 0.58, 0.11, 0.30), (335, 0.42, 0.10, 0.24))
     for i, (ang, h, rad, out) in enumerate(ring):
         a = math.radians(ang)
         _fire.flame(kit, fire, root, f"flame_{i}", (0.13 * math.cos(a), 0.13 * math.sin(a), zb - 0.03),
-                    h, rad, lean=(out * math.cos(a) + WIND[0], out * math.sin(a) + WIND[1]),
+                    h * f, rad * f, lean=(out * math.cos(a) + WIND[0], out * math.sin(a) + WIND[1]),
                     twist=-1.4 + i * 0.55, phase=i * 1.9)
     for i, (dx, dy, h) in enumerate(((0.04, 0.02, 0.62), (-0.05, -0.03, 0.50))):
-        _fire.flame(kit, fire, root, f"inner_{i}", (dx, dy, zb + 0.02), h, 0.085,
+        _fire.flame(kit, fire, root, f"inner_{i}", (dx, dy, zb + 0.02), h * f, 0.085 * f,
                     lean=(0.12 + dx, -0.05 + dy), twist=1.0 + i, phase=3.1 + i * 2.0)
     for i in range(4):
         a = 2 * math.pi * i / 4 + 0.6
         _fire.flame(kit, fire, root, f"lick_{i}", (0.27 * math.cos(a), 0.27 * math.sin(a), zb - 0.05),
-                    0.26 + kit.jitter(rng, 0.05), 0.06, lean=(0.5 * math.cos(a), 0.5 * math.sin(a)),
+                    (0.26 + kit.jitter(rng, 0.05)) * f, 0.06 * f, lean=(0.5 * math.cos(a), 0.5 * math.sin(a)),
                     twist=1.0, phase=i * 2.3)
 
-    # rising embers and the smoke column
-    _fire.sparks(kit, embers, root, "sparks", rng, EMBER_COUNT, (0, 0, 1.0), 3.2, 0.2, WIND, 0.055)
-    _fire.smoke(kit, mats["smoke"], root, "smoke", (0, 0, 1.0), SMOKE_HEIGHT, SMOKE_RADIUS,
-                WIND, SMOKE_LEAN_DEG)
+    # rising embers and the smoke plume
+    _fire.sparks(kit, embers, root, "sparks", rng, EMBER_COUNT, (0, 0, 1.0), 3.2, 0.2, SPARK_WIND,
+                 0.055)
+    _fire.smoke(kit, mats["smoke"], root, "smoke_rise", **SMOKE_RISE)
+    # the drifting part starts 55 % of the way up the rising part, so the two overlap
+    start = _fire.plume_point(frac=0.55, **{k: SMOKE_RISE[k] for k in ("base", "height", "wind", "lean_deg")})
+    _fire.smoke(kit, mats["smoke"], root, "smoke_drift", base=tuple(start), **SMOKE_DRIFT)
     return root

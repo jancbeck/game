@@ -26,9 +26,11 @@ MUD_DARK = (0.045, 0.030, 0.012)
 MUD_LIGHT = (0.115, 0.075, 0.030)
 GRASS_DARK = (0.090, 0.070, 0.028)
 GRASS_LIGHT = (0.220, 0.170, 0.070)  # bleached straw
-WATER_TINT = (0.50, 0.48, 0.40)  # muddy water over dark earth
+WATER_TINT = (0.50, 0.48, 0.40)  # earth seen through the water
+WATER_COLOR = (0.060, 0.058, 0.048)  # silt suspended in the water
+TURBIDITY = 0.5  # how much of the water color is silt rather than the earth below
 ROUGH_DRY, ROUGH_WET, ROUGH_WATER = 0.88, 0.40, 0.045
-WATER_SPECULAR = 0.8  # Specular IOR Level in standing water (0.5 is the neutral default)
+WATER_SPECULAR = 1.0  # Specular IOR Level in standing water (0.5 is the neutral default)
 
 
 def build(mat, nt, bsdf):
@@ -72,7 +74,8 @@ def build(mat, nt, bsdf):
     grass = _math(nt, "MULTIPLY", grass, _range(nt, grit, 0.35, 0.6, 0.5, 1.0))
     color = _mix(nt, grass, tone.outputs["Color"], blades.outputs["Color"])
     color = _mix(nt, wet, color, (0.7, 0.68, 0.62), "MULTIPLY")
-    color = _mix(nt, water, color, WATER_TINT, "MULTIPLY")
+    submerged = _mix(nt, 1.0, color, WATER_TINT, "MULTIPLY")
+    color = _mix(nt, water, color, _mix(nt, TURBIDITY, submerged, WATER_COLOR))
     nt.links.new(color, bsdf.inputs["Base Color"])
 
     rough = _range(nt, wet, 0.0, 1.0, ROUGH_DRY, ROUGH_WET)
