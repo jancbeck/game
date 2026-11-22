@@ -13,11 +13,11 @@
   "environment": {
     "_doc": "Blue hour just after sunset under rain cloud: sky gradient from a dim warm-grey horizon glow to deep blue overhead lights the scene and the puddles; 'moon' is the residual skylight from the west, soft and low (angle_deg). haze is a mist box.",
     "sky_color": [
-      0.06,
+      0.075,
       0.095,
-      0.19
+      0.14
     ],
-    "ambient_strength": 3.0,
+    "ambient_strength": 4.5,
     "moon": {
       "direction_euler": [
         70,
@@ -50,18 +50,18 @@
       "ground_density": 0.05,
       "density": 0.0035,
       "color": [
-        0.46,
+        0.48,
         0.5,
-        0.58
+        0.54
       ],
       "anisotropy": 0.4,
       "tile_px": 4,
       "samples": 64
     },
     "horizon_color": [
-      0.22,
-      0.25,
-      0.34
+      0.21,
+      0.225,
+      0.25
     ],
     "horizon_falloff": 0.8
   },
@@ -75,9 +75,9 @@
     "bloom_size": 0.6,
     "grade": {
       "lift": [
-        0.99,
-        1.0,
-        1.03
+        0.97,
+        0.975,
+        0.99
       ],
       "gamma": [
         1.0,
@@ -92,10 +92,10 @@
     },
     "vignette": 0.45,
     "sharpen": 0.12,
-    "saturation": 1.0
+    "saturation": 0.8
   },
   "rain": {
-    "_doc": "streaks: count in region [[x],[y],[z]], length range m, width m, wind (x, y) slant per meter fallen. splashes: crowns on the ground.",
+    "_doc": "streaks: count in region [[x],[y],[z]], length range m, width m, wind (x, y) slant per meter fallen. splashes: crowns on the ground. layers: [share of count, brightness, length scale, width scale] per depth layer.",
     "count": 9000,
     "region": [
       [
@@ -121,6 +121,26 @@
       0.05
     ],
     "splashes": 1500,
-    "lower_ward_z": -3.0
+    "lower_ward_z": -3.0,
+    "layers": [
+      [
+        0.55,
+        0.6,
+        0.7,
+        0.8
+      ],
+      [
+        0.33,
+        1.1,
+        1.0,
+        1.0
+      ],
+      [
+        0.12,
+        2.0,
+        1.5,
+        1.4
+      ]
+    ]
   }
 }

@@ -207,13 +207,14 @@ def grain_axes(nt, along, across):
 def build(nt, bsdf, *, dark, light, rough, bump, edge=(0.0, 0.0, 0.0), edge_amount=0.0,
           along=3.0, across=30.0, blotch=2.2, edge_width=0.03, tone_var=0.45,
           wet_tint=(0.38, 0.32, 0.27), wet_rough=0.38, ground=0.7, streaks=0.5, film=0.6,
-          grime=0.55, mud_amount=0.6, lichen=None, lichen_color=(0.17, 0.19, 0.13)):
+          grime=0.55, mud_amount=0.6, roof=0.0, roof_moss=0.0, lichen=None, lichen_color=(0.17, 0.19, 0.13)):
     """Weathered wood.
 
     dark/light: colour at the two ends of the grain ramp (dry, silvered). rough: (rough, smooth)
     roughness at the ends of the ramp. tone_var: plank-to-plank tone range. wet_tint multiplies the
     colour where wet. ground/streaks/film: splash height (m), runoff strength, top-film strength.
-    grime: how strongly occlusion darkens corners. mud_amount: floor-mud splash on the lowest part. lichen: (lo, hi) noise thresholds of pale spots.
+    grime: how strongly occlusion darkens corners. mud_amount: floor-mud splash on the lowest part. roof: how dark, wet and dirty near-horizontal
+    up-facing surfaces get (roofs, decks, lids); roof_moss: how much green moss grows on them. lichen: (lo, hi) noise thresholds of pale spots.
     """
     tc = nt.nodes.new("ShaderNodeTexCoord")
     obj = tc.outputs["Object"]
@@ -247,6 +248,21 @@ def build(nt, bsdf, *, dark, light, rough, bump, edge=(0.0, 0.0, 0.0), edge_amou
     # rain
     wpos, wnrm = world(nt)
     wet, film_mask, splash = rain_wetness(nt, wpos, wnrm, seed, ground, streaks, film)
+    if roof:
+        # up-facing planes hold water: blotchy dark rot, dirt and moss, always wet
+        _, _, nz = sep(nt, wnrm)
+        up = map_range(nt, nz, 0.7, 0.93)
+        blotch_up = map_range(nt, noise(nt, wpos, 1.6, 4.0, 0.6, seed), 0.35, 0.6, 0.45, 1.0)
+        rot = math(nt, "MULTIPLY", up, math(nt, "MULTIPLY", blotch_up, roof))
+        base = darken(nt, base, rot, (0.34, 0.32, 0.28))
+        dirt = math(nt, "MULTIPLY", up, map_range(nt, noise(nt, wpos, 5.0, 5.0, 0.62, seed), 0.52, 0.66, 0.0, 0.7))
+        base = mix_color(nt, math(nt, "MULTIPLY", dirt, roof), base, (0.030, 0.027, 0.022))
+        if roof_moss:
+            moss = math(nt, "MULTIPLY", map_range(nt, noise(nt, wpos, 4.5, 5.0, 0.62, seed), 0.56, 0.68),
+                        map_range(nt, noise(nt, wpos, 0.9, 2.0, 0.5, seed), 0.4, 0.6))
+            base = mix_color(nt, math(nt, "MULTIPLY", math(nt, "MULTIPLY", moss, up), roof_moss), base,
+                             (0.048, 0.062, 0.028))
+        wet = math(nt, "MAXIMUM", wet, math(nt, "MULTIPLY", up, 0.9 * roof))
     # mud thrown up from the floor, then the soaking darkens everything wet
     base = mix_color(nt, math(nt, "MULTIPLY", math(nt, "MULTIPLY", splash, splash), mud_amount), base, (0.042, 0.036, 0.028))
     base = darken(nt, base, wet, wet_tint)

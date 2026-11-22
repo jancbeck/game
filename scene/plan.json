@@ -11,7 +11,9 @@
     "h": 0.75,
     "gap": 0.55,
     "depth": 0.6,
-    "broken": 0.06
+    "broken": 0.06,
+    "parapet": 1.0,
+    "_doc": "w, h, gap, depth: merlon size; parapet: breast-high wall under the merlons; broken: share of broken merlons."
   },
   "blocks": {
     "_doc": "Masonry boxes from the lower ward up to h. center [x, y], size [w, d], rot_z degrees. merlons: edges of the top that carry battlements (+x, -x, +y, -y, all, center). cut_gate: arched opening in the -y face. slits: arrow slits [face, offset along the face, center height].",
@@ -742,6 +744,115 @@
         -3.7
       ],
       "rot_z": 4
+    },
+    "treeline": {
+      "pos": [
+        0.0,
+        17.0
+      ],
+      "z": "lower_ward",
+      "rot_z": 0
+    },
+    "tree#6": {
+      "pos": [
+        -3.8,
+        11.0
+      ],
+      "z": "lower_ward",
+      "rot_z": 200,
+      "scale": 1.0
+    },
+    "tree#7": {
+      "pos": [
+        1.4,
+        11.8
+      ],
+      "z": "lower_ward",
+      "rot_z": 80,
+      "scale": 1.15
+    },
+    "tree#8": {
+      "pos": [
+        12.4,
+        12.2
+      ],
+      "z": "lower_ward",
+      "rot_z": 300,
+      "scale": 1.1
+    },
+    "tree#9": {
+      "pos": [
+        15.0,
+        14.5
+      ],
+      "z": "lower_ward",
+      "rot_z": 150,
+      "scale": 1.0
+    },
+    "tree#10": {
+      "pos": [
+        15.3,
+        8.6
+      ],
+      "z": "lower_ward",
+      "rot_z": 40,
+      "scale": 0.95
+    },
+    "tree#11": {
+      "pos": [
+        -14.8,
+        9.5
+      ],
+      "z": "lower_ward",
+      "rot_z": 110,
+      "scale": 1.05
+    },
+    "dead_bush#5": {
+      "pos": [
+        -2.4,
+        17.6
+      ],
+      "z": -1.54,
+      "rot_z": 30
+    },
+    "dead_bush#6": {
+      "pos": [
+        3.2,
+        18.4
+      ],
+      "z": -0.93,
+      "rot_z": 150
+    },
+    "dead_bush#7": {
+      "pos": [
+        11.0,
+        16.8
+      ],
+      "z": -2.28,
+      "rot_z": 260
+    },
+    "dead_bush#8": {
+      "pos": [
+        14.5,
+        16.0
+      ],
+      "z": -2.65,
+      "rot_z": 90
+    },
+    "drip_bucket": {
+      "pos": [
+        -7.8,
+        -1.36
+      ],
+      "rot_z": 0
+    },
+    "drip_bucket_well": {
+      "pos": [
+        -4.71,
+        -6.13
+      ],
+      "z": 0.8,
+      "rot_z": 0
     }
   },
   "mounted": {
@@ -871,19 +982,19 @@
       [
         -3.8,
         3.3,
-        8.25,
+        9.25,
         200
       ],
       [
         1.6,
         3.3,
-        8.25,
+        9.25,
         160
       ],
       [
         -0.9,
         3.25,
-        8.25,
+        9.25,
         190
       ]
     ]

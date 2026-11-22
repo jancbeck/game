@@ -146,6 +146,13 @@ def build_block(name, b, mats, heights, merlon):
         else:
             length, along = d, uy
             off = ux * (w / 2 - md / 2) * (1 if edge == "+x" else -1)
+        # breast-high parapet along the edge; merlons stand on it, crenels open above it
+        ph = 0.0 if edge == "center" else merlon.get("parapet", 0.0)
+        if ph:
+            c = Vector((cx, cy, 0)) + off
+            size = (length, md, ph) if along == ux else (md, length, ph)
+            kit.box(f"parapet_{name}_{edge}", size, (c.x, c.y, h + ph / 2), (0, 0, b.get("rot_z", 0)),
+                    stone, bevel=0.03)
         n = max(1, int((length + merlon["gap"]) // step))
         start = -(n - 1) * step / 2
         for i in range(n):
@@ -159,10 +166,10 @@ def build_block(name, b, mats, heights, merlon):
                 tilt = (rng.uniform(-6, 6), rng.uniform(-6, 6))
             mw = merlon["w"] * rng.uniform(0.92, 1.06)
             size = (mw, md, mh) if along == ux else (md, mw, mh)
-            kit.box(f"merlon_{name}_{edge}_{i}", size, (p.x, p.y, h + mh / 2),
+            kit.box(f"merlon_{name}_{edge}_{i}", size, (p.x, p.y, h + ph + mh / 2),
                     (*tilt, b.get("rot_z", 0) + rng.uniform(-2, 2)), stone, bevel=0.05)
             if not broken:
-                PERCHES.append((p.x, p.y, h + mh, b.get("rot_z", 0)))
+                PERCHES.append((p.x, p.y, h + ph + mh, b.get("rot_z", 0)))
 
     if "cut_gate" in b:
         g = b["cut_gate"]
@@ -497,23 +504,30 @@ def build_rain(spec, cam_yaw_deg, platform, mats, rng, clear=None):
     lmin, lmax = spec["length"]
     w = spec["width"]
 
-    bm = bmesh.new()
-    for _ in range(spec["count"]):
-        p = Vector((rng.uniform(x0, x1), rng.uniform(y0, y1), rng.uniform(z0, z1)))
-        if clear and (p - clear[0]).length < clear[1]:
-            continue
-        d = wind * rng.uniform(lmin, lmax)
-        side = right * (w * rng.uniform(0.6, 1.4) / 2)
-        vs = [bm.verts.new(p + side), bm.verts.new(p - side),
-              bm.verts.new(p + d - side * 0.3), bm.verts.new(p + d + side * 0.3)]
-        bm.faces.new(vs)
-    me = bpy.data.meshes.new("rain")
-    bm.to_mesh(me)
-    bm.free()
-    ob = bpy.data.objects.new("rain", me)
-    me.materials.append(mat)
-    ob.visible_shadow = False
-    bpy.context.collection.objects.link(ob)
+    # depth layers: many faint short drops, fewer bright long ones, so the rain has depth
+    layers = spec.get("layers", [[1.0, 1.0, 1.0, 1.0]])
+    for li, (share, bright, lscale, wscale) in enumerate(layers):
+        lmat = mat.copy()
+        lmat.name = f"rain_{li}"
+        em = next(n for n in lmat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+        em.inputs["Emission Strength"].default_value *= bright
+        bm = bmesh.new()
+        for _ in range(int(spec["count"] * share)):
+            p = Vector((rng.uniform(x0, x1), rng.uniform(y0, y1), rng.uniform(z0, z1)))
+            if clear and (p - clear[0]).length < clear[1]:
+                continue
+            d = wind * rng.uniform(lmin, lmax) * lscale
+            side = right * (w * wscale * rng.uniform(0.6, 1.4) / 2)
+            vs = [bm.verts.new(p + side), bm.verts.new(p - side),
+                  bm.verts.new(p + d - side * 0.3), bm.verts.new(p + d + side * 0.3)]
+            bm.faces.new(vs)
+        me = bpy.data.meshes.new(f"rain_{li}")
+        bm.to_mesh(me)
+        bm.free()
+        ob = bpy.data.objects.new(f"rain_{li}", me)
+        me.materials.append(lmat)
+        ob.visible_shadow = False
+        bpy.context.collection.objects.link(ob)
 
     # splashes: a few flecks thrown up and out around each impact point
     bm = bmesh.new()

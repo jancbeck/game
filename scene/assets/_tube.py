@@ -100,6 +100,13 @@ class Mesh:
             self.faces.append((a, a + 1, b + 1, b))
             self.faces.append((a + 1, a + 2, b + 2, b + 1))
 
+    def append(self, other, scale=1.0, offset=(0.0, 0.0, 0.0)):
+        """Add a copy of `other`, scaled about the origin and moved by `offset`."""
+        base = len(self.verts)
+        ox, oy, oz = offset
+        self.verts.extend((x * scale + ox, y * scale + oy, z * scale + oz) for x, y, z in other.verts)
+        self.faces.extend(tuple(i + base for i in f) for f in other.faces)
+
     def scale(self, s):
         self.verts = [(x * s, y * s, z * s) for x, y, z in self.verts]
 

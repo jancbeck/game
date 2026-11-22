@@ -25,8 +25,10 @@ HINGE = (HALF - 0.03, -0.10)   # hinge axis (x, y)
 
 COLOR = (1.0, 0.42, 0.10)
 LIGHTS = [
-    ((-0.10, -0.12, 1.00), COLOR, 30.0),     # in the room pocket behind the leaf
-    ((-0.52, -0.66, 0.75), COLOR, 45.0),     # spill outside the gap
+    ((-0.44, -0.16, 0.30), COLOR, 120.0),     # low in the room, right behind the gap: the leaf and
+                                             # the jambs cut its light into a wedge across the step
+    ((-0.60, -0.72, 0.25), COLOR, 20.0),     # low fill on the step just outside the gap
+    ((-1.00, -1.55, 0.15), COLOR, 14.0),     # lengthens the pool toward the front left
 ]
 
 
@@ -96,7 +98,15 @@ def build(kit, mats, rng):
     root = kit.group("lit_door")
     _case(kit, mats, rng, root)
     _leaf(kit, mats, rng, root)
-    # the lit room behind the leaf: a glowing panel just in front of the wall face
-    kit.box("room_glow", (2 * HALF - 0.01, 0.02, HEIGHT - 0.07), (0, -0.03, 0.07 + (HEIGHT - 0.07) / 2),
-            mat=mats["fire"], parent=root)
+    # the room behind the leaf: a dark void, a lit far wall with a slanted shadow edge, and a
+    # bench in the dark
+    z0 = 0.07
+    void = [(-HALF + 0.005, -0.025, z0), (HALF - 0.005, -0.025, z0), (HALF - 0.005, -0.025, HEIGHT),
+            (-HALF + 0.005, -0.025, HEIGHT)]
+    kit.mesh("room_void", void, [(0, 1, 2, 3)], mat=mats["wood_dark"], parent=root)
+    lit = [(-HALF + 0.01, -0.035, z0), (0.15, -0.035, z0), (0.15, -0.035, 1.25),
+           (-HALF + 0.01, -0.035, 1.70)]
+    kit.mesh("room_glow", lit, [(0, 1, 2, 3)], mat=mats["fire"], parent=root)
+    kit.box("bench", (0.55, 0.2, 0.42), (0.12, -0.12, z0 + 0.21), mat=mats["wood_dark"],
+            bevel=0.01, parent=root)
     return root

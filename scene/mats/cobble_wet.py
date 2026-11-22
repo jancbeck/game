@@ -1,4 +1,4 @@
-"""Wet cobbles: small worn setts, olive mud in the joints and in patches, large puddles.
+"""Wet cobbles: small worn setts, olive mud in the joints and in patches, a few puddles.
 
 Stones are warped Voronoi cells of about 0.13 m. Each stone has its own height
 and tilt, so wet stones glint one by one. Mud fills the joints and spreads in
@@ -9,6 +9,10 @@ Puddles are flat water with rain rings and ripples stretched along the camera's
 view direction on the ground. Ripples narrow along the view direction break a
 reflected light into a long streak, which reads as the vertical torch
 reflections of a wet night street. The reflections themselves are raytraced.
+
+The whole floor is damp: dark, satin stones. Standing water is limited to a
+few irregular puddles, a rill that runs to the drain grate, the fire
+reflection spots and the cart ruts that lead from the gate.
 
 Silt collects along the wall bases (distance to the block footprints in
 plan.json) and in a shallow dip around the drain grate, where water pools.
@@ -25,7 +29,8 @@ STONE_RANDOMNESS = 0.7  # 1 gives spiky cells, lower gives rounder, more even st
 STONE_WARP = 0.045  # meters of domain warp: makes the outlines irregular
 JOINT_HALF = 0.06  # mud half-width between stones, in stone-cell units
 PUDDLE_SCALE = 0.20  # puddle blobs are about 1 / this meters across
-PUDDLE_LEVEL = 0.515  # noise value where water begins; raise for fewer puddles
+PUDDLE_LEVEL = 0.63  # noise value where water begins; raise for fewer puddles
+DAMP_BASE = 0.85  # how wet the floor is away from puddles: 1 is fully damp, 0 dry
 MUD_PATCH_SCALE = 0.33  # mud patches are about 1 / this meters across
 MUD_PATCH_LEVEL = 0.56  # raise for fewer patches
 CAMERA_YAW_DEG = 11.0  # ground direction the camera looks along, from north toward east
@@ -33,8 +38,15 @@ STONE_RELIEF = 0.014  # meters from joint to crown
 STONE_TILT = 0.12  # how much each stone slants; more reads as gravel
 RIPPLE_FREQ = (1.3, 9.0)  # ripple noise per meter across and along the view direction
 RIPPLE_TILT = 0.016  # meters of height of the stretched ripples
-RING_CELLS = 1.8  # rain rings: one per cell, cells per meter
+RING_LAYERS = [(1.15, (0.0, 0.0), 0.28), (0.8, (13.7, 7.3), 0.22)]  # rain rings: (cells per m, offset, share of cells with a ring)
 RING_TILT = 0.010  # meters of height of the rings
+
+FIRE_HEIGHT = 1.0  # flame height of standing fires, meters; sets where their reflection falls
+MIRROR_RADIUS, MIRROR_WETNESS = 1.3, 0.38  # puddle seeded where the camera sees a fire's reflection
+RILL_FROM = (4.2, 1.2)  # where the drain rill starts; it runs to the grate
+RILL_WIDTH = 0.13  # meters of half-width of the rill
+RUT_GAUGE, RUT_WIDTH, RUT_LENGTH = 1.3, 0.17, 10.0  # cart ruts from the gate: wheel distance, rut half-width, run in meters
+RUT_DRIFT = 2.2  # meters the ruts bend east along their run
 
 APRON_FULL, APRON_FADE = 0.25, 0.85  # silt apron along wall bases: solid to here, gone by there, in meters
 APRON_WOBBLE = 0.22  # meters the apron edge wanders
@@ -58,6 +70,7 @@ PUDDLE_TINT = (0.50, 0.50, 0.44)  # submerged stone and mud seen through the wat
 WATER_COLOR = (0.085, 0.082, 0.068)  # silt suspended in the puddle, lit by the sky
 TURBIDITY = 0.55  # how much of a puddle's color is silt rather than the stones below
 ROUGH_DRY, ROUGH_DAMP, ROUGH_WET = 0.72, 0.38, 0.045
+DAMP_SPECULAR = 0.65  # Specular IOR Level of damp stone: a satin sheen
 PUDDLE_SPECULAR = 1.0  # Specular IOR Level in puddles (0.5 is the neutral default)
 
 
@@ -154,19 +167,23 @@ def water_ripples(nt, pos):
 
     Ripples are long across the camera's ground direction and short along it,
     so a reflected light smears into a streak that runs up the image. Rain
-    rings sit one per Voronoi cell, some cells dry.
+    rings come from two sparse Voronoi layers, each ring with its own size and wavelength.
     """
     yaw = _node(nt, "ShaderNodeVectorRotate", {"Vector": pos, "Angle": math.radians(CAMERA_YAW_DEG)},
                 rotation_type="Z_AXIS").outputs[0]  # +y of the result is the camera's ground direction
     streak = _noise(nt, _vec(nt, "MULTIPLY", yaw, (*RIPPLE_FREQ, 1.0)), 1.0, 2.0, "2D", rough=0.6)
-    rings_cell = _node(nt, "ShaderNodeTexVoronoi", {"Vector": pos, "Scale": RING_CELLS, "Randomness": 1.0},
-                       voronoi_dimensions="2D", feature="F1")
-    ring_phase = _node(nt, "ShaderNodeSeparateColor", {"Color": rings_cell.outputs["Color"]}).outputs["Red"]
-    ring_r = rings_cell.outputs["Distance"]  # 0 at the center, about 0.5 at the cell edge
-    wave = _math(nt, "SINE", _math(nt, "MULTIPLY_ADD", ring_r, 2 * math.pi * 5.0, _math(nt, "MULTIPLY", ring_phase, 6.28)))
-    ring_fade = _range(nt, ring_r, 0.05, 0.42, 1.0, 0.0, smooth=True)
-    ring_on = _range(nt, ring_phase, 0.35, 0.5, 0.0, 1.0)
-    rings = _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", wave, ring_fade), ring_on)
+    rings = 0.0
+    for scale, offset, cover in RING_LAYERS:
+        cell = _node(nt, "ShaderNodeTexVoronoi", {"Vector": _vec(nt, "ADD", pos, (*offset, 0.0)), "Scale": scale,
+                                                   "Randomness": 1.0}, voronoi_dimensions="2D", feature="F1")
+        rnd = _node(nt, "ShaderNodeSeparateColor", {"Color": cell.outputs["Color"]})
+        r = cell.outputs["Distance"]  # 0 at the center, about 0.5 at the cell edge
+        on = _range(nt, rnd.outputs["Red"], 1.0 - cover - 0.03, 1.0 - cover)
+        radius = _math(nt, "MULTIPLY_ADD", rnd.outputs["Green"], 0.22, 0.18)  # each ring has its own size
+        waves = _math(nt, "MULTIPLY_ADD", rnd.outputs["Blue"], 3.0, 4.0)  # and its own wavelength
+        wave = _math(nt, "SINE", _math(nt, "MULTIPLY", r, _math(nt, "MULTIPLY", waves, 2 * math.pi)))
+        fade = _range(nt, r, 0.04, radius, 1.0, 0.0, smooth=True)
+        rings = _math(nt, "ADD", rings, _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", wave, fade), on))
     return _math(nt, "ADD", _math(nt, "MULTIPLY", streak, RIPPLE_TILT / 0.03),
                  _math(nt, "MULTIPLY", rings, RING_TILT / 0.03))
 
@@ -206,6 +223,32 @@ def _rect_distance(nt, x, y, rect):
     return _math(nt, "SQRT", _math(nt, "ADD", _math(nt, "MULTIPLY", qx, qx), _math(nt, "MULTIPLY", qy, qy)))
 
 
+def _segment_distance(nt, x, y, a, b):
+    """Meters from (x, y) to the segment a-b."""
+    abx, aby = b[0] - a[0], b[1] - a[1]
+    t = _math(nt, "DIVIDE", _math(nt, "ADD", _math(nt, "MULTIPLY", _math(nt, "SUBTRACT", x, a[0]), abx),
+                                   _math(nt, "MULTIPLY", _math(nt, "SUBTRACT", y, a[1]), aby)), abx * abx + aby * aby)
+    t = _math(nt, "MINIMUM", _math(nt, "MAXIMUM", t, 0.0), 1.0)
+    dx = _math(nt, "SUBTRACT", x, _math(nt, "MULTIPLY_ADD", t, abx, a[0]))
+    dy = _math(nt, "SUBTRACT", y, _math(nt, "MULTIPLY_ADD", t, aby, a[1]))
+    return _math(nt, "SQRT", _math(nt, "ADD", _math(nt, "MULTIPLY", dx, dx), _math(nt, "MULTIPLY", dy, dy)))
+
+
+def _fire_mirrors(plan):
+    """Floor points where the camera sees standing fires and wall torches mirrored in water."""
+    yaw = math.radians(CAMERA_YAW_DEG)
+    toward_camera = (-math.sin(yaw), -math.cos(yaw))
+    reach = 1.0 / math.tan(math.radians(38.0))  # ground distance per meter of height at the camera's elevation
+    out = []
+    for key, p in plan.get("props", {}).items():
+        if key.split("#")[0] == "brazier":
+            out.append((p["pos"][0], p["pos"][1], FIRE_HEIGHT))
+    for key, m in plan.get("mounted", {}).items():
+        if key.split("#")[0] == "torch_sconce":
+            out.append((m["pos"][0], m["pos"][1], m["pos"][2]))
+    return [(x + toward_camera[0] * h * reach, y + toward_camera[1] * h * reach) for x, y, h in out]
+
+
 def _nearest(nt, x, y, rects):
     """Distance to the closest of several rectangles."""
     out = None
@@ -238,6 +281,26 @@ def build(mat, nt, bsdf):
         silt_ring = _math(nt, "MULTIPLY", _range(nt, rim, SILT_RING[0], SILT_RING[0] + 0.15, smooth=True),
                           _range(nt, _math(nt, "ADD", rim, wander), SILT_RING[1] - 0.3, SILT_RING[1], 1.0, 0.0, smooth=True))
 
+    # ---- cart ruts from the gate and the drain rill to the grate ----
+    ruts, rill = 0.0, 0.0
+    gate = plan.get("props", {}).get("gate_door")
+    if gate:
+        a = (gate["pos"][0], gate["pos"][1] - 0.4)
+        b = (a[0] + RUT_DRIFT, a[1] - RUT_LENGTH)
+        norm = math.hypot(b[0] - a[0], b[1] - a[1])
+        nx, ny = -(b[1] - a[1]) / norm * RUT_GAUGE / 2, (b[0] - a[0]) / norm * RUT_GAUGE / 2
+        d = _math(nt, "MINIMUM",
+                  _segment_distance(nt, x, y, (a[0] + nx, a[1] + ny), (b[0] + nx, b[1] + ny)),
+                  _segment_distance(nt, x, y, (a[0] - nx, a[1] - ny), (b[0] - nx, b[1] - ny)))
+        broken = _range(nt, _noise(nt, pos, 1.3, 2.0, "2D"), 0.18, 0.32)  # the ruts fade in and out
+        ruts = _math(nt, "MULTIPLY", _range(nt, _math(nt, "ADD", d, wander), RUT_WIDTH * 0.5, RUT_WIDTH * 1.8, 1.0, 0.0,
+                                            smooth=True), broken)
+    if grate:
+        flow = _math(nt, "ADD", _segment_distance(nt, x, y, RILL_FROM, grate["pos"]),
+                     _math(nt, "MULTIPLY", wander, 0.7))
+        rill = _math(nt, "MULTIPLY", _range(nt, flow, RILL_WIDTH * 0.6, RILL_WIDTH * 1.4, 1.0, 0.0, smooth=True),
+                     _range(nt, _noise(nt, pos, 2.4, 2.0, "2D"), 0.25, 0.42))
+
     # ---- where it is wet or muddy: blobs, lowered stones go under first ----
     blobs = _noise(nt, pos, PUDDLE_SCALE, 4.0, "2D", rough=0.55, distortion=0.35)
     mid = _noise(nt, pos, 1.1, 3.0, "2D")
@@ -245,9 +308,13 @@ def build(mat, nt, bsdf):
                                               _math(nt, "MULTIPLY", _math(nt, "SUBTRACT", stone_value, 0.5), 0.10)))
     wetness = _math(nt, "MULTIPLY_ADD", dip, DIP_WETNESS, wetness)
     wetness = _math(nt, "SUBTRACT", wetness, _math(nt, "MULTIPLY", apron, APRON_DRYING))  # washed-in silt stands higher
-    puddle = _range(nt, wetness, PUDDLE_LEVEL - 0.025, PUDDLE_LEVEL + 0.025, smooth=True)
+    wetness = _math(nt, "MULTIPLY_ADD", ruts, 0.10, wetness)
+    for mx, my in _fire_mirrors(plan):
+        dist = _node(nt, "ShaderNodeVectorMath", {0: pos, 1: (mx, my, 0.0)}, operation="DISTANCE").outputs["Value"]
+        wetness = _math(nt, "ADD", wetness, _range(nt, dist, 0.0, MIRROR_RADIUS, MIRROR_WETNESS, 0.0, smooth=True))
+    puddle = _math(nt, "MAXIMUM", _range(nt, wetness, PUDDLE_LEVEL - 0.025, PUDDLE_LEVEL + 0.025, smooth=True), rill)
     damp = _math(nt, "MAXIMUM", _range(nt, wetness, PUDDLE_LEVEL - 0.16, PUDDLE_LEVEL, smooth=True),
-                 _math(nt, "MULTIPLY", apron, 0.8))
+                 _math(nt, "MAXIMUM", _math(nt, "MULTIPLY", apron, 0.8), DAMP_BASE))
 
     patch = _range(nt, _noise(nt, pos, MUD_PATCH_SCALE, 4.0, "2D", distortion=0.25),
                    MUD_PATCH_LEVEL - 0.06, MUD_PATCH_LEVEL + 0.06, smooth=True)
@@ -257,7 +324,7 @@ def build(mat, nt, bsdf):
     joint = _range(nt, _math(nt, "SUBTRACT", edge, _math(nt, "MULTIPLY", patch, 0.10)),
                    JOINT_HALF, JOINT_HALF + 0.07, 1.0, 0.0, smooth=True)
     mud = _math(nt, "MAXIMUM", joint, _math(nt, "MULTIPLY", patch, smear))
-    silt = _math(nt, "MAXIMUM", apron, silt_ring)
+    silt = _math(nt, "MAXIMUM", _math(nt, "MAXIMUM", apron, silt_ring), ruts)
     mud = _math(nt, "MAXIMUM", mud, _math(nt, "MULTIPLY", silt, _range(nt, _noise(nt, pos, 22.0, 3.0, "2D"), 0.25, 0.5, 0.75, 1.0)))
 
     # ---- color ----
@@ -287,7 +354,8 @@ def build(mat, nt, bsdf):
     rough_damp = _range(nt, damp, 0.0, 1.0, rough_dry, ROUGH_DAMP)
     rough = _range(nt, puddle, 0.0, 1.0, rough_damp, ROUGH_WET)
     nt.links.new(rough, bsdf.inputs["Roughness"])
-    nt.links.new(_range(nt, puddle, 0.0, 1.0, 0.5, PUDDLE_SPECULAR), bsdf.inputs["Specular IOR Level"])
+    nt.links.new(_range(nt, puddle, 0.0, 1.0, _range(nt, damp, 0.0, 1.0, 0.5, DAMP_SPECULAR), PUDDLE_SPECULAR),
+                 bsdf.inputs["Specular IOR Level"])
 
     # ---- relief of the stones: pillow crowns, per-stone height and tilt ----
     crown = _math(nt, "POWER", _range(nt, edge, 0.0, 0.30, smooth=True), 0.6)  # rounded shoulders
@@ -295,6 +363,7 @@ def build(mat, nt, bsdf):
                                                       _math(nt, "MULTIPLY", tilt, STONE_TILT)))
     stone_height = _math(nt, "MULTIPLY_ADD", _noise(nt, pos, 55.0, 2.0, "2D"), 0.08, stone_height)
     stone_height = _math(nt, "SUBTRACT", stone_height, _math(nt, "MULTIPLY", dip, DIP_DEPTH))
+    stone_height = _math(nt, "SUBTRACT", stone_height, _math(nt, "MULTIPLY", ruts, 1.0))
     stone_normal = _node(nt, "ShaderNodeBump", {"Height": stone_height, "Distance": STONE_RELIEF, "Strength": 1.0}) \
         .outputs["Normal"]
 

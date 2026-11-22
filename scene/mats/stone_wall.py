@@ -34,6 +34,7 @@ LOWER_WARD_Z = (-3.0, -1.4)  # same for faces that stand on the lower ward
 STREAK_SCALE = (6.0, 0.55)  # rain streak noise frequency across and along
 REPLACED = 0.05  # share of stones that are newer, lighter replacements
 QUOIN_ZONE = (1.1, 0.7)  # distance from a tower corner where large quoin stones start and are full
+SOOT_TINT = (0.10, 0.10, 0.11)  # multiplier on a soot fan above a flame
 STAIN_TINT = (0.34, 0.36, 0.40)  # multiplier under water stains, runoff tongues and soot
 ALGAE_TINT = (0.78, 1.05, 0.80)  # green wash on shaded wall areas
 
@@ -137,7 +138,7 @@ def _plan():
 
 def _soot_sources(plan):
     """World points (x, y, z, plume height) above which flames or lit openings blacken the wall."""
-    heights = {"torch_sconce": (0.3, 2.2), "lantern_hanging": (0.0, 1.5),
+    heights = {"torch_sconce": (0.5, 3.6), "lantern_hanging": (0.0, 1.5),
                "lit_window": (0.5, 2.4), "lit_door": (2.4, 2.6)}
     out = []
     for key, m in plan.get("mounted", {}).items():
@@ -355,7 +356,6 @@ def build(mat, nt, bsdf):
     point_sv = _node(nt, "ShaderNodeMapping", {"Vector": wp, "Scale": (1.1, 1.1, 1.1), "Location": (2.0, 8.0, 5.0)}).outputs[0]
     pointing = _math(nt, "MAXIMUM", _range(nt, _noise(nt, point_sv, 1.0, 3.0), 0.52, 0.64), patch)  # intact pointing
     joint_col = _mix(nt, top, _mix(nt, pointing, MORTAR, LIME), MUD)
-    stone = _mix(nt, _math(nt, "MULTIPLY", top, 0.35), stone, (0.0, 0.0, 0.0))  # worn tops read darker than faces
     color = _mix(nt, joint, stone, joint_col)
 
     # ---- grime: vertical rain streaks, darker under the top edge ----
@@ -377,12 +377,13 @@ def build(mat, nt, bsdf):
     tongue = _range(nt, _noise(nt, tongue_sv, 1.0, 3.0, rough=0.55), 0.48, 0.60, 0.0, 1.0, smooth=True)
     near_top = _range(nt, _split(nt, gen)[2], 0.3, 0.9, 0.35, 1.0, smooth=True)  # tongues start at the top edge
     tongue = _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", tongue, near_top), side)
-    soot = _max_of(nt, [_plume(nt, wxy, wz, src, 1, 0.22, 0.20, src[3]) for src in _soot_sources(plan)])
+    soot = _max_of(nt, [_plume(nt, wxy, wz, src, 1, 0.34, 0.34, src[3]) for src in _soot_sources(plan)])
     slit = _max_of(nt, [_plume(nt, wxy, wz, src, -1, 0.07, 0.05, 2.6) for src in _slit_sources(plan)])
     stains = _math(nt, "MAXIMUM", _math(nt, "MAXIMUM", stain, _math(nt, "MULTIPLY", tongue, 0.9)),
                    _math(nt, "MAXIMUM", soot, _math(nt, "MULTIPLY", slit, 0.85)))
     stains = _math(nt, "MULTIPLY", stains, _math(nt, "SUBTRACT", 1.0, _math(nt, "MAXIMUM", _math(nt, "MULTIPLY", new, 0.7), _math(nt, "MULTIPLY", patch, 0.6))))  # new stones and repairs are cleaner
     color = _mix(nt, stains, color, STAIN_TINT, "MULTIPLY")
+    color = _mix(nt, _math(nt, "MULTIPLY", soot, 1.0), color, SOOT_TINT, "MULTIPLY")  # soot fans stay dark
     bleach_sv = _node(nt, "ShaderNodeMapping", {"Vector": wp, "Scale": (0.8, 0.8, 0.5), "Location": (7.0, 3.0, 1.0)}).outputs[0]
     bleach = _math(nt, "MULTIPLY", _range(nt, _noise(nt, bleach_sv, 1.0, 3.0), 0.60, 0.72, 0.0, 0.35, smooth=True),
                    _math(nt, "SUBTRACT", 1.0, stains))
@@ -402,7 +403,7 @@ def build(mat, nt, bsdf):
     near_yard = _math(nt, "MULTIPLY", _range(nt, world_z, *GROUND_Z, 1.0, 0.0),
                       _range(nt, wz, -0.6, -0.3))
     base = _math(nt, "MAXIMUM", near_ward, near_yard)
-    wet_top = _range(nt, _noise(nt, pos, 0.9, 3.0), 0.38, 0.58, 0.35, 1.0, smooth=True)
+    wet_top = _range(nt, _noise(nt, pos, 0.9, 3.0), 0.30, 0.50, 0.55, 1.0, smooth=True)
     damp = _math(nt, "MAXIMUM", _lerp(nt, top, _math(nt, "MAXIMUM", _math(nt, "MULTIPLY", grime, 0.8),
                                                     _math(nt, "MULTIPLY", base, 0.9)), wet_top),
                  _math(nt, "MULTIPLY", base, 0.6))
@@ -415,8 +416,8 @@ def build(mat, nt, bsdf):
     puddle = _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", _range(nt, _noise(nt, pud_sv, 1.0, 3.0), 0.48, 0.58, 0.0, 1.0, smooth=True),
                                          _range(nt, f_worn, 0.5, 0.9, 0.0, 1.0, smooth=True)), _math(nt, "MULTIPLY", top, plain))
     gloss = _math(nt, "MAXIMUM", gloss, puddle)
-    color = _mix(nt, _math(nt, "MULTIPLY", damp, 1.0), color, DAMP, "MULTIPLY")
-    color = _mix(nt, _math(nt, "MULTIPLY", puddle, 0.7), color, (0.45, 0.48, 0.52), "MULTIPLY")
+    color = _mix(nt, _math(nt, "MULTIPLY", damp, side), color, DAMP, "MULTIPLY")  # wet horizontal stone is not darkened: it takes the sky sheen
+    color = _mix(nt, _math(nt, "MULTIPLY", puddle, 0.4), color, (0.8, 0.86, 0.95), "MULTIPLY")
 
     # ---- moss: joints and block edges near the base, patches on tops ----
     patch = _range(nt, _noise(nt, pos, 2.2, 5.0, rough=0.6), 0.40, 0.60)
@@ -431,14 +432,18 @@ def build(mat, nt, bsdf):
     moss_col = _mix(nt, _range(nt, _noise(nt, pos, 7.0, 2.0), 0.3, 0.7), MOSS, MOSS_DRY)
     color = _mix(nt, moss, color, moss_col)
     nt.links.new(color, bsdf.inputs["Base Color"])
-    bsdf.inputs["Specular IOR Level"].default_value = 0.25  # rough stone: little sheen at grazing angles
 
     # ---- surface: glossy where damp, matte in joints and moss ----
     rough = _range(nt, gloss, 0.0, 1.0, 0.90, 0.42)
+    rough = _lerp(nt, top, rough, _range(nt, wet_top, 0.55, 1.0, 0.40, 0.10))  # wet tops: glossy film
     rough = _lerp(nt, joint, rough, 0.95)
     rough = _lerp(nt, moss, rough, 0.92)
     rough = _lerp(nt, puddle, rough, 0.06)
     nt.links.new(rough, bsdf.inputs["Roughness"])
+    # rough walls keep little sheen at grazing angles; wet tops reflect the sky and carry a thin water film
+    nt.links.new(_lerp(nt, top, 0.25, 0.8), bsdf.inputs["Specular IOR Level"])
+    nt.links.new(_math(nt, "MULTIPLY", _math(nt, "MULTIPLY", top, _range(nt, wet_top, 0.55, 1.0)), 0.7), bsdf.inputs["Coat Weight"])
+    bsdf.inputs["Coat Roughness"].default_value = 0.06
 
     # ---- relief: domed blocks, dished flags, recessed joints, fuzzy moss, grain ----
     grain = _noise(nt, pos, 17.0, 5.0, rough=0.62)
