@@ -9,3 +9,9 @@ scene/*.blend1
 __pycache__/
 *.pyc
 .DS_Store
+audio/**/*.wav
+audio/**/*.mp3
+audio/**/*.flac
+audio/.venvs/
+audio/.weights/
+audio/.work/
