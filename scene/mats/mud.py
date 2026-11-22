@@ -26,14 +26,15 @@ PEBBLES_PER_M = 4.0  # stone cells per meter
 PEBBLE_COVER = 0.14  # share of cells holding a stone
 PEBBLE_COLOR = (0.085, 0.080, 0.070)
 
-MUD_DARK = (0.036, 0.028, 0.014)
-MUD_LIGHT = (0.098, 0.074, 0.034)
+MUD_DARK = (0.042, 0.031, 0.016)
+MUD_LIGHT = (0.118, 0.086, 0.045)  # the same olive-brown as the mud tracked into the courtyard
 GRASS_DARK = (0.090, 0.070, 0.028)
 GRASS_LIGHT = (0.220, 0.170, 0.070)  # bleached straw
 WATER_TINT = (0.30, 0.28, 0.23)  # earth seen through the water
 WATER_COLOR = (0.019, 0.021, 0.023)  # silt suspended in the water: nearly black, the mirror does the rest
 TURBIDITY = 0.6  # how much of the water color is silt rather than the earth below
-ROUGH_DRY, ROUGH_WET, ROUGH_WATER = 0.72, 0.4, 0.06  # in steady rain even the higher ground is damp
+ROUGH_DRY, ROUGH_WET, ROUGH_WATER = 0.74, 0.42, 0.06  # in steady rain even the higher ground is damp
+ROUGH_SPREAD = 0.14  # patches of the ground drain and dry faster than their neighbors
 WATER_SPECULAR = 1.0  # Specular IOR Level in standing water (0.5 is the neutral default)
 DAMP_SPECULAR = 0.65  # Specular IOR Level of wet ground
 WATER_COAT = 0.3  # weight of the water film's own reflection over the silt; low, since the haze behind the ruts is bright
@@ -96,7 +97,8 @@ def build(mat, nt, bsdf):
     color = _mix(nt, water, color, _mix(nt, TURBIDITY, submerged, WATER_COLOR))
     nt.links.new(color, bsdf.inputs["Base Color"])
 
-    rough = _range(nt, wet, 0.0, 1.0, ROUGH_DRY, ROUGH_WET)
+    patches = _math(nt, "MULTIPLY", _math(nt, "SUBTRACT", _noise(nt, pos, 2.4, 3.0, "2D"), 0.5), ROUGH_SPREAD * 2)
+    rough = _math(nt, "ADD", _range(nt, wet, 0.0, 1.0, ROUGH_DRY, ROUGH_WET), _math(nt, "MULTIPLY", patches, _math(nt, "SUBTRACT", 1.0, water)))
     rough = _range(nt, water, 0.0, 1.0, rough, ROUGH_WATER)
     nt.links.new(rough, bsdf.inputs["Roughness"])
     nt.links.new(_range(nt, water, 0.0, 1.0, DAMP_SPECULAR, WATER_SPECULAR), bsdf.inputs["Specular IOR Level"])

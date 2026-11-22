@@ -2,7 +2,7 @@
 
 Footprint 3.6 m wide (X, from -1.65 to 1.9) and 2.0 m deep (Y, from -1.1 to 0.9), resting on Z = 0.
 The front faces -Y, toward the camera. The hearth is at the back, in the middle: a 0.86 m stone table with cheek
-walls, a back wall and a corbelled hood that narrows into a chimney stack 3.3 m tall. A coal bed
+walls, a back wall and a corbelled hood that narrows into a chimney stack 3.0 m tall. A coal bed
 with a small flame and a hot bar glows under the hood. Left of the hearth a leather bellows on a
 trestle blows through an iron tuyere, and a sack of charcoal leans in front of it. Right of the
 hearth, in front, an anvil stands on an oak stump with a glowing horseshoe on its face, and a
@@ -29,8 +29,8 @@ HEARTH_Y = 0.30
 TABLE_Z = 0.86
 WIND = (0.24, 0.05)
 SPARK_WIND = (0.9, 0.2)
-STACK_TOP = 3.30
-SMOKE = dict(base=(0.0, 0.575, STACK_TOP + 0.12), rise=2.4, drift=0.9, r0=0.12, r1=0.5, density=0.9)
+STACK_TOP = 3.00
+SMOKE = dict(base=(0.0, 0.575, STACK_TOP + 0.12), rise=1.8, drift=0.9, r0=0.12, r1=0.5, density=0.9)
 
 
 def _water_material():
@@ -324,7 +324,7 @@ def build(kit, mats, rng):
     _lamp(kit, mats, rng, root)
     # embers leave the flue, the smoke follows them; guarded so a change in the shared effect
     # signature drops the plume instead of the whole prop
-    _fire.sparks(kit, mats["embers"], root, "flue_sparks", rng, 18, (0.0, HEARTH_Y + 0.285, STACK_TOP + 0.1), 1.8,
+    _fire.sparks(kit, mats["embers"], root, "flue_sparks", rng, 14, (0.0, HEARTH_Y + 0.285, STACK_TOP + 0.1), 1.1,
                  0.15, SPARK_WIND, 0.05)
     try:
         _fire.smoke(kit, mats["smoke"], root, "smoke", seed=rng.uniform(0, 50), **SMOKE)

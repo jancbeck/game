@@ -2,16 +2,20 @@
 
 The stick ends in a rag-wrapped, pitch-soaked head that burns with soft flame tongues, about
 0.5 m tall, a few embers and a low wisp of smoke that the wind lays down toward +X (slightly +Y).
-The light sits well out from the wall, so it throws a wide, warm pool onto the stone that
+The light sits at the flame, 0.34 m from the wall, and throws a warm glow onto the stone that
 fades out over about 2 m.
 Origin is the mount point on the wall (XZ plane at y = 0); the torch sticks out toward -Y.
 """
 
 import math
 
-from . import _fire
+from . import _fire, _lights
 
-LIGHTS = [((0.0, -0.62, 0.62), (1.0, 0.34, 0.06), 150.0)]
+# The light sits at the flame, a hand's width in front of the wall, so the stone glows around the
+# torch and not at a mirror point away from it (see _lights.py).
+LIGHTS = []
+LIGHT = dict(pos=(0.0, -0.34, 0.62), color=(1.0, 0.34, 0.06), watts=175.0, radius=0.15, specular=0.15,
+             reach=7.0)
 
 TILT = 15.0          # degrees, top of the torch leans toward -Y
 LENGTH = 0.64
@@ -22,6 +26,7 @@ FLAME_LEAN = (0.18, 0.04)    # flame lean in meters per meter of height
 
 def build(kit, mats, rng):
     root = kit.group("torch_sconce")
+    _lights.add(root, "torch_sconce", **LIGHT)
     iron, wood, rope = mats["iron"], mats["wood_dark"], mats["rope"]
     burlap, fire, embers = mats["burlap"], mats["fire"], mats["embers"]
 

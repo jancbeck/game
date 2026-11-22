@@ -16,6 +16,11 @@ from mathutils import Vector
 
 from ._sweep import rope
 
+# Layout of the stack, shared with tarp.py: (width, depth, height, (x, y), yaw in degrees, base z).
+BIG = (0.92, 0.78, 0.80, (-0.38, 0.14), 6.0, 0.0)
+MID = (0.56, 0.46, 0.40, (-0.42, 0.20), 29.0, 0.80)
+SMALL = (0.65, 0.65, 0.65, (0.58, -0.28), -14.0, 0.0)
+
 PT = 0.022       # plank thickness
 GAP = 0.011      # gap between wall planks
 BATTEN_W = 0.05
@@ -284,9 +289,12 @@ def _sack(kit, mats, rng, parent, loc, yaw, tilt):
 
 def build(kit, mats, rng):
     root = kit.group("crates")
-    _crate(kit, mats, rng, root, "crate_big", 0.92, 0.78, 0.80, (-0.38, 0.14), 6.0, broken=2, plates=True)
-    _crate(kit, mats, rng, root, "crate_mid", 0.56, 0.46, 0.40, (-0.42, 0.20), 29.0, z0=0.80, lid="ajar")
-    _crate(kit, mats, rng, root, "crate_small", 0.65, 0.65, 0.65, (0.58, -0.28), -14.0, wrap=True)
+    w, d, h, loc, yaw, z0 = BIG
+    _crate(kit, mats, rng, root, "crate_big", w, d, h, loc, yaw, z0, broken=2, plates=True)
+    w, d, h, loc, yaw, z0 = MID
+    _crate(kit, mats, rng, root, "crate_mid", w, d, h, loc, yaw, z0, lid="ajar")
+    w, d, h, loc, yaw, z0 = SMALL
+    _crate(kit, mats, rng, root, "crate_small", w, d, h, loc, yaw, z0, wrap=True)
     _sack(kit, mats, rng, root, (-0.80, -0.52, 0.0), 24.0, 9.0)
 
     # loose straw trodden around the foot of the stack

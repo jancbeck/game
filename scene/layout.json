@@ -70,19 +70,19 @@
       0.11
     ]
   },
-  "prop_light_scale": 1.6,
+  "prop_light_scale": 1.4,
   "post": {
     "_doc": "kuwahara: painterly brush size in px. bloom: glare strength above threshold. grade: lift/gamma/gain RGB. vignette: edge darkening 0..1.",
     "kuwahara": 2,
     "kuwahara_sharpness": 0.6,
-    "bloom": 0.9,
-    "bloom_threshold": 0.6,
-    "bloom_size": 0.75,
+    "bloom": 0.6,
+    "bloom_threshold": 0.8,
+    "bloom_size": 0.6,
     "grade": {
       "lift": [
-        0.965,
+        0.97,
         0.975,
-        1.0
+        0.99
       ],
       "gamma": [
         1.0,
@@ -90,14 +90,14 @@
         1.0
       ],
       "gain": [
-        0.99,
         1.0,
-        1.03
+        1.0,
+        1.02
       ]
     },
     "vignette": 0.45,
     "sharpen": 0.12,
-    "saturation": 0.7
+    "saturation": 0.9
   },
   "rain": {
     "_doc": "streaks: count in region [[x],[y],[z]], length range m, width m, wind (x, y) slant per meter fallen. splashes: crowns on the ground. layers: [share of count, brightness, length scale, width scale] per depth layer. sheltered: [[x],[y],[z]] boxes under the gate vault and roofs where no streaks fall.",
@@ -117,8 +117,8 @@
       ]
     ],
     "length": [
-      0.12,
-      0.4
+      0.18,
+      0.55
     ],
     "width": 0.008,
     "wind": [
@@ -130,21 +130,21 @@
     "layers": [
       [
         0.55,
-        0.45,
+        0.6,
         0.7,
         0.8
       ],
       [
         0.33,
-        0.8,
+        1.1,
         1.0,
         1.0
       ],
       [
         0.12,
-        1.4,
-        1.4,
-        1.3
+        2.0,
+        1.5,
+        1.4
       ]
     ],
     "sheltered": [

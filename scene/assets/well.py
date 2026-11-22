@@ -6,7 +6,7 @@ around a dark shaft with rainwater standing 0.5 m below the rim. Two posts stand
 capstones at x = +-0.70 and carry a windlass at z = 1.62 with rope turns, an iron-strapped
 barrel and a crank on the +X end. A gable roof of staggered shingles (ridge along X, 2.2 m long,
 eaves at z = 2.1) sits on rafters; some shingles are lost and show the dark deck. A bucket
-rests on the rim on the camera side (-Y) with the rope slack down to its bail.
+hangs on the rope over the open shaft, a hand above the rim.
 
 Footprint 2.2 m (X, roof and crank) by 1.7 m (Y), 2.7 m high, centered on the origin. The
 open side for drawing water is -Y; place it with rot_z 0 so the roof slope faces the camera.
@@ -210,19 +210,22 @@ def _shingles(kit, mats, rng, root):
 
 
 def _rope(kit, mats, rng, root):
+    """Rope turns on the windlass and one bucket hanging from the rope over the open shaft."""
     x0 = rng.uniform(-0.25, 0.25)
     for k in range(-3, 4):
         kit.torus(f"turn_{k}", 0.095, 0.0115, (x0 + k * 0.024, 0, WIND_Z), (0, 90, 0), mats["rope"],
                   major_segments=24, minor_segments=5, parent=root)
-    by = -0.63
-    b = bucket_mod.build(kit, mats, rng, bail_deg=-25)
+    # the bucket hangs a hand above the rim, bail up, a little off plumb as it swings
+    hang = HEIGHT + 0.12
+    sway = (rng.uniform(-5, 5), rng.uniform(-4, 4), rng.uniform(-35, 35))
+    b = bucket_mod.build(kit, mats, rng, bail_deg=0)
     b.parent = root
-    b.location = (x0, by, HEIGHT + 0.004)
-    b.rotation_euler = (0, 0, math.radians(rng.uniform(-25, 25)))
-    # rope: off the barrel, slack, to the top of the bail
-    top = (x0, by + 0.07, HEIGHT + 0.004 + 0.45)
-    ctrl = [(x0, -0.096, WIND_Z + 0.01), (x0, -0.135, WIND_Z - 0.10), (x0, -0.26, 1.34),
-            (x0, -0.44, 1.26), top]
+    b.location = (x0, -0.10, hang)
+    b.rotation_euler = tuple(math.radians(a) for a in sway)
+    # rope: off the front of the barrel, straight down to the top of the bail
+    top = (x0 + 0.01, -0.10, hang + bucket_mod.EAR_Z + 0.17 + 0.004)
+    ctrl = [(x0, -0.096, WIND_Z + 0.01), (x0, -0.108, WIND_Z - 0.12), (x0 + 0.004, -0.104, (top[2] + WIND_Z) / 2),
+            top]
     _sweep.rope(kit, "well_rope", ctrl, 0.0115, mats["rope"], root, lay=0.075, step=0.01, sides=5)
 
 

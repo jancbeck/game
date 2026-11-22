@@ -9,7 +9,7 @@ darker and wetter along the eave and the curtain wall. The right side is closed 
 Fires, from the camera side in: the brazier stands in the front bay at about (1.25, -1.37)
 (its own prop), left of it a beehive bread oven with its mouth toward the courtyard, and at the
 back an open hearth under a stone hood. The hood feeds a stone stack that climbs the tower
-face through the roof and ends in a glowing, smoking crown.
+face through the roof. Its crown is a dark, sooty flue with smoke and a faint ember glow deep down.
 
 The area about 1.25 m right of center and 1.4 m in front of the center line is kept open for the
 brazier; the roof and header are above 2.5 m there. Provisions hang from the header and a pole
@@ -17,14 +17,18 @@ over the room; a work table, shelves, barrels, sacks, a firewood rick and a chop
 the rest. A second rick stands outside the right wall.
 """
 
+from . import _lights
 from . import _shed_geo as geo
 from . import _shed_hearth as hearth
 from . import _shed_props as props
 from . import _shed_roof as roof
 
-# The hearth's warm light. Root-relative, like brazier.LIGHTS. It is the only light: the scene's
-# shadow budget has no room for more, so the oven mouth and the crown of the stack glow by emission.
-LIGHTS = [((0.5, 1.45, 0.95), (1.0, 0.34, 0.06), 130.0)]
+# The hearth's warm light, root-relative. It is the only light: the scene's shadow budget has no
+# room for more, so the oven mouth glows by emission. It stands 0.7 m from the tower wall and is
+# placed through _lights, with a low specular, so the wet stone does not mirror it (see _lights.py).
+LIGHTS = []
+HEARTH_LIGHT = dict(pos=(0.5, 1.45, 0.95), color=(1.0, 0.34, 0.06), watts=130.0, radius=0.2, specular=0.25,
+                    reach=9.0)
 
 
 def _pad(kit, mats, rng, root, name, x, y, s=0.5):
@@ -121,6 +125,7 @@ def _side_wall(kit, mats, rng, root):
 
 def build(kit, mats, rng):
     root = kit.group("shed")
+    _lights.add(root, "shed", **HEARTH_LIGHT)
     roof.frame(kit, mats, rng, root)
     roof.shingles(kit, mats, rng, root)
     roof.stack_flashing(kit, mats, rng, root)

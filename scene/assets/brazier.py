@@ -10,11 +10,13 @@ Every effect part is its own object with its pivot at its base or emitter.
 
 import math
 
-from . import _fire
+from . import _fire, _lights
 
-# main fire light, plus a lower, redder light in front that spills onto the floor and posts
-LIGHTS = [((0.0, 0.0, 1.10), (1.0, 0.36, 0.07), 340.0),
-          ((0.0, -0.45, 0.95), (1.0, 0.27, 0.04), 120.0)]
+# main fire light, plus a lower, redder light in front that spills onto the floor and posts.
+# `reach` keeps the glint of a floor fire off walls across the yard (see _lights.py).
+LIGHTS = []
+FIRE_LIGHTS = [dict(pos=(0.0, 0.0, 1.10), color=(1.0, 0.36, 0.07), watts=340.0, reach=11.0),
+               dict(pos=(0.0, -0.45, 0.95), color=(1.0, 0.27, 0.04), watts=120.0, reach=11.0)]
 
 BOWL_Z0, BOWL_Z1 = 0.38, 0.77
 BOWL_R0, BOWL_R1 = 0.24, 0.35
@@ -63,6 +65,8 @@ def _hood(kit, iron, root):
 
 def build(kit, mats, rng):
     root = kit.group("brazier")
+    for i, spec in enumerate(FIRE_LIGHTS):
+        _lights.add(root, f"brazier_{i}", **spec)
     iron, embers, fire = mats["iron"], mats["embers"], mats["fire"]
     char = mats["wood_dark"]
 
