@@ -1,0 +1,161 @@
+{
+  "scene": "Garrison-outpost castle courtyard in steady rain, just after sunset (blue hour).",
+  "sfx": [
+    {
+      "id": "rain_bed",
+      "title": "Rain on cobblestones",
+      "kind": "bed",
+      "loop": true,
+      "seconds": 30,
+      "desc": "Steady rain on cobblestones and puddles, open courtyard.",
+      "sa3": {
+        "prompt": "steady rain falling on wet cobblestones and splashing into puddles in an open stone courtyard in the evening, constant even rain texture, wide stereo field recording, open air",
+        "neg": "music, melody, speech, voices, singing, thunder, wind gusts, distortion",
+        "cfg": 3.0
+      }
+    },
+    {
+      "id": "rain_roof",
+      "title": "Rain on a shingle roof",
+      "kind": "bed",
+      "loop": true,
+      "seconds": 20,
+      "desc": "Rain drumming on a wooden shingle roof with eaves dripping.",
+      "sa3": {
+        "prompt": "steady rain drumming on a wooden shingle roof with water dripping from the eaves onto the ground below, heard from underneath the roof, wide stereo field recording",
+        "neg": "music, melody, speech, voices, singing, thunder, distortion",
+        "cfg": 3.0
+      }
+    },
+    {
+      "id": "spout",
+      "title": "Stone water spout",
+      "kind": "spot",
+      "loop": true,
+      "seconds": 15,
+      "desc": "A stone water spout pouring onto wet stone.",
+      "sa3": {
+        "prompt": "water pouring from a stone gargoyle spout in a steady stream onto wet stone paving, splashing and gurgling, outdoors in the evening, dry close-miked film sound effect, no reverb",
+        "neg": "reverb, echo, hall, music, speech, voices, singing",
+        "cfg": 3.0
+      }
+    },
+    {
+      "id": "brazier",
+      "title": "Brazier in the rain",
+      "kind": "spot",
+      "loop": true,
+      "seconds": 15,
+      "desc": "An iron brazier fire crackling and hissing in the rain.",
+      "sa3": {
+        "prompt": "an iron brazier fire crackling and popping with soft hissing as rain drops fall into the embers, dry close-miked film sound effect, no reverb",
+        "neg": "reverb, echo, hall, music, speech, voices, singing, loud, explosion",
+        "cfg": 3.0
+      }
+    },
+    {
+      "id": "torch",
+      "title": "Wall torch in wind",
+      "kind": "spot",
+      "loop": true,
+      "seconds": 12,
+      "desc": "A wall torch flame fluttering in wind.",
+      "sa3": {
+        "prompt": "a wall torch flame fluttering and flapping in a gusty wind, bright crackling and soft whooshing of the flame, dry close-miked film sound effect, no reverb",
+        "neg": "reverb, echo, hall, music, speech, voices, singing, loud, explosion, rumble, low frequency boom, wind noise",
+        "cfg": 2.0
+      }
+    },
+    {
+      "id": "crows",
+      "title": "Crows on the battlements",
+      "kind": "bed",
+      "loop": false,
+      "seconds": 20,
+      "desc": "Crows cawing on castle battlements, mid-distance, a few wing flaps.",
+      "sa3": {
+        "prompt": "several crows cawing from castle battlements at mid-distance with a few wing flaps, light rain in the background, wide open-air field recording",
+        "neg": "music, melody, speech, voices, singing, thunder",
+        "cfg": 2.0
+      }
+    },
+    {
+      "id": "wind",
+      "title": "Wind over the walls",
+      "kind": "bed",
+      "loop": true,
+      "seconds": 30,
+      "desc": "Cold wind gusting over stone battlements, low and moody.",
+      "sa3": {
+        "prompt": "cold wind gusting over stone battlements, low moody howl rising and falling, no rain, wide stereo field recording, open air",
+        "neg": "music, melody, speech, voices, singing, rain, distortion",
+        "cfg": 2.0
+      }
+    },
+    {
+      "id": "forge",
+      "title": "Distant forge",
+      "kind": "bed",
+      "loop": false,
+      "seconds": 15,
+      "desc": "A distant blacksmith hammer on an anvil with a bellows puff, heard across a courtyard.",
+      "sa3": {
+        "prompt": "a distant blacksmith hammer striking an anvil in a slow steady rhythm with one soft bellows puff, heard across an open courtyard in light rain, wide open-air field recording",
+        "neg": "music, melody, speech, voices, singing, loud, close microphone",
+        "cfg": 2.0
+      }
+    },
+    {
+      "id": "stable",
+      "title": "Horse in the stable",
+      "kind": "spot",
+      "loop": false,
+      "seconds": 15,
+      "desc": "A horse snorting and shifting hooves on straw in a wooden stable, rain outside.",
+      "sa3": {
+        "prompt": "a horse snorting and shifting its hooves on straw in a wooden stable, soft muffled rain outside, dry close-miked film sound effect, no reverb",
+        "neg": "reverb, echo, hall, music, speech, voices, singing, loud, aggressive",
+        "cfg": 2.0
+      }
+    },
+    {
+      "id": "gallows",
+      "title": "Gallows rope",
+      "kind": "spot",
+      "loop": true,
+      "seconds": 15,
+      "desc": "A hemp rope creaking on a wooden beam in the wind.",
+      "sa3": {
+        "prompt": "a hemp rope creaking slowly on a wooden beam in the wind, slow rhythmic strain and groan of fibers, dry close-miked film sound effect, no reverb",
+        "neg": "reverb, echo, hall, music, speech, voices, singing, loud, aggressive",
+        "cfg": 3.0
+      }
+    },
+    {
+      "id": "gate",
+      "title": "Castle gate closing",
+      "kind": "spot",
+      "loop": false,
+      "seconds": 12,
+      "desc": "A heavy wooden castle gate creaking and thudding shut, iron bar dropping.",
+      "sa3": {
+        "prompt": "a heavy wooden castle gate creaking and thudding shut, then a heavy iron bar dropping into its brackets with a clank, dry close-miked film sound effect, no reverb",
+        "neg": "reverb, echo, hall, music, speech, voices, singing",
+        "cfg": 2.0
+      }
+    },
+    {
+      "id": "footsteps",
+      "title": "Boots on wet cobbles",
+      "kind": "spot",
+      "loop": false,
+      "seconds": 15,
+      "desc": "Boots walking on wet cobblestones, splashing through puddles.",
+      "sa3": {
+        "prompt": "a person in leather boots walking at a slow steady pace on wet cobblestones and splashing through puddles, dry close-miked film sound effect, no reverb",
+        "neg": "reverb, echo, hall, music, speech, voices, singing, loud, running",
+        "cfg": 3.0
+      }
+    }
+  ]
+}

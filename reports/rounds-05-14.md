@@ -33,11 +33,9 @@ The listening page is [audio/index.html](../audio/index.html); builds, settings 
 |---|---|---|---|
 | Stable Audio 3 (SFX) | 12 items × 2 takes | 3.3 min total | 4.2 GB |
 | MOSS-SoundEffect v2 (SFX) | 12 items × 1 take | 41 min | 13.9 GB |
-| MiniMax-Music3 4-bit (music) | 1 piece, 77 s | 19 min | 12.8 GB |
-| ACE-Step 1.5 turbo (music) | 2 pieces, 90 s | 9 min plus 5 min load | 14.9 GB |
 
-Known caveats before listening:
+Known caveats:
 
 - MOSS forge and gallows came out nearly empty, probably because of the negative prompt copied from Stable Audio 3. Very quiet MOSS clips are boosted 30–48 dB in the normalized copies, so their noise floor is audible.
-- MiniMax ends early without a workaround, and its stereo is partly out of phase.
-- ACE-Step `drone_strings` may contain drums; check by ear.
+
+Decision: Stable Audio 3 is kept as the sound-effect model; MOSS sounded worse. No music model was usable, so music is dropped.
