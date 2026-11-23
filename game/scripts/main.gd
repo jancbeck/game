@@ -1,18 +1,22 @@
 ## Courtyard slice: the pre-rendered frame as live layers, with a walking figure, crows, rain,
-## flipbooks, hotspots and exits.
+## flipbooks, hotspots, exits and portals, under a camera that zooms.
 ##
 ## All data comes from the scene.json named in config.json (see scene_data.gd). The parts:
-##   view.gd         SubViewport at window resolution + Blender's view transform (3D LUT)
-##   compositor.gd   base + light groups x flicker curves, depth, rain ripples and splashes
-##   lights.gd       real-time lights that follow their group
-##   flipbooks.gd    flames, smoke, mist
-##   rain.gd         falling streaks in 3D
-##   crows.gd        perched and flying crows
-##   navigation.gd   navmesh from walk.glb, links, exits
+##   view.gd          SubViewport at window resolution + Blender's view transform (3D LUT)
+##   camera_rig.gd    zoom 0.5 (intro) / 1 / 2 (interaction), screen px <-> frame px
+##   compositor.gd    base + light groups x flicker curves from the main, wide and tile sources;
+##                    depth, ids, rain ripples and splashes, hover outline
+##   lights.gd        real-time lights that follow their group
+##   flipbooks.gd     flames, smoke, mist
+##   rain.gd          rain drops as GPU particles, splashes where they land
+##   crows.gd         perched and flying crows
+##   navigation.gd    navmesh from walk.glb, surfaces, links, exits, portals
+##   portals.gd       doors the figure goes through
+##   interaction.gd   hover, clicks, outline, interactions, exits
+##   audio.gd         rain bed, fire, footsteps, clicks, hotspot and door sounds
 extends Node
 
 const SceneData := preload("res://scripts/scene_data.gd")
-const Curves := preload("res://scripts/curves.gd")
 
 const AMBIENT := Color(0.45, 0.55, 0.8)
 const AMBIENT_ENERGY := 2.0
@@ -22,22 +26,21 @@ var data: SceneData
 var view
 var world: Node3D
 var cam: Camera3D
-var cam_fwd: Vector3
+var rig
 var compositor
 var lights
 var flipbooks
 var rain
 var crows
 var nav
+var portals
 var overlay
 var player: Node3D
 var ui: CanvasLayer
-var hovered = null
-var pending = null              # hotspot or exit the figure is walking to
+var interaction
+var audio
 var clock := 0.0
 var paused_clock := false
-var _exit_cooldown = null
-var _ear: AudioListener3D
 
 
 func _ready() -> void:
@@ -64,14 +67,21 @@ func _ready() -> void:
 	crows = _module("crows", "Crows")
 	crows.setup(data, player, data.config.get("crows", {}), data.config.get("audio", {}))
 	rain = _module("rain", "Rain")
-	rain.setup(cam, data.frame_size(), data.config.get("rain", {}))
+	rain.setup(rig, compositor, data.config.get("rain", {}))
 	overlay = _module("debug_overlay", "Overlay")
 	overlay.setup(nav, data.hotspots)
+	portals = _node("portals", "Portals")
+	portals.setup(nav, player)
 
 	ui = preload("res://scripts/ui.gd").new()
 	add_child(ui)
-	ui.closed.connect(func(): pending = null)
-	_setup_audio()
+	audio = _node("audio", "Audio")
+	audio.setup(data, world, nav, compositor, rig)
+	player.step.connect(audio.footstep)
+	portals.door.connect(audio.door)
+	interaction = _node("interaction", "Interaction")
+	interaction.setup(self)
+	rig.settled.connect(_on_view_settled)
 	# debugging: --off=rain,flipbooks,crows,background hides those parts
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--off="):
@@ -81,6 +91,8 @@ func _ready() -> void:
 					n.visible = false
 	if "--capture" in OS.get_cmdline_user_args():
 		add_child(preload("res://scripts/capture.gd").new())
+	elif Array(OS.get_cmdline_user_args()).any(func(a): return a.begins_with("--clip=")):
+		add_child(preload("res://scripts/clip.gd").new())
 	elif "--snap" in OS.get_cmdline_user_args():
 		add_child(preload("res://scripts/snap.gd").new())
 
@@ -90,6 +102,14 @@ func _module(script: String, name: String) -> Node3D:
 	n.set_script(load("res://scripts/%s.gd" % script))
 	n.name = name
 	world.add_child(n)
+	return n
+
+
+func _node(script: String, name: String) -> Node:
+	var n := Node.new()
+	n.set_script(load("res://scripts/%s.gd" % script))
+	n.name = name
+	add_child(n)
 	return n
 
 
@@ -143,21 +163,36 @@ func _setup_camera() -> void:
 	cam.transform = Transform3D(b, SceneData.v3(c.origin))
 	world.add_child(cam)
 	cam.current = true
-	cam_fwd = -b.z.normalized()
+	rig = preload("res://scripts/camera_rig.gd").new()
+	rig.name = "CameraRig"
+	add_child(rig)
+	var cfg: Dictionary = data.config.get("camera", {})
+	if "--no-intro" in OS.get_cmdline_user_args():
+		cfg = cfg.merged({intro = false}, true)
+		data.config.camera = cfg
+	rig.setup(data, cam, cfg)
 
 
-# ---------- frame pixels <-> world ----------
+func _on_view_settled() -> void:
+	# the wide view is only seen in the intro
+	if not rig.in_intro() and rig.zoom >= 0.999 and not compositor.wide.is_empty():
+		compositor.drop_wide()
+		rain.drop_wide()
 
-## The world point the frame shows at a frame pixel.
+
+# ---------- screen pixels <-> world ----------
+
+## The world point the screen shows at a screen (canvas) pixel.
 func world_at(px: Vector2) -> Vector3:
 	var vp: Vector2 = view.frame_to_view(px)
 	var o := cam.project_ray_origin(vp)
 	var dir := cam.project_ray_normal(vp)
-	var t: float = compositor.depth_at(px) - (o - cam.global_position).dot(cam_fwd)
-	return o + dir * t / dir.dot(cam_fwd)
+	var depth: float = compositor.depth_at(rig.screen_to_frame(px))
+	var t: float = depth - (o - rig.origin).dot(rig.fwd)
+	return o + dir * t / dir.dot(rig.fwd)
 
 
-## Frame pixel of a world point.
+## Screen (canvas) pixel of a world point.
 func screen_of(p: Vector3) -> Vector2:
 	return view.view_to_frame(cam.unproject_position(p))
 
@@ -170,7 +205,6 @@ func _spawn_player() -> void:
 	player.nav = nav
 	world.add_child(player)
 	player.global_position = START
-	player.arrived.connect(_on_arrived)
 
 
 # ---------- per frame ----------
@@ -179,26 +213,32 @@ func _process(delta: float) -> void:
 	if not paused_clock:
 		clock += delta
 	var t := clock
-	compositor.set_view_width(view.sv.size.x, view.frame.x)
+	rig.update(delta)
+	var vr: Rect2 = rig.view_rect()
+	compositor.set_view(vr, Vector2(view.sv.size), rig.zoom)
 	compositor.update(t)
+	flipbooks.set_view(vr, rig.frame, compositor.tile.get("rect", Rect2()), compositor.tile_mix)
 	lights.update(t)
 	flipbooks.update(t)
-	rain.update(t, Curves.gust(t), compositor)
+	rain.update(t, compositor)
 	crows.update(t, delta)
-	_check_exits()
-	if _ear:
-		_ear.global_transform = Transform3D(cam.global_basis, player.global_position + Vector3(0, 1.6, 0))
+	portals.update()
+	interaction.update()
+	audio.update(player.global_position, cam.global_basis)
 
 
 # ---------- input ----------
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.keycode == KEY_TAB and not event.echo:
+		interaction.set_tab(event.pressed)
+		return
 	if ui.busy:
 		return
 	if event is InputEventMouseMotion:
-		update_hover(event.position)
-	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		click(event.position)
+		interaction.update_hover(event.position)
+	elif event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
+		interaction.click(event.position, event.shift_pressed or event.button_index == MOUSE_BUTTON_RIGHT)
 	elif event is InputEventKey and event.pressed:
 		match event.keycode:
 			KEY_F1:
@@ -207,6 +247,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				set_rain(not rain.visible)
 			KEY_ESCAPE:
 				ui.close()
+			KEY_SHIFT:
+				interaction.update_hover(get_viewport().get_mouse_position())
 
 
 func set_rain(on: bool) -> void:
@@ -214,137 +256,10 @@ func set_rain(on: bool) -> void:
 	compositor.set_rain(on)
 
 
-func hotspot_at(px: Vector2):
-	var p := world_at(px)
-	# the courtyard floor around and under a prop is not the prop
-	if p.y < 0.06:
-		return null
-	var best = null
-	var best_vol := INF
-	for h in data.hotspots:
-		var v: Dictionary = h.volume
-		var local := Basis(Vector3.UP, -float(v.yaw_rad)) * (p - SceneData.v3(v.center))
-		var half := SceneData.v3(v.size) * 0.5 + Vector3.ONE * 0.1
-		if absf(local.x) <= half.x and absf(local.y) <= half.y and absf(local.z) <= half.z:
-			var vol: float = v.size[0] * v.size[1] * v.size[2]
-			if vol < best_vol:
-				best = h
-				best_vol = vol
-	return best
-
-
-## Hotspot or exit under the cursor; exits answer to their doorway.
-func target_at(px: Vector2):
-	var h = hotspot_at(px)
-	if h:
-		return h
-	return nav.exit_near(world_at(px))
-
-
+# capture.gd calls these
 func update_hover(px: Vector2) -> void:
-	hovered = target_at(px)
-	Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND if hovered else Input.CURSOR_ARROW)
-	var label: String = ""
-	if hovered:
-		label = hovered.get("label", hovered.get("name", ""))
-	ui.show_hover(label, px)
+	interaction.update_hover(px)
 
 
-func click(px: Vector2) -> void:
-	var h = target_at(px)
-	ui.close()
-	if h:
-		pending = h
-		var goal: Vector3 = nav.nav_point(SceneData.v3(h.stand) if h.has("stand") else h.pos)
-		if goal.distance_to(player.global_position) < 0.15:
-			_on_arrived()
-		elif not player.walk_to(goal):
-			pending = null
-	else:
-		pending = null
-		player.walk_to(nav.nav_point(world_at(px)))
-
-
-func _on_arrived() -> void:
-	if pending == null:
-		return
-	if pending.has("target"):
-		_enter_exit(pending)
-		pending = null
-		return
-	player.face(SceneData.v3(pending.position))
-	ui.say(pending.name, pending.text)
-
-
-## Walking into an exit's doorway takes it, whether it was clicked or not.
-func _check_exits() -> void:
-	if ui.busy:
-		return
-	var p := player.global_position
-	if _exit_cooldown != null:
-		if Vector2(p.x - _exit_cooldown.pos.x, p.z - _exit_cooldown.pos.z).length() > 1.2:
-			_exit_cooldown = null
-		return
-	for e in nav.exits:
-		var d: Vector3 = p - e.pos
-		if Vector2(d.x, d.z).length() < 0.55 and absf(d.y) < 1.0:
-			_enter_exit(e)
-			return
-
-
-func _enter_exit(e: Dictionary) -> void:
-	player.stop()
-	_exit_cooldown = e
-	var back := _step_back(e)
-	await ui.title_card("%s — not built yet" % e.label, func():
-		player.global_position = back
-		player.face(back + (back - e.pos)))
-
-
-## A walkable point about a metre from the exit, toward the middle of the courtyard.
-func _step_back(e: Dictionary) -> Vector3:
-	var to_mid: Vector3 = (START - e.pos)
-	to_mid.y = 0.0
-	return nav.nav_point(e.pos + to_mid.normalized() * 1.3)
-
-
-# ---------- audio ----------
-
-func _setup_audio() -> void:
-	var a: Dictionary = data.config.get("audio", {})
-	var bed := _loop_wav(a.get("rain", ""))
-	if bed:
-		var p := AudioStreamPlayer.new()
-		p.stream = bed
-		p.volume_db = -16.0
-		add_child(p)
-		p.play()
-	var fire := _loop_wav(a.get("fire", ""))
-	var g = null
-	for cand in compositor.groups:
-		if cand.id == a.get("fire_group", ""):
-			g = cand
-	if fire and g:
-		var p3 := AudioStreamPlayer3D.new()
-		p3.stream = fire
-		p3.position = g.anchor
-		p3.unit_size = 2.0
-		p3.volume_db = -6.0
-		world.add_child(p3)
-		p3.play()
-	# heard from the figure, oriented like the camera, so left and right match the screen
-	_ear = AudioListener3D.new()
-	world.add_child(_ear)
-	_ear.make_current()
-
-
-func _loop_wav(path: String) -> AudioStreamWAV:
-	if path == "" or not FileAccess.file_exists(SceneData.res(path)):
-		return null
-	var s := AudioStreamWAV.load_from_file(SceneData.abs_path(path))
-	if s == null:
-		return null
-	s.loop_mode = AudioStreamWAV.LOOP_FORWARD
-	s.loop_begin = 0
-	s.loop_end = int(s.get_length() * s.mix_rate)
-	return s
+func click(px: Vector2, force := false) -> void:
+	interaction.click(px, force)

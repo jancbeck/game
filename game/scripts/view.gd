@@ -74,6 +74,9 @@ func _rect(m: ShaderMaterial, tex: Texture2D) -> TextureRect:
 	var r := TextureRect.new()
 	r.texture = tex
 	r.stretch_mode = TextureRect.STRETCH_SCALE
+	# a texture's size must not become the rect's minimum size: in fullscreen the world texture is
+	# larger than the 2560 x 1440 canvas, and the rect would grow past the letterbox and crop
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	r.set_anchors_preset(Control.PRESET_FULL_RECT)
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	r.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST

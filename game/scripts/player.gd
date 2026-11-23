@@ -1,9 +1,13 @@
-## Placeholder garrison man: a 1.8 m low-poly figure that walks the navmesh at 1.4 m/s, on any level.
+## Placeholder garrison man: a 1.8 m low-poly figure that walks the navmesh at 1.75 m/s, on any level.
+## The gait is matched to the speed: a step of STEP_M at SPEED (2.2 steps a second), and `step`
+## fires as each foot comes down, with the foot's position, for the footstep sounds.
 extends Node3D
 
 signal arrived
+signal step(foot: Vector3)
 
-const SPEED := 1.4          # m/s along the ground
+const SPEED := 1.75         # m/s along the ground
+const STEP_M := 0.78        # step length at SPEED (a brisk walk for a 1.8 m man)
 const CLIMB := 0.6          # m/s on a ladder (a link with little horizontal run)
 const TURN_RATE := 10.0
 
@@ -83,7 +87,12 @@ func _physics_process(delta: float) -> void:
 
 func _animate(delta: float, moving: bool) -> void:
 	if moving:
-		_phase += delta * SPEED / 0.7 * PI  # one stride of 0.7 m per half cycle
+		var before := floori(_phase / PI)
+		_phase += delta * SPEED / STEP_M * PI  # one step per half cycle
+		if floori(_phase / PI) != before:
+			# the leading leg is the one that swung forward; its foot lands ahead of the hips
+			var side := 0.1 if (floori(_phase / PI) % 2 == 0) else -0.1
+			step.emit(global_position + global_basis * Vector3(side, 0.0, -0.25))
 	else:
 		_phase = lerp(_phase, round(_phase / PI) * PI, min(1.0, delta * 8.0))
 	var swing := sin(_phase) * 0.45

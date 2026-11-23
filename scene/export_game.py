@@ -5,16 +5,18 @@ Three steps, each its own Blender run (the two renders take long and use the GPU
     B=/Applications/Blender.app/Contents/MacOS/Blender
     $B --background --python scene/game_layers.py       # Cycles frame, light groups, depth, masks
     $B --background --python scene/game_flipbooks.py    # flames, smoke, embers, ground mist
-    $B --background --python scene/export_game.py       # data; merges the two steps above
+    $B --background --python scene/game_views.py -- --view ids|wide|tiles   # zoom views, hotspot ids
+    $B --background --python scene/export_game.py       # data; merges the steps above
 
-The first two write their file lists to game/build/layers.json and game/build/flipbooks.json.
+The first steps write their file lists to game/build/layers.json, flipbooks.json and
+view_<view>.json; the fire flipbooks of game/build/fire_flipbooks.json replace entries by id.
 This script builds the scene with the game camera (scene/game_frame.py) and writes:
 
   game/assets/proxy.glb        invisible proxy geometry: walls (the gate passage open), prop obstacles,
                                the floor
-  game/assets/walk.glb         walkable surfaces only (scene/game_walk.py)
+  game/assets/walk.glb         walkable surfaces only, one material per surface type (scene/game_walk.py)
   game/assets/crow.glb         one crow with body, head, tail, wing_l and wing_r nodes
-  game/data/scene.json         camera, depth, layers, masks, flipbooks, crows, walk, lights
+  game/data/scene.json         camera, depth, layers, masks, views, flipbooks, crows, walk, lights
   game/data/hotspots.json      interactable objects: name, look text, click volume, stand point
 
 Coordinates. plan.json and Blender are Z-up: X east, Y north, Z up. Godot is Y-up with -Z
@@ -129,23 +131,23 @@ def prop_parts(key):
 
 # ---------- camera ----------
 
-def export_camera(cam, trace):
+def export_camera(cam, trace, res=gf.RES, width_m=gf.WIDTH_M):
     mw = cam.matrix_world
     rot = mw.to_3x3().normalized()
     spec = trace["camera"]
-    info = gf.camera_info(spec)
+    info = gf.camera_info(spec, res, width_m)
     return {
         "_doc": "Orthographic game camera. basis columns are the camera's local +X (right), +Y (up), "
                 "+Z (back; it looks along -Z), already in Godot axes. size is the frame width in meters "
                 "(Godot keep_aspect = KEEP_WIDTH). The image-centre shift is baked into origin.",
         "origin": g(mw.translation),
         "basis_x": g(rot.col[0]), "basis_y": g(rot.col[1]), "basis_z": g(rot.col[2]),
-        "ortho_width_m": cam.data.ortho_scale, "ortho_height_m": round(info["height_m"], 5),
+        "ortho_width_m": width_m, "ortho_height_m": round(info["height_m"], 5),
         "px_per_m": round(info["px_per_m"], 5),
-        "resolution": list(gf.RES),
+        "resolution": list(res),
         "near": 1.0, "far": 200.0,
         "blender": {"location": list(mw.translation), "rotation_euler_xyz": list(cam.rotation_euler),
-                    "ortho_scale": cam.data.ortho_scale, "elevation_deg": spec["elevation_deg"],
+                    "ortho_scale": width_m, "elevation_deg": spec["elevation_deg"],
                     "yaw_deg": spec["yaw_deg"], "px_per_m": info["px_per_m"],
                     "world_origin_px": [round(c, 2) for c in info["center_px"]]},
     }
@@ -303,21 +305,60 @@ def export_glb(objs, path, materials="NONE"):
 
 # ---------- walkable space ----------
 
+def walk_obstacles(plan, z):
+    """Footprints of prop parts that stand in the body band above a walk at height z."""
+    out = []
+    items = bs.entries(plan["props"]) + bs.entries(plan["mounted"])
+    for key, _ in items:
+        if key.split("#")[0] in NOT_OBSTACLES or key.startswith("lit_door"):
+            continue
+        _, parts = prop_parts(key)
+        for ob in parts:
+            v = world_verts(ob)
+            sel = v[(v[:, 2] > z + BAND[0]) & (v[:, 2] < z + BAND[1])] if len(v) else v
+            if len(sel) >= 3:
+                hull = hull2d(sel[:, :2])
+                if len(hull) >= 3:
+                    out.append((f"{key}_{ob.name}".replace("#", "_"), hull))
+    return out
+
+
 def export_walk(plan, hulls):
     coll = bpy.data.collections.new("walk")
     bpy.context.scene.collection.children.link(coll)
-    walls = [(name, box_poly(c, hs, rot)) for name, c, hs, rot, z0, z1 in block_boxes(plan)]
+    boxes = block_boxes(plan)
+    walls = [(name, box_poly(c, hs, rot)) for name, c, hs, rot, z0, z1 in boxes]
     floor, gate_y1 = game_walk.floor(plan, walls, hulls, coll)
+    surfaces = game_walk.floor_surfaces(floor, plan)
     stairs, links, spots = game_walk.stairs(plan, coll)
-    export_glb([floor, stairs], GAME / "assets" / "walk.glb")
-    area = sum(f.area for f in floor.data.polygons) + sum(f.area for f in stairs.data.polygons)
+    walks, walk_info = game_walk.wall_walks(plan, boxes, coll, walk_obstacles(plan, game_walk.WALK_TOP))
+    obs = [floor, stairs] + ([walks] if walks else [])
+    renamed = game_walk.surface_materials(obs)
+    export_glb(obs, GAME / "assets" / "walk.glb", materials="EXPORT")
+    for ob in obs:
+        for f in ob.data.polygons:
+            name = game_walk.SURFACES[f.material_index]
+            if ob is not floor:
+                surfaces[name] = surfaces.get(name, 0.0) + f.area
+    game_walk.restore_names(renamed)
+    area = sum(f.area for ob in obs for f in ob.data.polygons)
     return {
         "_doc": "walk.glb: walkable surfaces only, obstacle footprints cut out, no agent radius. Stairs are "
-                "treads (risers up to 0.25 m): bake with agent_max_climb >= 0.26. links join stair foot and top.",
+                "treads (risers up to 0.25 m): bake with agent_max_climb >= 0.26. links join stair foot and top. "
+                "Each face's material names the surface underfoot: " + ", ".join(game_walk.SURFACES) + ". "
+                "Puddles are not a face type: use the puddle mask under the figure. portals: walking into a "
+                "hides the figure for `seconds`, then it steps out at b (and the reverse); label names a, "
+                "label_b names b.",
         "mesh": "assets/walk.glb", "area_m2": round(area, 1),
+        "surfaces": list(game_walk.SURFACES),
+        "surface_area_m2": {k: round(v, 1) for k, v in surfaces.items()},
+        "wall_walks": walk_info,
         "links": [{"from": g(l["from"]), "to": g(l["to"]), "kind": l["kind"]} for l in links],
         "exits": [{"id": e["id"], "pos": g(e["pos"]), "label": e["label"], "target": e["target"]}
-                  for e in game_walk.exits(plan, gate_y1, spots["nw_door"])],
+                  for e in game_walk.exits(plan, gate_y1)],
+        "portals": [{"id": p["id"], "a": g(p["a"]), "b": g(p["b"]), "label": p["label"], "label_b": p["label_b"],
+                     "seconds": p["seconds"], "sound": p["sound"], "via": p["via"]}
+                    for p in game_walk.portals(plan)],
     }
 
 
@@ -544,6 +585,31 @@ def export_hotspots(plan):
     return out
 
 
+def export_views(build):
+    """The zoom views written by game_views.py: wide intro view and the 2x tiles."""
+    views, checks = {"_doc": "Zoom views. wide: zoom 0.5, its own camera block (same direction and image centre, "
+                             "twice the coverage). tiles: zoom 2 around each hotspot; rect is in main-frame px "
+                             "[x0, y0, w, h], the tile images are rect * scale px. A tile lists only the light "
+                             "groups that reach it; the others are zero there (their faint rest is in its base). "
+                             "Images, depth, ids and masks follow the main frame's formats."}, {}
+    wide = build / "view_wide.json"
+    if wide.exists():
+        w = json.loads(wide.read_text())
+        views["wide"] = {"camera": w["camera"], "base": w["base"], "groups": w["groups"],
+                         "depth": w["depth"]["file"], "depth_meta": w["depth"], "ids": w["ids"],
+                         "masks": w["masks"], "reference": w["reference"]}
+        checks["wide"] = {"checks": w["checks"], "render": w["render"], "mask_stats": w["mask_stats"]}
+    tiles = build / "view_tiles.json"
+    if tiles.exists():
+        t = json.loads(tiles.read_text())
+        keys = ("id", "hotspot", "rect", "scale", "base", "groups", "depth", "ids", "masks", "reference")
+        views["tiles"] = [{k: x[k] for k in keys} for x in t["tiles"]]
+        checks["tiles"] = {"render": t["render"],
+                           "per_tile": {x["id"]: {"checks": x["checks"], "folded_into_base": x["folded_into_base"],
+                                                  "ids_pixels": x["ids_pixels"]} for x in t["tiles"]}}
+    return views, checks
+
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     ap = argparse.ArgumentParser()
@@ -572,6 +638,13 @@ def main():
     build = GAME / "build"
     layers = json.loads((build / "layers.json").read_text())
     flip = json.loads((build / "flipbooks.json").read_text()) if (build / "flipbooks.json").exists() else {}
+    # the fire agent's flipbooks (fire flames, embers, smoke and their "@2" zoom versions) replace by id
+    fire = build / "fire_flipbooks.json"
+    if fire.exists():
+        extra = json.loads(fire.read_text())
+        extra = extra.get("flipbooks", extra) if isinstance(extra, dict) else extra
+        for f in (extra.values() if isinstance(extra, dict) else extra):
+            flip[f["id"]] = f
     for grp in layers["groups"]:
         grp["anchor"] = g(grp.pop("anchor_blender"))
     order = {"mist": 0, "flame": 1, "smoke": 2, "embers": 3}
@@ -591,6 +664,13 @@ def main():
         src = ROOT / "audio" / "sfx" / "stable-audio-3" / "norm" / f"{name}.wav"
         if src.exists():
             shutil.copyfile(src, audio / f"{name}.wav")
+    views, view_checks = export_views(build)
+    masks = {"puddle": "assets/masks/puddle.png", "wet": "assets/masks/wet.png",
+             "normal": "assets/masks/normal.png",
+             "_doc": "normal: camera-space unit normal as rgb = n * 0.5 + 0.5 (x right, y up, z toward the camera). "
+                     "ids: 8-bit, 0 = nothing, k = hotspot k (1-based, hotspots.json order)"}
+    if (build / "view_ids.json").exists():
+        masks["ids"] = json.loads((build / "view_ids.json").read_text())["ids"]
     moon = layout["environment"]["moon"]
     moon_dir = Euler([math.radians(a) for a in moon["direction_euler"]]).to_matrix() @ Vector((0, 0, -1))
 
@@ -603,9 +683,8 @@ def main():
         "background": layers["reference"],
         "layers": {k: layers[k] for k in ("color_space", "view_transform", "look", "exposure_applied_ev", "post",
                                           "base", "groups", "reference", "reference_post")},
-        "masks": {"puddle": "assets/masks/puddle.png", "wet": "assets/masks/wet.png",
-                  "normal": "assets/masks/normal.png",
-                  "_doc": "normal: camera-space unit normal as rgb = n * 0.5 + 0.5 (x right, y up, z toward the camera)"},
+        "masks": masks,
+        "views": views,
         "flipbooks": flipbooks,
         "crows": crows,
         "walk": walk,
@@ -614,7 +693,8 @@ def main():
                     "color": layout["environment"]["sky_color"], "moon": moon,
                     "moon_direction": g(moon_dir)},
         "lights": lights,
-        "checks": {"layers": layers["checks"], "mask_stats": layers["mask_stats"], "render": layers["render"]},
+        "checks": {"layers": layers["checks"], "mask_stats": layers["mask_stats"], "render": layers["render"],
+                   "views": view_checks},
     }
     (GAME / "data" / "scene.json").write_text(json.dumps(scene, indent=1))
     (GAME / "data" / "hotspots.json").write_text(json.dumps(hotspots, indent=1, ensure_ascii=False))

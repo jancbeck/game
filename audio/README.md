@@ -102,6 +102,67 @@ The notes come from the measurements in `stats_sfx_originals.tsv`, not from list
   are essentially empty. Rain, spout and torch have wide, noise-like spectra. The rerun without
   the negative prompt was not done.
 
+## Game sounds
+
+[game.html](game.html) is the contact sheet: every sound in `game/data/sounds.json`, a **walk**
+button per surface (random steps every 0.5 s at the proposed footstep level over the rain bed
+at its proposed level), the proposed levels and the rejected takes. Built by
+`scripts/build_game_index.py`.
+
+All game sounds come from Stable Audio 3 with the settings above (8 steps, `medium` DiT,
+`same-l` decoder). Prompts are under `game_sfx` in `prompts.json`; an item with `takes_v1` keeps
+the prompt of its first takes (t1, t2), which were replaced.
+
+| Path | Content |
+|------|---------|
+| `sfx/game/<id>_t<k>.wav` | Raw takes with JSON sidecars, `_run_log.jsonl`, `_stats.tsv` (level, clipping, spectrum per take) |
+| `sfx/game/steps/` | Cut single steps, `_steps.json` (every onset with the reason it was kept or rejected), `_surfaces.tsv` |
+| `sfx/game/_picks.json` | Take and time range of every non-step sound |
+| `sfx/game/final/` | The game files: `steps/` copied from `sfx/game/steps/`, the rest from `finish`; all copied to `game/assets/audio/`. `_levels.tsv` |
+| `sfx/game/_notes.json` | Notes, level reasons and rejections shown on the contact sheet |
+| `sfx/game/_listen.tsv` | Description of every final file by the local audio model (steps as 8-step walks) |
+
+`scripts/game_sfx.py` (SA3 venv python):
+
+- `stats`: loudness, true peak, clipped samples, spectral centroid, band shares, flatness and a
+  sustained-tone check per take. A tone that stands 18 dB over its neighbourhood for 140 ms
+  flags music, voices or whistles; impacts and noise do not trigger it.
+- `steps`: onsets by spectral flux above 150 Hz. A step runs from its onset to the next one
+  (at most 0.62 s), with a 4 ms fade-in and a 120 ms cosine fade-out over the tail. Steps are
+  rejected when the previous step still sounds (less than 10 dB down in the 80 ms before the
+  onset), when the step is still sounding at the cut, when clipped, when more than 8 dB under or
+  6 dB over the surface's typical step, or when it starts with the take. Of the rest, the 8
+  steps nearest a timbre profile per surface are kept (centroid and energy share below 500 Hz),
+  so one surface sounds like one material. Every step is levelled to -24 dB K-weighted over its
+  first 300 ms (all within 1.3 dB), peak at most -1 dBFS. The stone stair gets a 120 Hz high-pass
+  and -6 dB below 350 Hz, wood a 70 Hz high-pass.
+- `finish _picks.json`: cut, trim silence, 2 ms fade-in, 60 ms fade-out, then the
+  `postprocess.py` normalization (-16 LUFS, true peak -1 dB). Files under 0.45 s (the clicks)
+  get a K-weighted gain with a -1 dBFS peak ceiling instead.
+
+Measured step timbre (8 steps each):
+
+| Surface | Centroid | Below 500 Hz | Above 4 kHz | Decay to -30 dB |
+|---------|---------:|-------------:|------------:|----------------:|
+| cobble | 1.9 kHz | 2 % | 5 % | 37 ms |
+| mud | 1.6 kHz | 40 % | 10 % | 55 ms |
+| puddle | 1.9 kHz | 1 % | 9 % | 75 ms |
+| stone_stair | 1.8 kHz | 37 % | 17 % | 80 ms |
+| stone_walk | 1.5 kHz | 7 % | 5 % | 34 ms |
+| wood | 0.3 kHz | 80 % | 0 % | 169 ms |
+| straw | 3.7 kHz | 15 % | 39 % | 40 ms |
+
+The local audio model `galley-v2/tools/listen` (Audio Flamingo Next) described every final file
+and heard no speech, singing or music. Its naming of the sources is unreliable (it calls most
+footsteps "a plastic bottle being crushed"), so it decides nothing beyond that.
+
+Generation: 85 takes in 40 runs, 7.5 to 36 s per take (median 10.6 s), max RSS 3.0 GB. 9 runs
+stopped with Metal errors ("GPU Hang", "Impacting Interactivity") while other GPU jobs ran on
+the machine; the missing takes were rendered again with the same seeds. Seeds: 1000 and up for
+first prompts, 2000 and up for the second step prompts, 3000 and up for the second stable and
+well prompts. Later seeds were rendered with `--seed` and `--out` into a side folder, and the
+takes renumbered after the existing ones; each sidecar JSON holds the seed of its take.
+
 ## Reproduce
 
 ```bash
@@ -113,6 +174,12 @@ MOSS_SFX_MLX_WEIGHTS_DIR=~/models/game-audio/moss-soundeffect-v2-bf16 \
 # normalize and build the page (SA3 venv python: numpy + soundfile)
 <sa3-venv>/bin/python scripts/postprocess.py
 python3 scripts/build_index.py
+# game sounds
+python3 scripts/gen_sfx_sa3.py --list game_sfx            # outside the sandbox
+<sa3-venv>/bin/python scripts/game_sfx.py stats
+<sa3-venv>/bin/python scripts/game_sfx.py steps
+<sa3-venv>/bin/python scripts/game_sfx.py finish sfx/game/_picks.json
+python3 scripts/build_game_index.py
 ```
 
 Weights: `~/models/game-audio/moss-soundeffect-v2-bf16`.

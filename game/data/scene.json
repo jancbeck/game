@@ -246,86 +246,851 @@
   "puddle": "assets/masks/puddle.png",
   "wet": "assets/masks/wet.png",
   "normal": "assets/masks/normal.png",
-  "_doc": "normal: camera-space unit normal as rgb = n * 0.5 + 0.5 (x right, y up, z toward the camera)"
+  "_doc": "normal: camera-space unit normal as rgb = n * 0.5 + 0.5 (x right, y up, z toward the camera). ids: 8-bit, 0 = nothing, k = hotspot k (1-based, hotspots.json order)",
+  "ids": "assets/masks/ids.png"
+ },
+ "views": {
+  "_doc": "Zoom views. wide: zoom 0.5, its own camera block (same direction and image centre, twice the coverage). tiles: zoom 2 around each hotspot; rect is in main-frame px [x0, y0, w, h], the tile images are rect * scale px. A tile lists only the light groups that reach it; the others are zero there (their faint rest is in its base). Images, depth, ids and masks follow the main frame's formats.",
+  "wide": {
+   "camera": {
+    "_doc": "Orthographic game camera. basis columns are the camera's local +X (right), +Y (up), +Z (back; it looks along -Z), already in Godot axes. size is the frame width in meters (Godot keep_aspect = KEEP_WIDTH). The image-centre shift is baked into origin.",
+    "origin": [
+     -8.50092,
+     30.25065,
+     32.44549
+    ],
+    "basis_x": [
+     0.98163,
+     0.0,
+     0.19081
+    ],
+    "basis_y": [
+     0.11747,
+     0.78801,
+     -0.60435
+    ],
+    "basis_z": [
+     -0.15036,
+     0.61566,
+     0.77353
+    ],
+    "ortho_width_m": 70.0,
+    "ortho_height_m": 39.375,
+    "px_per_m": 36.57143,
+    "resolution": [
+     2560,
+     1440
+    ],
+    "near": 1.0,
+    "far": 200.0,
+    "blender": {
+     "location": [
+      -8.500923156738281,
+      -32.44548797607422,
+      30.250648498535156
+     ],
+     "rotation_euler_xyz": [
+      0.9075711965560913,
+      0.0,
+      -0.19198621809482574
+     ],
+     "ortho_scale": 70.0,
+     "elevation_deg": 38.0,
+     "yaw_deg": 11.0,
+     "px_per_m": 36.57142857142857,
+     "world_origin_px": [
+      1358.77,
+      838.15
+     ]
+    }
+   },
+   "base": "assets/wide/base.exr",
+   "groups": [
+    {
+     "id": "cookhouse_hearth",
+     "image": "assets/wide/lg_cookhouse_hearth.exr"
+    },
+    {
+     "id": "cookhouse_oven",
+     "image": "assets/wide/lg_cookhouse_oven.exr"
+    },
+    {
+     "id": "passage_torch",
+     "image": "assets/wide/lg_passage_torch.exr"
+    },
+    {
+     "id": "fire_basket",
+     "image": "assets/wide/lg_fire_basket.exr"
+    },
+    {
+     "id": "forge",
+     "image": "assets/wide/lg_forge.exr"
+    },
+    {
+     "id": "guardroom_door",
+     "image": "assets/wide/lg_guardroom_door.exr"
+    },
+    {
+     "id": "nw_tower_window",
+     "image": "assets/wide/lg_nw_tower_window.exr"
+    },
+    {
+     "id": "guardroom_window",
+     "image": "assets/wide/lg_guardroom_window.exr"
+    },
+    {
+     "id": "nw_tower_door",
+     "image": "assets/wide/lg_nw_tower_door.exr"
+    },
+    {
+     "id": "ne_tower_door",
+     "image": "assets/wide/lg_ne_tower_door.exr"
+    }
+   ],
+   "depth": "assets/wide/depth.f32",
+   "depth_meta": {
+    "file": "assets/wide/depth.f32",
+    "width": 2560,
+    "height": 1440,
+    "min_m": 26.391748428344727,
+    "max_m": 83.13386535644531,
+    "sky_m": 196.0,
+    "sky_fraction": 0.0
+   },
+   "ids": "assets/wide/ids.png",
+   "masks": {
+    "puddle": "assets/wide/puddle.png",
+    "wet": "assets/wide/wet.png"
+   },
+   "reference": "assets/wide/reference.png"
+  },
+  "tiles": [
+   {
+    "id": "gate",
+    "hotspot": "gate",
+    "rect": [
+     661,
+     306,
+     1280,
+     720
+    ],
+    "scale": 2,
+    "base": "assets/tiles/gate/base.exr",
+    "groups": [
+     {
+      "id": "cookhouse_hearth",
+      "image": "assets/tiles/gate/lg_cookhouse_hearth.exr"
+     },
+     {
+      "id": "cookhouse_oven",
+      "image": "assets/tiles/gate/lg_cookhouse_oven.exr"
+     },
+     {
+      "id": "passage_torch",
+      "image": "assets/tiles/gate/lg_passage_torch.exr"
+     },
+     {
+      "id": "fire_basket",
+      "image": "assets/tiles/gate/lg_fire_basket.exr"
+     },
+     {
+      "id": "guardroom_door",
+      "image": "assets/tiles/gate/lg_guardroom_door.exr"
+     },
+     {
+      "id": "nw_tower_window",
+      "image": "assets/tiles/gate/lg_nw_tower_window.exr"
+     },
+     {
+      "id": "guardroom_window",
+      "image": "assets/tiles/gate/lg_guardroom_window.exr"
+     },
+     {
+      "id": "nw_tower_door",
+      "image": "assets/tiles/gate/lg_nw_tower_door.exr"
+     },
+     {
+      "id": "ne_tower_door",
+      "image": "assets/tiles/gate/lg_ne_tower_door.exr"
+     }
+    ],
+    "depth": "assets/tiles/gate/depth.f32",
+    "ids": "assets/tiles/gate/ids.png",
+    "masks": {
+     "puddle": "assets/tiles/gate/puddle.png",
+     "wet": "assets/tiles/gate/wet.png"
+    },
+    "reference": "assets/tiles/gate/reference.png"
+   },
+   {
+    "id": "fire_basket",
+    "hotspot": "fire_basket",
+    "rect": [
+     862,
+     520,
+     1280,
+     720
+    ],
+    "scale": 2,
+    "base": "assets/tiles/fire_basket/base.exr",
+    "groups": [
+     {
+      "id": "cookhouse_hearth",
+      "image": "assets/tiles/fire_basket/lg_cookhouse_hearth.exr"
+     },
+     {
+      "id": "cookhouse_oven",
+      "image": "assets/tiles/fire_basket/lg_cookhouse_oven.exr"
+     },
+     {
+      "id": "passage_torch",
+      "image": "assets/tiles/fire_basket/lg_passage_torch.exr"
+     },
+     {
+      "id": "fire_basket",
+      "image": "assets/tiles/fire_basket/lg_fire_basket.exr"
+     },
+     {
+      "id": "forge",
+      "image": "assets/tiles/fire_basket/lg_forge.exr"
+     },
+     {
+      "id": "guardroom_door",
+      "image": "assets/tiles/fire_basket/lg_guardroom_door.exr"
+     },
+     {
+      "id": "nw_tower_window",
+      "image": "assets/tiles/fire_basket/lg_nw_tower_window.exr"
+     },
+     {
+      "id": "guardroom_window",
+      "image": "assets/tiles/fire_basket/lg_guardroom_window.exr"
+     },
+     {
+      "id": "ne_tower_door",
+      "image": "assets/tiles/fire_basket/lg_ne_tower_door.exr"
+     }
+    ],
+    "depth": "assets/tiles/fire_basket/depth.f32",
+    "ids": "assets/tiles/fire_basket/ids.png",
+    "masks": {
+     "puddle": "assets/tiles/fire_basket/puddle.png",
+     "wet": "assets/tiles/fire_basket/wet.png"
+    },
+    "reference": "assets/tiles/fire_basket/reference.png"
+   },
+   {
+    "id": "bell",
+    "hotspot": "bell",
+    "rect": [
+     896,
+     331,
+     1280,
+     720
+    ],
+    "scale": 2,
+    "base": "assets/tiles/bell/base.exr",
+    "groups": [
+     {
+      "id": "cookhouse_hearth",
+      "image": "assets/tiles/bell/lg_cookhouse_hearth.exr"
+     },
+     {
+      "id": "cookhouse_oven",
+      "image": "assets/tiles/bell/lg_cookhouse_oven.exr"
+     },
+     {
+      "id": "passage_torch",
+      "image": "assets/tiles/bell/lg_passage_torch.exr"
+     },
+     {
+      "id": "fire_basket",
+      "image": "assets/tiles/bell/lg_fire_basket.exr"
+     },
+     {
+      "id": "guardroom_door",
+      "image": "assets/tiles/bell/lg_guardroom_door.exr"
+     },
+     {
+      "id": "nw_tower_window",
+      "image": "assets/tiles/bell/lg_nw_tower_window.exr"
+     },
+     {
+      "id": "guardroom_window",
+      "image": "assets/tiles/bell/lg_guardroom_window.exr"
+     },
+     {
+      "id": "ne_tower_door",
+      "image": "assets/tiles/bell/lg_ne_tower_door.exr"
+     }
+    ],
+    "depth": "assets/tiles/bell/depth.f32",
+    "ids": "assets/tiles/bell/ids.png",
+    "masks": {
+     "puddle": "assets/tiles/bell/puddle.png",
+     "wet": "assets/tiles/bell/wet.png"
+    },
+    "reference": "assets/tiles/bell/reference.png"
+   },
+   {
+    "id": "well",
+    "hotspot": "well",
+    "rect": [
+     566,
+     720,
+     1280,
+     720
+    ],
+    "scale": 2,
+    "base": "assets/tiles/well/base.exr",
+    "groups": [
+     {
+      "id": "cookhouse_hearth",
+      "image": "assets/tiles/well/lg_cookhouse_hearth.exr"
+     },
+     {
+      "id": "cookhouse_oven",
+      "image": "assets/tiles/well/lg_cookhouse_oven.exr"
+     },
+     {
+      "id": "passage_torch",
+      "image": "assets/tiles/well/lg_passage_torch.exr"
+     },
+     {
+      "id": "fire_basket",
+      "image": "assets/tiles/well/lg_fire_basket.exr"
+     },
+     {
+      "id": "forge",
+      "image": "assets/tiles/well/lg_forge.exr"
+     },
+     {
+      "id": "guardroom_door",
+      "image": "assets/tiles/well/lg_guardroom_door.exr"
+     },
+     {
+      "id": "nw_tower_window",
+      "image": "assets/tiles/well/lg_nw_tower_window.exr"
+     },
+     {
+      "id": "guardroom_window",
+      "image": "assets/tiles/well/lg_guardroom_window.exr"
+     },
+     {
+      "id": "nw_tower_door",
+      "image": "assets/tiles/well/lg_nw_tower_door.exr"
+     },
+     {
+      "id": "ne_tower_door",
+      "image": "assets/tiles/well/lg_ne_tower_door.exr"
+     }
+    ],
+    "depth": "assets/tiles/well/depth.f32",
+    "ids": "assets/tiles/well/ids.png",
+    "masks": {
+     "puddle": "assets/tiles/well/puddle.png",
+     "wet": "assets/tiles/well/wet.png"
+    },
+    "reference": "assets/tiles/well/reference.png"
+   },
+   {
+    "id": "cart",
+    "hotspot": "cart",
+    "rect": [
+     850,
+     720,
+     1280,
+     720
+    ],
+    "scale": 2,
+    "base": "assets/tiles/cart/base.exr",
+    "groups": [
+     {
+      "id": "cookhouse_hearth",
+      "image": "assets/tiles/cart/lg_cookhouse_hearth.exr"
+     },
+     {
+      "id": "cookhouse_oven",
+      "image": "assets/tiles/cart/lg_cookhouse_oven.exr"
+     },
+     {
+      "id": "passage_torch",
+      "image": "assets/tiles/cart/lg_passage_torch.exr"
+     },
+     {
+      "id": "fire_basket",
+      "image": "assets/tiles/cart/lg_fire_basket.exr"
+     },
+     {
+      "id": "forge",
+      "image": "assets/tiles/cart/lg_forge.exr"
+     },
+     {
+      "id": "guardroom_door",
+      "image": "assets/tiles/cart/lg_guardroom_door.exr"
+     },
+     {
+      "id": "nw_tower_window",
+      "image": "assets/tiles/cart/lg_nw_tower_window.exr"
+     },
+     {
+      "id": "guardroom_window",
+      "image": "assets/tiles/cart/lg_guardroom_window.exr"
+     },
+     {
+      "id": "ne_tower_door",
+      "image": "assets/tiles/cart/lg_ne_tower_door.exr"
+     }
+    ],
+    "depth": "assets/tiles/cart/depth.f32",
+    "ids": "assets/tiles/cart/ids.png",
+    "masks": {
+     "puddle": "assets/tiles/cart/puddle.png",
+     "wet": "assets/tiles/cart/wet.png"
+    },
+    "reference": "assets/tiles/cart/reference.png"
+   },
+   {
+    "id": "cookhouse",
+    "hotspot": "cookhouse",
+    "rect": [
+     300,
+     502,
+     1280,
+     720
+    ],
+    "scale": 2,
+    "base": "assets/tiles/cookhouse/base.exr",
+    "groups": [
+     {
+      "id": "cookhouse_hearth",
+      "image": "assets/tiles/cookhouse/lg_cookhouse_hearth.exr"
+     },
+     {
+      "id": "cookhouse_oven",
+      "image": "assets/tiles/cookhouse/lg_cookhouse_oven.exr"
+     },
+     {
+      "id": "passage_torch",
+      "image": "assets/tiles/cookhouse/lg_passage_torch.exr"
+     },
+     {
+      "id": "fire_basket",
+      "image": "assets/tiles/cookhouse/lg_fire_basket.exr"
+     },
+     {
+      "id": "guardroom_door",
+      "image": "assets/tiles/cookhouse/lg_guardroom_door.exr"
+     },
+     {
+      "id": "nw_tower_window",
+      "image": "assets/tiles/cookhouse/lg_nw_tower_window.exr"
+     },
+     {
+      "id": "guardroom_window",
+      "image": "assets/tiles/cookhouse/lg_guardroom_window.exr"
+     },
+     {
+      "id": "nw_tower_door",
+      "image": "assets/tiles/cookhouse/lg_nw_tower_door.exr"
+     },
+     {
+      "id": "ne_tower_door",
+      "image": "assets/tiles/cookhouse/lg_ne_tower_door.exr"
+     }
+    ],
+    "depth": "assets/tiles/cookhouse/depth.f32",
+    "ids": "assets/tiles/cookhouse/ids.png",
+    "masks": {
+     "puddle": "assets/tiles/cookhouse/puddle.png",
+     "wet": "assets/tiles/cookhouse/wet.png"
+    },
+    "reference": "assets/tiles/cookhouse/reference.png"
+   },
+   {
+    "id": "forge",
+    "hotspot": "forge",
+    "rect": [
+     1113,
+     720,
+     1280,
+     720
+    ],
+    "scale": 2,
+    "base": "assets/tiles/forge/base.exr",
+    "groups": [
+     {
+      "id": "cookhouse_hearth",
+      "image": "assets/tiles/forge/lg_cookhouse_hearth.exr"
+     },
+     {
+      "id": "passage_torch",
+      "image": "assets/tiles/forge/lg_passage_torch.exr"
+     },
+     {
+      "id": "fire_basket",
+      "image": "assets/tiles/forge/lg_fire_basket.exr"
+     },
+     {
+      "id": "forge",
+      "image": "assets/tiles/forge/lg_forge.exr"
+     },
+     {
+      "id": "guardroom_door",
+      "image": "assets/tiles/forge/lg_guardroom_door.exr"
+     },
+     {
+      "id": "guardroom_window",
+      "image": "assets/tiles/forge/lg_guardroom_window.exr"
+     },
+     {
+      "id": "ne_tower_door",
+      "image": "assets/tiles/forge/lg_ne_tower_door.exr"
+     }
+    ],
+    "depth": "assets/tiles/forge/depth.f32",
+    "ids": "assets/tiles/forge/ids.png",
+    "masks": {
+     "puddle": "assets/tiles/forge/puddle.png",
+     "wet": "assets/tiles/forge/wet.png"
+    },
+    "reference": "assets/tiles/forge/reference.png"
+   },
+   {
+    "id": "gallows",
+    "hotspot": "gallows",
+    "rect": [
+     1150,
+     473,
+     1280,
+     720
+    ],
+    "scale": 2,
+    "base": "assets/tiles/gallows/base.exr",
+    "groups": [
+     {
+      "id": "passage_torch",
+      "image": "assets/tiles/gallows/lg_passage_torch.exr"
+     },
+     {
+      "id": "fire_basket",
+      "image": "assets/tiles/gallows/lg_fire_basket.exr"
+     },
+     {
+      "id": "forge",
+      "image": "assets/tiles/gallows/lg_forge.exr"
+     },
+     {
+      "id": "guardroom_door",
+      "image": "assets/tiles/gallows/lg_guardroom_door.exr"
+     },
+     {
+      "id": "guardroom_window",
+      "image": "assets/tiles/gallows/lg_guardroom_window.exr"
+     },
+     {
+      "id": "ne_tower_door",
+      "image": "assets/tiles/gallows/lg_ne_tower_door.exr"
+     }
+    ],
+    "depth": "assets/tiles/gallows/depth.f32",
+    "ids": "assets/tiles/gallows/ids.png",
+    "masks": {
+     "puddle": "assets/tiles/gallows/puddle.png",
+     "wet": "assets/tiles/gallows/wet.png"
+    },
+    "reference": "assets/tiles/gallows/reference.png"
+   },
+   {
+    "id": "stable",
+    "hotspot": "stable",
+    "rect": [
+     1280,
+     720,
+     1280,
+     720
+    ],
+    "scale": 2,
+    "base": "assets/tiles/stable/base.exr",
+    "groups": [
+     {
+      "id": "passage_torch",
+      "image": "assets/tiles/stable/lg_passage_torch.exr"
+     },
+     {
+      "id": "fire_basket",
+      "image": "assets/tiles/stable/lg_fire_basket.exr"
+     },
+     {
+      "id": "forge",
+      "image": "assets/tiles/stable/lg_forge.exr"
+     },
+     {
+      "id": "guardroom_door",
+      "image": "assets/tiles/stable/lg_guardroom_door.exr"
+     },
+     {
+      "id": "guardroom_window",
+      "image": "assets/tiles/stable/lg_guardroom_window.exr"
+     },
+     {
+      "id": "ne_tower_door",
+      "image": "assets/tiles/stable/lg_ne_tower_door.exr"
+     }
+    ],
+    "depth": "assets/tiles/stable/depth.f32",
+    "ids": "assets/tiles/stable/ids.png",
+    "masks": {
+     "puddle": "assets/tiles/stable/puddle.png",
+     "wet": "assets/tiles/stable/wet.png"
+    },
+    "reference": "assets/tiles/stable/reference.png"
+   },
+   {
+    "id": "tool_rack",
+    "hotspot": "tool_rack",
+    "rect": [
+     476,
+     446,
+     1280,
+     720
+    ],
+    "scale": 2,
+    "base": "assets/tiles/tool_rack/base.exr",
+    "groups": [
+     {
+      "id": "cookhouse_hearth",
+      "image": "assets/tiles/tool_rack/lg_cookhouse_hearth.exr"
+     },
+     {
+      "id": "cookhouse_oven",
+      "image": "assets/tiles/tool_rack/lg_cookhouse_oven.exr"
+     },
+     {
+      "id": "passage_torch",
+      "image": "assets/tiles/tool_rack/lg_passage_torch.exr"
+     },
+     {
+      "id": "fire_basket",
+      "image": "assets/tiles/tool_rack/lg_fire_basket.exr"
+     },
+     {
+      "id": "guardroom_door",
+      "image": "assets/tiles/tool_rack/lg_guardroom_door.exr"
+     },
+     {
+      "id": "nw_tower_window",
+      "image": "assets/tiles/tool_rack/lg_nw_tower_window.exr"
+     },
+     {
+      "id": "guardroom_window",
+      "image": "assets/tiles/tool_rack/lg_guardroom_window.exr"
+     },
+     {
+      "id": "nw_tower_door",
+      "image": "assets/tiles/tool_rack/lg_nw_tower_door.exr"
+     },
+     {
+      "id": "ne_tower_door",
+      "image": "assets/tiles/tool_rack/lg_ne_tower_door.exr"
+     }
+    ],
+    "depth": "assets/tiles/tool_rack/depth.f32",
+    "ids": "assets/tiles/tool_rack/ids.png",
+    "masks": {
+     "puddle": "assets/tiles/tool_rack/puddle.png",
+     "wet": "assets/tiles/tool_rack/wet.png"
+    },
+    "reference": "assets/tiles/tool_rack/reference.png"
+   },
+   {
+    "id": "trough",
+    "hotspot": "trough",
+    "rect": [
+     398,
+     720,
+     1280,
+     720
+    ],
+    "scale": 2,
+    "base": "assets/tiles/trough/base.exr",
+    "groups": [
+     {
+      "id": "cookhouse_hearth",
+      "image": "assets/tiles/trough/lg_cookhouse_hearth.exr"
+     },
+     {
+      "id": "cookhouse_oven",
+      "image": "assets/tiles/trough/lg_cookhouse_oven.exr"
+     },
+     {
+      "id": "passage_torch",
+      "image": "assets/tiles/trough/lg_passage_torch.exr"
+     },
+     {
+      "id": "fire_basket",
+      "image": "assets/tiles/trough/lg_fire_basket.exr"
+     },
+     {
+      "id": "forge",
+      "image": "assets/tiles/trough/lg_forge.exr"
+     },
+     {
+      "id": "guardroom_door",
+      "image": "assets/tiles/trough/lg_guardroom_door.exr"
+     },
+     {
+      "id": "nw_tower_window",
+      "image": "assets/tiles/trough/lg_nw_tower_window.exr"
+     },
+     {
+      "id": "guardroom_window",
+      "image": "assets/tiles/trough/lg_guardroom_window.exr"
+     },
+     {
+      "id": "nw_tower_door",
+      "image": "assets/tiles/trough/lg_nw_tower_door.exr"
+     },
+     {
+      "id": "ne_tower_door",
+      "image": "assets/tiles/trough/lg_ne_tower_door.exr"
+     }
+    ],
+    "depth": "assets/tiles/trough/depth.f32",
+    "ids": "assets/tiles/trough/ids.png",
+    "masks": {
+     "puddle": "assets/tiles/trough/puddle.png",
+     "wet": "assets/tiles/trough/wet.png"
+    },
+    "reference": "assets/tiles/trough/reference.png"
+   },
+   {
+    "id": "guardroom",
+    "hotspot": "guardroom",
+    "rect": [
+     1063,
+     398,
+     1280,
+     720
+    ],
+    "scale": 2,
+    "base": "assets/tiles/guardroom/base.exr",
+    "groups": [
+     {
+      "id": "passage_torch",
+      "image": "assets/tiles/guardroom/lg_passage_torch.exr"
+     },
+     {
+      "id": "fire_basket",
+      "image": "assets/tiles/guardroom/lg_fire_basket.exr"
+     },
+     {
+      "id": "guardroom_door",
+      "image": "assets/tiles/guardroom/lg_guardroom_door.exr"
+     },
+     {
+      "id": "guardroom_window",
+      "image": "assets/tiles/guardroom/lg_guardroom_window.exr"
+     },
+     {
+      "id": "ne_tower_door",
+      "image": "assets/tiles/guardroom/lg_ne_tower_door.exr"
+     }
+    ],
+    "depth": "assets/tiles/guardroom/depth.f32",
+    "ids": "assets/tiles/guardroom/ids.png",
+    "masks": {
+     "puddle": "assets/tiles/guardroom/puddle.png",
+     "wet": "assets/tiles/guardroom/wet.png"
+    },
+    "reference": "assets/tiles/guardroom/reference.png"
+   }
+  ]
  },
  "flipbooks": [
   {
    "id": "cookhouse_oven_flame",
    "atlas": "assets/flipbooks/cookhouse_oven_flame.png",
-   "cols": 6,
+   "cols": 9,
    "rows": 8,
-   "frames": 48,
+   "frames": 72,
    "fps": 24.0,
    "loop": true,
    "rect": [
-    956,
-    930,
-    41,
-    28
+    957,
+    916,
+    48,
+    49
    ],
    "cell": [
-    41,
-    28
+    48,
+    49
    ],
    "blend": "premul",
    "encoding": "srgb",
-   "scale": 2.5,
+   "scale": 5.5,
    "depth": null,
-   "depth_m": 43.716,
+   "depth_m": 43.561,
    "group": "cookhouse_oven",
-   "kind": "flame"
+   "kind": "flame",
+   "density": 1,
+   "source": "mantaflow"
   },
   {
    "id": "fire_basket_flame",
    "atlas": "assets/flipbooks/fire_basket_flame.png",
-   "cols": 8,
-   "rows": 6,
-   "frames": 48,
+   "cols": 9,
+   "rows": 8,
+   "frames": 72,
    "fps": 24.0,
    "loop": true,
    "rect": [
-    1472,
-    814,
-    65,
-    81
+    1465,
+    771,
+    91,
+    126
    ],
    "cell": [
-    65,
-    81
+    91,
+    126
    ],
    "blend": "premul",
    "encoding": "srgb",
-   "scale": 2.5,
+   "scale": 6.75,
    "depth": null,
-   "depth_m": 44.944,
+   "depth_m": 44.694,
    "group": "fire_basket",
-   "kind": "flame"
+   "kind": "flame",
+   "density": 1,
+   "source": "mantaflow"
   },
   {
    "id": "passage_torch_flame",
    "atlas": "assets/flipbooks/passage_torch_flame.png",
-   "cols": 8,
+   "cols": 12,
    "rows": 6,
-   "frames": 48,
+   "frames": 72,
    "fps": 24.0,
    "loop": true,
    "rect": [
-    1368,
-    592,
-    40,
-    58
+    1371,
+    587,
+    33,
+    57
    ],
    "cell": [
-    40,
-    58
+    33,
+    57
    ],
    "blend": "premul",
    "encoding": "srgb",
-   "scale": 2.5,
+   "scale": 11.0,
    "depth": null,
-   "depth_m": 46.511,
+   "depth_m": 46.457,
    "group": "passage_torch",
-   "kind": "flame"
+   "kind": "flame",
+   "density": 1,
+   "source": "mantaflow"
   },
   {
    "id": "cookhouse_oven_chimney_smoke",
@@ -508,6 +1273,90 @@
    "depth_m": 45.955,
    "group": "passage_torch",
    "kind": "embers"
+  },
+  {
+   "id": "cookhouse_oven_flame@2",
+   "atlas": "assets/flipbooks/cookhouse_oven_flame@2.png",
+   "cols": 9,
+   "rows": 8,
+   "frames": 72,
+   "fps": 24.0,
+   "loop": true,
+   "rect": [
+    957,
+    916,
+    48,
+    49
+   ],
+   "cell": [
+    96,
+    98
+   ],
+   "blend": "premul",
+   "encoding": "srgb",
+   "scale": 6.0,
+   "depth": null,
+   "depth_m": 43.561,
+   "group": "cookhouse_oven",
+   "kind": "flame",
+   "density": 2,
+   "source": "mantaflow"
+  },
+  {
+   "id": "passage_torch_flame@2",
+   "atlas": "assets/flipbooks/passage_torch_flame@2.png",
+   "cols": 12,
+   "rows": 6,
+   "frames": 72,
+   "fps": 24.0,
+   "loop": true,
+   "rect": [
+    1371,
+    587,
+    33,
+    57
+   ],
+   "cell": [
+    66,
+    114
+   ],
+   "blend": "premul",
+   "encoding": "srgb",
+   "scale": 11.5,
+   "depth": null,
+   "depth_m": 46.457,
+   "group": "passage_torch",
+   "kind": "flame",
+   "density": 2,
+   "source": "mantaflow"
+  },
+  {
+   "id": "fire_basket_flame@2",
+   "atlas": "assets/flipbooks/fire_basket_flame@2.png",
+   "cols": 9,
+   "rows": 8,
+   "frames": 72,
+   "fps": 24.0,
+   "loop": true,
+   "rect": [
+    1465,
+    771,
+    91,
+    126
+   ],
+   "cell": [
+    182,
+    252
+   ],
+   "blend": "premul",
+   "encoding": "srgb",
+   "scale": 6.75,
+   "depth": null,
+   "depth_m": 44.694,
+   "group": "fire_basket",
+   "kind": "flame",
+   "density": 2,
+   "source": "mantaflow"
   }
  ],
  "crows": {
@@ -1337,9 +2186,49 @@
   ]
  },
  "walk": {
-  "_doc": "walk.glb: walkable surfaces only, obstacle footprints cut out, no agent radius. Stairs are treads (risers up to 0.25 m): bake with agent_max_climb >= 0.26. links join stair foot and top.",
+  "_doc": "walk.glb: walkable surfaces only, obstacle footprints cut out, no agent radius. Stairs are treads (risers up to 0.25 m): bake with agent_max_climb >= 0.26. links join stair foot and top. Each face's material names the surface underfoot: cobble, mud, straw, stone_stair, stone_walk, wood. Puddles are not a face type: use the puddle mask under the figure. portals: walking into a hides the figure for `seconds`, then it steps out at b (and the reverse); label names a, label_b names b.",
   "mesh": "assets/walk.glb",
-  "area_m2": 220.7,
+  "area_m2": 270.8,
+  "surfaces": [
+   "cobble",
+   "mud",
+   "straw",
+   "stone_stair",
+   "stone_walk",
+   "wood"
+  ],
+  "surface_area_m2": {
+   "cobble": 71.5,
+   "mud": 100.0,
+   "straw": 28.3,
+   "stone_stair": 8.6,
+   "stone_walk": 53.0,
+   "wood": 9.5
+  },
+  "wall_walks": {
+   "walks": [
+    "north_curtain",
+    "east_chamfer",
+    "east_curtain",
+    "se_curtain",
+    "west_curtain"
+   ],
+   "cut": [
+    "tall_gatehouse",
+    "tall_nw_tower",
+    "tall_ne_tower",
+    "jamb_lit_door#2_0",
+    "jamb_lit_door#2_1",
+    "jamb_lit_door#3_0",
+    "jamb_lit_door#3_1"
+   ],
+   "pieces_m2": [
+    22.0,
+    12.1,
+    9.2,
+    8.8
+   ]
+  },
   "links": [
    {
     "from": [
@@ -1400,16 +2289,6 @@
     "target": "cookhouse"
    },
    {
-    "id": "nw_tower_door",
-    "pos": [
-     -11.1,
-     6.0,
-     -2.75
-    ],
-    "label": "North-west tower",
-    "target": "nw_tower"
-   },
-   {
     "id": "stable",
     "pos": [
      7.8,
@@ -1418,6 +2297,30 @@
     ],
     "label": "Stable",
     "target": "stable"
+   }
+  ],
+  "portals": [
+   {
+    "id": "nw_tower",
+    "a": [
+     -11.1,
+     6.0,
+     -2.75
+    ],
+    "b": [
+     6.2,
+     6.0,
+     -2.35
+    ],
+    "label": "North-west tower",
+    "label_b": "North-east tower",
+    "seconds": 3.0,
+    "sound": "door_heavy",
+    "via": [
+     "nw_tower",
+     "gatehouse",
+     "ne_tower"
+    ]
    }
   ]
  },
@@ -1809,6 +2712,540 @@
     1440
    ],
    "exr": "/tmp/claude-501/r19-export/game/build/layers_exr/layers.exr"
+  },
+  "views": {
+   "wide": {
+    "checks": {
+     "raw_sum_vs_combined": {
+      "mean_abs": 0.010103481821715832,
+      "p99_abs": 0.048095703125,
+      "max_abs": 8.421875,
+      "mean_rel": 0.11593945324420929
+     },
+     "denoised_sum_vs_combined": {
+      "mean_abs": 0.0003221118822693825,
+      "p99_abs": 0.004075050354003906,
+      "max_abs": 1.8114008903503418,
+      "mean_rel": 0.003696297761052847
+     },
+     "display_8bit_vs_combined": {
+      "mean": 0.19334581163194445,
+      "p99": 3.0,
+      "max": 155,
+      "share_over_4": 0.005492983217592592
+     }
+    },
+    "render": {
+     "data_seconds": 44,
+     "beauty_seconds": 863,
+     "samples": 64,
+     "data_samples": 8,
+     "regions": [
+      null
+     ],
+     "region_seconds": [
+      863
+     ]
+    },
+    "mask_stats": {
+     "depth_holes_filled": 0,
+     "puddle_fraction": 0.013440755208333334,
+     "wet_mean": 0.12295490366669458,
+     "rough_hist": [
+      68051,
+      38412,
+      86693,
+      98539,
+      222873,
+      613346,
+      559124,
+      1596111,
+      248866,
+      60591
+     ]
+    }
+   },
+   "tiles": {
+    "render": {
+     "data_seconds": 196,
+     "beauty_seconds": 3014,
+     "samples": 80,
+     "data_samples": 8,
+     "regions": [
+      [
+       1274,
+       564,
+       4734,
+       940
+      ],
+      [
+       552,
+       844,
+       5120,
+       2880
+      ]
+     ],
+     "region_seconds": [
+      368,
+      2646
+     ],
+     "total_seconds": 3336,
+     "reassembled_with": "--reuse"
+    },
+    "per_tile": {
+     "gate": {
+      "checks": {
+       "raw_sum_vs_combined": {
+        "mean_abs": 0.010710994713008404,
+        "p99_abs": 0.115478515625,
+        "max_abs": 7.109375,
+        "mean_rel": 0.16332802176475525
+       },
+       "denoised_sum_vs_combined": {
+        "mean_abs": 0.001881588133983314,
+        "p99_abs": 0.01979285478591919,
+        "max_abs": 4.779731750488281,
+        "mean_rel": 0.028691645711660385
+       },
+       "display_8bit_vs_combined": {
+        "mean": 1.0447415726273148,
+        "p99": 6.0,
+        "max": 161,
+        "share_over_4": 0.024896466290509258
+       }
+      },
+      "folded_into_base": [
+       "forge"
+      ],
+      "ids_pixels": {
+       "gate": 289281,
+       "fire_basket": 11017,
+       "bell": 1589,
+       "cart": 381,
+       "cookhouse": 485583,
+       "forge": 6148,
+       "gallows": 268860,
+       "tool_rack": 35984,
+       "guardroom": 63646
+      }
+     },
+     "fire_basket": {
+      "checks": {
+       "raw_sum_vs_combined": {
+        "mean_abs": 0.011294919066131115,
+        "p99_abs": 0.12255859375,
+        "max_abs": 7.109375,
+        "mean_rel": 0.18099500238895416
+       },
+       "denoised_sum_vs_combined": {
+        "mean_abs": 0.0018952111713588238,
+        "p99_abs": 0.02113199234008789,
+        "max_abs": 4.779731750488281,
+        "mean_rel": 0.03036973811686039
+       },
+       "display_8bit_vs_combined": {
+        "mean": 1.0662854456018518,
+        "p99": 7.0,
+        "max": 85,
+        "share_over_4": 0.0329857494212963
+       }
+      },
+      "folded_into_base": [
+       "nw_tower_door"
+      ],
+      "ids_pixels": {
+       "gate": 289281,
+       "fire_basket": 11017,
+       "bell": 1589,
+       "well": 63891,
+       "cart": 68474,
+       "cookhouse": 367628,
+       "forge": 218479,
+       "gallows": 300492,
+       "stable": 10843,
+       "tool_rack": 35984,
+       "guardroom": 63646
+      }
+     },
+     "bell": {
+      "checks": {
+       "raw_sum_vs_combined": {
+        "mean_abs": 0.010929400101304054,
+        "p99_abs": 0.1158447265625,
+        "max_abs": 7.109375,
+        "mean_rel": 0.1666354089975357
+       },
+       "denoised_sum_vs_combined": {
+        "mean_abs": 0.0018617612076923251,
+        "p99_abs": 0.01979440450668335,
+        "max_abs": 4.779731750488281,
+        "mean_rel": 0.02838539518415928
+       },
+       "display_8bit_vs_combined": {
+        "mean": 1.0202140299479168,
+        "p99": 6.0,
+        "max": 85,
+        "share_over_4": 0.024988154658564816
+       }
+      },
+      "folded_into_base": [
+       "forge",
+       "nw_tower_door"
+      ],
+      "ids_pixels": {
+       "gate": 289281,
+       "fire_basket": 11017,
+       "bell": 1589,
+       "cart": 6805,
+       "cookhouse": 308588,
+       "forge": 14909,
+       "gallows": 300492,
+       "stable": 16239,
+       "tool_rack": 35984,
+       "guardroom": 63646
+      }
+     },
+     "well": {
+      "checks": {
+       "raw_sum_vs_combined": {
+        "mean_abs": 0.010615146718919277,
+        "p99_abs": 0.11328125,
+        "max_abs": 7.109375,
+        "mean_rel": 0.16771763563156128
+       },
+       "denoised_sum_vs_combined": {
+        "mean_abs": 0.0017162223812192678,
+        "p99_abs": 0.020501136779785156,
+        "max_abs": 5.079102516174316,
+        "mean_rel": 0.027116043493151665
+       },
+       "display_8bit_vs_combined": {
+        "mean": 0.9332889359085648,
+        "p99": 7.0,
+        "max": 85,
+        "share_over_4": 0.032618543836805555
+       }
+      },
+      "folded_into_base": [],
+      "ids_pixels": {
+       "gate": 135137,
+       "fire_basket": 11017,
+       "well": 108553,
+       "cart": 68538,
+       "cookhouse": 383182,
+       "forge": 211500,
+       "gallows": 149116,
+       "tool_rack": 30146,
+       "trough": 34420,
+       "guardroom": 45838
+      }
+     },
+     "cart": {
+      "checks": {
+       "raw_sum_vs_combined": {
+        "mean_abs": 0.010462709702551365,
+        "p99_abs": 0.11260986328125,
+        "max_abs": 7.109375,
+        "mean_rel": 0.1670634150505066
+       },
+       "denoised_sum_vs_combined": {
+        "mean_abs": 0.0017268845112994313,
+        "p99_abs": 0.02037912607192993,
+        "max_abs": 5.079102516174316,
+        "mean_rel": 0.027574041858315468
+       },
+       "display_8bit_vs_combined": {
+        "mean": 0.9473731372974536,
+        "p99": 7.0,
+        "max": 85,
+        "share_over_4": 0.03183403862847222
+       }
+      },
+      "folded_into_base": [
+       "nw_tower_door"
+      ],
+      "ids_pixels": {
+       "gate": 135137,
+       "fire_basket": 11017,
+       "well": 108553,
+       "cart": 68538,
+       "cookhouse": 309139,
+       "forge": 246976,
+       "gallows": 258190,
+       "stable": 9125,
+       "tool_rack": 30146,
+       "trough": 34420,
+       "guardroom": 45838
+      }
+     },
+     "cookhouse": {
+      "checks": {
+       "raw_sum_vs_combined": {
+        "mean_abs": 0.010157727636396885,
+        "p99_abs": 0.1044921875,
+        "max_abs": 7.109375,
+        "mean_rel": 0.16810712218284607
+       },
+       "denoised_sum_vs_combined": {
+        "mean_abs": 0.001496261334978044,
+        "p99_abs": 0.018277406692504883,
+        "max_abs": 4.779731750488281,
+        "mean_rel": 0.02476264163851738
+       },
+       "display_8bit_vs_combined": {
+        "mean": 0.8276326497395833,
+        "p99": 7.0,
+        "max": 161,
+        "share_over_4": 0.02578486689814815
+       }
+      },
+      "folded_into_base": [
+       "forge"
+      ],
+      "ids_pixels": {
+       "gate": 289281,
+       "fire_basket": 11017,
+       "bell": 1589,
+       "well": 56101,
+       "cart": 67847,
+       "cookhouse": 502038,
+       "forge": 184,
+       "tool_rack": 35984
+      }
+     },
+     "forge": {
+      "checks": {
+       "raw_sum_vs_combined": {
+        "mean_abs": 0.010441924445331097,
+        "p99_abs": 0.1090087890625,
+        "max_abs": 7.109375,
+        "mean_rel": 0.14993493258953094
+       },
+       "denoised_sum_vs_combined": {
+        "mean_abs": 0.00161520775873214,
+        "p99_abs": 0.019740700721740723,
+        "max_abs": 5.079102516174316,
+        "mean_rel": 0.023192664608359337
+       },
+       "display_8bit_vs_combined": {
+        "mean": 0.8341077112268519,
+        "p99": 7.0,
+        "max": 85,
+        "share_over_4": 0.027934027777777776
+       }
+      },
+      "folded_into_base": [
+       "cookhouse_oven",
+       "nw_tower_window",
+       "nw_tower_door"
+      ],
+      "ids_pixels": {
+       "gate": 135137,
+       "fire_basket": 11017,
+       "well": 108268,
+       "cart": 68538,
+       "cookhouse": 11118,
+       "forge": 246976,
+       "gallows": 258190,
+       "stable": 39036,
+       "tool_rack": 23817,
+       "trough": 86,
+       "guardroom": 45838
+      }
+     },
+     "gallows": {
+      "checks": {
+       "raw_sum_vs_combined": {
+        "mean_abs": 0.0112504493445158,
+        "p99_abs": 0.1192626953125,
+        "max_abs": 7.109375,
+        "mean_rel": 0.16232582926750183
+       },
+       "denoised_sum_vs_combined": {
+        "mean_abs": 0.0017931191250681877,
+        "p99_abs": 0.02039933204650879,
+        "max_abs": 4.779731750488281,
+        "mean_rel": 0.025871815159916878
+       },
+       "display_8bit_vs_combined": {
+        "mean": 0.9530775282118056,
+        "p99": 7.0,
+        "max": 85,
+        "share_over_4": 0.02896945529513889
+       }
+      },
+      "folded_into_base": [
+       "cookhouse_hearth",
+       "cookhouse_oven",
+       "nw_tower_window",
+       "nw_tower_door"
+      ],
+      "ids_pixels": {
+       "gate": 289281,
+       "fire_basket": 11017,
+       "bell": 1589,
+       "well": 35605,
+       "cart": 65548,
+       "forge": 181196,
+       "gallows": 300492,
+       "stable": 39036,
+       "tool_rack": 9067,
+       "guardroom": 63646
+      }
+     },
+     "stable": {
+      "checks": {
+       "raw_sum_vs_combined": {
+        "mean_abs": 0.010379774495959282,
+        "p99_abs": 0.10784912109375,
+        "max_abs": 7.109375,
+        "mean_rel": 0.14062091708183289
+       },
+       "denoised_sum_vs_combined": {
+        "mean_abs": 0.0015182654606178403,
+        "p99_abs": 0.019527435302734375,
+        "max_abs": 5.079102516174316,
+        "mean_rel": 0.020568836480379105
+       },
+       "display_8bit_vs_combined": {
+        "mean": 0.7416637731481481,
+        "p99": 7.0,
+        "max": 85,
+        "share_over_4": 0.026177300347222224
+       }
+      },
+      "folded_into_base": [
+       "cookhouse_hearth",
+       "cookhouse_oven",
+       "nw_tower_window",
+       "nw_tower_door"
+      ],
+      "ids_pixels": {
+       "gate": 77890,
+       "fire_basket": 11017,
+       "well": 4937,
+       "cart": 68538,
+       "forge": 246976,
+       "gallows": 258190,
+       "stable": 39036,
+       "guardroom": 45838
+      }
+     },
+     "tool_rack": {
+      "checks": {
+       "raw_sum_vs_combined": {
+        "mean_abs": 0.010973135009407997,
+        "p99_abs": 0.11810302734375,
+        "max_abs": 7.109375,
+        "mean_rel": 0.17138905823230743
+       },
+       "denoised_sum_vs_combined": {
+        "mean_abs": 0.0018110176315531135,
+        "p99_abs": 0.020832479000091553,
+        "max_abs": 4.779731750488281,
+        "mean_rel": 0.028286229819059372
+       },
+       "display_8bit_vs_combined": {
+        "mean": 0.99462158203125,
+        "p99": 7.0,
+        "max": 161,
+        "share_over_4": 0.029861020688657407
+       }
+      },
+      "folded_into_base": [
+       "forge"
+      ],
+      "ids_pixels": {
+       "gate": 289281,
+       "fire_basket": 11017,
+       "bell": 1589,
+       "well": 21929,
+       "cart": 62291,
+       "cookhouse": 510269,
+       "forge": 80394,
+       "gallows": 89814,
+       "tool_rack": 35984,
+       "guardroom": 58208
+      }
+     },
+     "trough": {
+      "checks": {
+       "raw_sum_vs_combined": {
+        "mean_abs": 0.010480158030986786,
+        "p99_abs": 0.1094970703125,
+        "max_abs": 7.109375,
+        "mean_rel": 0.16679637134075165
+       },
+       "denoised_sum_vs_combined": {
+        "mean_abs": 0.0015577985905110836,
+        "p99_abs": 0.019588112831115723,
+        "max_abs": 4.779731750488281,
+        "mean_rel": 0.024793056771159172
+       },
+       "display_8bit_vs_combined": {
+        "mean": 0.8360015190972222,
+        "p99": 7.0,
+        "max": 71,
+        "share_over_4": 0.029760651765046296
+       }
+      },
+      "folded_into_base": [],
+      "ids_pixels": {
+       "gate": 135137,
+       "fire_basket": 11017,
+       "well": 108553,
+       "cart": 68538,
+       "cookhouse": 383182,
+       "forge": 61047,
+       "gallows": 23463,
+       "tool_rack": 30146,
+       "trough": 34420,
+       "guardroom": 20763
+      }
+     },
+     "guardroom": {
+      "checks": {
+       "raw_sum_vs_combined": {
+        "mean_abs": 0.011209634132683277,
+        "p99_abs": 0.117431640625,
+        "max_abs": 7.109375,
+        "mean_rel": 0.1649446040391922
+       },
+       "denoised_sum_vs_combined": {
+        "mean_abs": 0.0018342172261327505,
+        "p99_abs": 0.020000934600830078,
+        "max_abs": 4.779731750488281,
+        "mean_rel": 0.026989663019776344
+       },
+       "display_8bit_vs_combined": {
+        "mean": 0.9907844147858796,
+        "p99": 6.0,
+        "max": 85,
+        "share_over_4": 0.02675564236111111
+       }
+      },
+      "folded_into_base": [
+       "cookhouse_hearth",
+       "cookhouse_oven",
+       "forge",
+       "nw_tower_window",
+       "nw_tower_door"
+      ],
+      "ids_pixels": {
+       "gate": 289281,
+       "fire_basket": 11017,
+       "bell": 1589,
+       "cart": 38460,
+       "cookhouse": 72724,
+       "forge": 95265,
+       "gallows": 300492,
+       "stable": 39036,
+       "tool_rack": 35984,
+       "guardroom": 63646
+      }
+     }
+    }
+   }
   }
  }
 }

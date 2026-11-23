@@ -1,13 +1,42 @@
 {
- "_doc": "Runtime switches. data: the scene.json to load, relative to game/. Stand-in data: assets_stub/data/scene.json. Real Blender export: data/scene.json. Override on the command line with: Godot --path game -- --data=data/scene.json",
+ "_doc": "Runtime switches. data: the scene.json to load, relative to game/ (round-20 stand-in: assets_stub/r20/data/scene.json; Blender export: data/scene.json). sounds: the sounds.json (stand-in: assets_stub/r20/data/sounds.json; audio pass: data/sounds.json). Override data on the command line with: Godot --path game -- --data=data/scene.json",
  "data": "data/scene.json",
+ "sounds": "data/sounds.json",
  "luts": "luts",
  "audio": {
   "rain": "assets/audio/rain_bed_t1_loop.wav",
   "fire": "assets/audio/brazier_t1_loop.wav",
   "fire_group": "fire_basket",
-  "crows": ["assets/audio/crows/crows_t1.wav", "assets/audio/crows/crows_t2.wav"]
+  "crows": [
+   "assets/audio/crows/crows_t1.wav",
+   "assets/audio/crows/crows_t2.wav"
+  ]
  },
- "rain": {"drops": 26000, "fall_m_s": 8.5, "intensity": 1.0},
- "crows": {"flee_radius_m": 3.0, "solo_flight_s": [18, 40], "wing_spread_deg": 80}
+ "camera": {
+  "intro": true,
+  "intro_zoom": 0.5,
+  "intro_s": 7.0,
+  "smooth_s": 0.9
+ },
+ "rain": {
+  "drops": 22000,
+  "fall_m_s": [
+   7.0,
+   9.0
+  ],
+  "wind_mean_m_s": 1.0,
+  "wind_gust_m_s": 3.4,
+  "gust_speed_m_s": 7.0,
+  "turbulence_m_s": 0.7,
+  "intensity": 1.0,
+  "splash_share": 0.6
+ },
+ "crows": {
+  "flee_radius_m": 3.0,
+  "solo_flight_s": [
+   18,
+   40
+  ],
+  "wing_spread_deg": 80
+ }
 }

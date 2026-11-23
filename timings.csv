@@ -70,3 +70,10 @@ round,round19-game-layers-start,14400,,2026-11-23T13:05:55
 render,round19-game-layers-cycles-2560x1440,3600,2076,2026-11-23T13:51:00
 render,round19-game-flipbooks-eevee,600,169,2026-11-23T15:15:00
 iteration,round19-game-layers,14400,,2026-11-23T15:31:23
+round,round20-game-feel-start,14400,,2026-11-23T15:47:35
+render,round20-game-ids-main-cycles-8spp,180,149,2026-11-23T16:05:00
+render,round20-game-wide-cycles-64spp,1320,974,2026-11-23T16:35:00
+render,round20-game-tiles-cycles-80spp,3600,3336,2026-11-23T17:45:00
+sim,round20-fire-mantaflow-bakes-3-fires-144f,700,1344,2026-11-23T17:25:00
+render,round20-fire-flipbooks-eevee-reuse,300,116,2026-11-23T17:47:00
+iteration,round20-game-feel,14400,,2026-11-23T18:59:06

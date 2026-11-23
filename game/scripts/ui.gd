@@ -17,6 +17,7 @@ var history: Array[String] = []
 var fade: ColorRect
 var card: Label
 var busy := false
+var tags: Array[Label] = []
 
 
 func _ready() -> void:
@@ -112,6 +113,28 @@ func show_hover(text: String, pos: Vector2) -> void:
 		hover.reset_size()
 		var vp := get_viewport().get_visible_rect().size
 		hover.position = (pos + Vector2(18, 14)).clamp(Vector2.ZERO, vp - hover.size)
+
+
+## Names of every interactable at their screen positions (while Tab is held); [] hides them.
+func show_tags(items: Array) -> void:
+	while tags.size() < items.size():
+		var l := Label.new()
+		l.add_theme_font_override("font", font)
+		l.add_theme_font_size_override("font_size", 22)
+		l.add_theme_color_override("font_color", Color(INK, 0.85))
+		l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+		l.add_theme_constant_override("outline_size", 7)
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(l)
+		move_child(l, 0)
+		tags.append(l)
+	for i in tags.size():
+		var on := i < items.size() and not panel.visible
+		tags[i].visible = on
+		if on:
+			tags[i].text = items[i][0]
+			tags[i].reset_size()
+			tags[i].position = items[i][1] - Vector2(tags[i].size.x * 0.5, tags[i].size.y + 6)
 
 
 func say(speaker: String, text: String) -> void:

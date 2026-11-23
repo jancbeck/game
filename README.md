@@ -191,7 +191,7 @@ material is developed in its own file (see
 2560 × 1440 at the main camera (trace.json: elevation 38°, yaw 11°), with the
 still's image centre and vertical coverage (19.69 m) and a wider view
 (35.0 m, 73.1 px/m). [scene/game_frame.py](scene/game_frame.py) builds the
-camera and the static scene. Three Blender runs write `game/assets/` and
+camera and the static scene. Several Blender runs write `game/assets/` and
 `game/data/`; the data contract is in `game/data/scene.json` and its `_doc`
 keys.
 
@@ -199,7 +199,10 @@ keys.
 B=/Applications/Blender.app/Contents/MacOS/Blender
 $B --background --python scene/game_layers.py      # Cycles frame, about 35 min
 $B --background --python scene/game_flipbooks.py   # moving parts in EEVEE, about 3 min
-$B --background --python scene/export_game.py      # data; merges the two above
+$B --background --python scene/game_views.py -- --view ids                # hotspot ids, about 3 min
+$B --background --python scene/game_views.py -- --view wide --samples 64  # zoom 0.5 view
+$B --background --python scene/game_views.py -- --view tiles --samples 80 # zoom 2 tiles
+$B --background --python scene/export_game.py      # data; merges the runs above
 /Applications/Godot.app/Contents/MacOS/Godot --path game
 ```
 
@@ -241,6 +244,21 @@ in the base layer's units; smoke is lit with the EEVEE balance of
 sRGB-encoded after dividing by `scale`. The whole pass takes about 3 minutes
 (about 1 minute of it is the scene build).
 
+**Zoom views and ids** ([scene/game_views.py](scene/game_views.py)). The
+game camera zooms from 0.5 (the intro) through 1.0 (the main frame) to 2.0
+(close on an object). `wide` is 2560 × 1440 over twice the main frame's width
+and height. `tiles` are one 1280 × 720 main-frame rectangle around each
+hotspot, rendered at twice the density (2560 × 1440 each). The tiles overlap,
+so the script renders their union once, as a few border renders of the
+5120 × 2880 frame that overlap by 24 main-frame pixels and are cross-faded
+there, and cuts the tiles out. Each view has the main frame's light groups,
+denoising and checks; a tile lists only the groups that reach it and adds the
+faint rest of the others to its base. A second, fast render without the haze
+and fog volumes gives depth, the masks and the hotspot ids: 8-bit, 0 for
+nothing, k for hotspot k in `hotspots.json` order, from the object index of
+each hotspot's objects. `--view ids` writes the main frame's `masks/ids.png`.
+`--measure` renders a reduced pass and prints time estimates first.
+
 **Data** ([scene/export_game.py](scene/export_game.py)):
 
 - `proxy.glb`: wall and tower boxes with the gate passage open up to the
@@ -248,37 +266,59 @@ sRGB-encoded after dividing by `scale`. The whole pass takes about 3 minutes
 - `walk.glb` ([scene/game_walk.py](scene/game_walk.py)): only the surfaces a
   person stands on, from the asset geometry: the courtyard floor without
   obstacles, the gate passage, the 24 treads and landing of the wall stair,
-  the wall-walk to the NW tower door, the gallows stair and deck; plus
-  stair links and the exits (gate, guardroom, cookhouse, NW tower, stable);
+  the gallows stair and deck, and the curtain wall-walks at 6 m behind the
+  parapets: the west curtain from the NW tower door, and the east chamfer,
+  east and south-east curtains from the NE tower door. Each face's material
+  names the surface underfoot (`cobble`, `mud`, `straw` from the floor
+  material's own maps, `stone_stair`, `stone_walk`, `wood`), for footstep
+  sounds. Plus stair links, the exits (gate, guardroom, cookhouse, stable) and
+  one portal: the NW and NE tower doors are the two ends of the way through
+  the towers and the gatehouse at wall-walk level;
 - `crow.glb`: one perched crow with `body`, `head`, `tail`, `wing_l` and
   `wing_r` nodes pivoting at the joints, and the perch list (the plan's crow
   points and the merlon tops);
 - the lights, each tagged with its light group, and the hotspots.
 
 `scripts/game_overlay.py` projects the walk mesh, exits and perches onto
-`reference.png` (`game/build/overlay_walk.png`) to check that they match the
-picture.
+`reference.png` (`game/build/overlay_walk.png`, and by surface type
+`overlay_surfaces.png`) to check that they match the picture. Its `views`
+mode draws the id masks over the frames and each tile beside the main frame
+upscaled (`game/build/check_*.png`).
 
 ### Runtime
 
-`game/config.json` names the scene.json to load: `data/scene.json` is the
-Blender export; `assets_stub/data/scene.json` is stand-in data from
-[scene/make_game_stub.py](scene/make_game_stub.py) for working on the runtime
-without a fresh export.
+`game/config.json` names the data to load: `data` is the scene.json (`data/scene.json` is the
+Blender export), `sounds` the sounds.json (`data/sounds.json` from the audio pass). The stand-ins
+in `game/assets_stub/r20/` come from
+[scene/make_game_stub_r20.py](scene/make_game_stub_r20.py), which adds the round-20 keys to the
+round-19 export: a wide view made by mirroring the frame, five zoom tiles made by upscaling, an
+ids mask from the hotspot click boxes, surface materials and wall-walks on walk.glb, the NW
+tower portal, an upscaled `@2` flame and stand-in sounds. Switching to the real data is a
+change of those two keys.
 
 ```bash
 /Applications/Godot.app/Contents/MacOS/Godot --path game --resolution 2560x1440 -- --capture
+/Applications/Godot.app/Contents/MacOS/Godot --path game --resolution 2560x1440 \
+    --write-movie shots/clip/rain1/f.png --fixed-fps 24 -- --clip=rain1
+/Applications/Blender.app/Contents/Resources/5.2/python/bin/python3.13 scene/make_game_stub_r20.py
 /Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --python scene/bake_view_lut.py -- --look "AgX - Punchy"
 ```
 
 How the frame is drawn:
 
 - The 3D world renders into a linear HDR SubViewport at the window's own pixel size; the
-  16:9 frame is fitted and letterboxed when the window aspect differs.
+  16:9 frame is fitted and letterboxed when the window aspect differs, fullscreen included.
+- [camera_rig.gd](game/scripts/camera_rig.gd) zooms one orthographic camera: the intro eases from
+  0.5 (the wide view) to 1 over `camera.intro_s` seconds; an interaction eases to 2 on the
+  hotspot's tile and back to 1 when the dialogue closes (a critically damped spring on log zoom
+  and centre). The camera moves only across its own axis, so the frame's depth stays valid and
+  the figure, crows, rain and flipbooks stay registered at every zoom.
 - [compositor.gd](game/scripts/compositor.gd) draws base + sum(group x intensity) on a
   full-screen quad and writes the frame's depth, so the figure and the crows hide behind walls.
-  Each group's intensity is level^1.3 of its curve in [curves.gd](game/scripts/curves.gd), a
-  port of scene/anim.py with the same hashes and seeds.
+  It picks per pixel between the main frame, the wide view (zoom < 1, freed after the intro) and
+  the focused hotspot's 2x tile (loaded on a worker thread, blended in above zoom 1.2). Each
+  group's intensity is level^1.3 of its curve in [curves.gd](game/scripts/curves.gd), a port of
+  scene/anim.py with the same hashes and seeds.
 - [view.gd](game/scripts/view.gd) applies Blender's view transform and look through a 3D LUT
   baked from Blender's own OCIO config by [scene/bake_view_lut.py](scene/bake_view_lut.py)
   (`game/luts/<view>__<look>.f32`). A look without a LUT falls back to plain sRGB with a warning.
@@ -288,24 +328,38 @@ How the frame is drawn:
   post divides by 2^`exposure_applied_ev` first and multiplies back after. `"post": false` in
   `config.json` turns it off.
 - Real-time lights follow their group ([lights.gd](game/scripts/lights.gd)); flipbooks play in
-  their pixel rect at their depth ([flipbooks.gd](game/scripts/flipbooks.gd)).
-- Rain: 3D streaks depth-tested against the frame ([rain.gd](game/scripts/rain.gd)); ripple
-  rings bend the reflections in the puddle mask, and splashes fall on wet upward faces
-  (background.gdshader).
+  their pixel rect at their depth ([flipbooks.gd](game/scripts/flipbooks.gd)); an `@2`
+  entry replaces its 1x entry while a zoom tile that contains it is shown.
+- Rain ([rain.gd](game/scripts/rain.gd)) is GPU particles, one per drop. Each falls at its own
+  terminal velocity (7 to 9 m/s) and follows the wind at its own position with its own lag and
+  turbulence; gust bands travel downwind across the yard. A drop lands where its depth crosses
+  the frame's depth at its pixel, and the same particle becomes a splash there. Ripple rings in
+  the puddle mask and faint splashes on wet upward faces stay in background.gdshader.
 - Crows ([crows.gd](game/scripts/crows.gd), [crow.gd](game/scripts/crow.gd)) idle on perches
   like scene/anim_crows.py, take off when the figure comes within 3 m, and fly to a free perch.
-- [navigation.gd](game/scripts/navigation.gd) bakes a navmesh from walk.glb (stairs, landing,
-  gallows deck, gate passage) plus links; walking into an exit shows a title card.
+- [navigation.gd](game/scripts/navigation.gd) bakes a navmesh from walk.glb plus links and
+  reads each face's surface material; walking into an exit shows a title card.
+  [portals.gd](game/scripts/portals.gd) takes the figure through tower doors: it disappears,
+  and after the portal's seconds steps out at the other end. A click on another part of the walk
+  mesh is routed through a portal.
+- [audio.gd](game/scripts/audio.gd) plays the rain bed and the fire loop on an "Ambience" bus
+  whose level, low-pass and reverb follow the zoom, footsteps by surface (puddle mask under the
+  foot) on each footfall of the gait, click sounds, each hotspot's sound and the portal doors.
 
-Left click walks or opens a hotspot; exits answer to their doorway. F1 shows the proxy edges,
-the walk mesh, stand points and exits; F2 toggles rain. `--capture` measures the view
-transform against `reference.png` and the frame time, and saves check frames to `game/shots/`
-(needs a window). `--off=rain,flipbooks,crows,background` hides parts for debugging.
+[interaction.gd](game/scripts/interaction.gd) decides what a click does. A click on a walkable
+surface walks there, even on a hotspot's own boards (the gallows deck); a click on the object
+itself, where nothing is walkable within 0.4 m, interacts. Shift-click or a right click always
+interacts. The hotspot under the pointer comes from the ids masks; it glows with a soft outline,
+and holding Tab outlines and names every hotspot. F1 shows the proxy edges, the walk mesh,
+stand points and exits; F2 toggles rain. `--capture` measures the view transform against
+`reference.png` and the frame times, and saves check frames to `game/shots/` (needs a window).
+`--clip=rain1|rain2|intro|interact` records motion clips under Movie Maker.
+`--off=rain,flipbooks,crows,background` hides parts for debugging; `--no-intro` starts at zoom 1.
 
 ## Known issues
 
-- **Rain streaks** are quads facing the reference camera; the orbit script
-  rebuilds them every frame for the moving camera.
+- **Rain streaks** in the Blender videos are quads facing the reference camera; the orbit
+  script rebuilds them every frame for the moving camera.
 - **Coplanar solids:** Cycles shades a face that lies inside another solid as
   black. Blocks of the same height that meet get an `h_offset` of a few mm.
 - **Hidden from the main camera:** the stable and most of the forge stand

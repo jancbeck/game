@@ -257,10 +257,12 @@ def blur(a, sigma):
     return np.apply_along_axis(lambda v: np.convolve(np.pad(v, r, mode="edge"), k, "valid"), 1, a)
 
 
-def depth_and_masks(L, cam, out, near=1.0, far=200.0):
-    import OpenImageIO as oiio
+def surface_maps(L, cam, near=1.0, far=200.0, px_scale=1.0):
+    """Depth, camera-space normal, wet and puddle masks from the data passes of one render.
+
+    `px_scale` is the pixel density relative to the main frame: the mask blurs scale with it, so
+    a mask covers the same metres at every zoom. Returns (arrays, sky mask, stats)."""
     z = L["depth"][:, :, 0].copy()
-    h, w = z.shape
     nw = L["normal"][:, :, :3]
     # Cycles writes the depth of one sample; where that sample went through a cut-out (leaves, straw)
     # the pixel reads as sky although the normal pass saw a surface: fill those from their neighbours
@@ -270,18 +272,12 @@ def depth_and_masks(L, cam, out, near=1.0, far=200.0):
     z = fill_holes(z, holes, sky)
     far_m = far * 0.98
     d = np.where(sky, far_m, np.clip(z, near, far_m)).astype("<f4")
-    (out / "assets" / "depth.f32").write_bytes(d.tobytes())
-    ground = d[~sky]
-    lo, hi = float(ground.min()), float(ground.max())
-    prev = np.clip((d - lo) / (hi - lo), 0, 1)
-    write_png(out / "assets" / "depth_preview.png", ((1 - prev) * 255).astype(np.uint8))
 
     # camera-space normal: Cycles' normal pass is in world space
     R = np.array(cam.matrix_world.to_3x3().normalized())          # columns: camera x, y, z in world
     nc = nw @ R                                                   # world -> camera
     nc /= np.maximum(np.linalg.norm(nc, axis=2, keepdims=True), 1e-6)
     nc[sky] = (0, 0, 1)
-    write_png(out / "assets" / "masks" / "normal.png", np.clip((nc * 0.5 + 0.5) * 255 + 0.5, 0, 255).astype(np.uint8))
 
     # wet and puddle from the shading roughness and the world normal
     # samples that scatter in the haze write no AOV and no normal: divide by the normal pass's
@@ -292,17 +288,30 @@ def depth_and_masks(L, cam, out, near=1.0, far=200.0):
     up = nw[:, :, 2] / np.maximum(cover, 1e-3)
     wet = np.clip((0.65 - rough) / 0.5, 0, 1)
     wet[sky] = 0
-    wet = blur(wet, 1.0)
-    puddle = blur(np.clip((0.085 - rough) / 0.04, 0, 1) * np.clip((up - 0.85) / 0.1, 0, 1), 1.5)
+    wet = blur(wet, 1.0 * px_scale)
+    puddle = blur(np.clip((0.085 - rough) / 0.04, 0, 1) * np.clip((up - 0.85) / 0.1, 0, 1), 1.5 * px_scale)
     puddle[sky] = 0
-    write_png(out / "assets" / "masks" / "wet.png", (wet * 255 + 0.5).astype(np.uint8))
-    write_png(out / "assets" / "masks" / "puddle.png", (puddle * 255 + 0.5).astype(np.uint8))
-    meta = {"_doc": "depth.f32: float32 little-endian, width*height, row 0 = top. Metres along the camera "
-                    "axis from the camera origin (orthographic). Sky pixels hold sky_m.",
-            "file": "assets/depth.f32", "width": w, "height": h, "min_m": lo, "max_m": hi, "sky_m": far_m,
-            "sky_fraction": float(sky.mean())}
     stats = {"depth_holes_filled": n_holes, "puddle_fraction": float((puddle > 0.5).mean()), "wet_mean": float(wet.mean()),
              "rough_hist": np.histogram(rough[~sky], bins=10, range=(0, 1))[0].tolist()}
+    return {"depth": d, "normal": nc, "wet": wet, "puddle": puddle, "far_m": far_m}, sky, holes, stats
+
+
+def depth_and_masks(L, cam, out, near=1.0, far=200.0):
+    m, sky, _, stats = surface_maps(L, cam, near, far)
+    d = m["depth"]
+    h, w = d.shape
+    (out / "assets" / "depth.f32").write_bytes(d.tobytes())
+    ground = d[~sky]
+    lo, hi = float(ground.min()), float(ground.max())
+    prev = np.clip((d - lo) / (hi - lo), 0, 1)
+    write_png(out / "assets" / "depth_preview.png", ((1 - prev) * 255).astype(np.uint8))
+    write_png(out / "assets" / "masks" / "normal.png", np.clip((m["normal"] * 0.5 + 0.5) * 255 + 0.5, 0, 255).astype(np.uint8))
+    write_png(out / "assets" / "masks" / "wet.png", (m["wet"] * 255 + 0.5).astype(np.uint8))
+    write_png(out / "assets" / "masks" / "puddle.png", (m["puddle"] * 255 + 0.5).astype(np.uint8))
+    meta = {"_doc": "depth.f32: float32 little-endian, width*height, row 0 = top. Metres along the camera "
+                    "axis from the camera origin (orthographic). Sky pixels hold sky_m.",
+            "file": "assets/depth.f32", "width": w, "height": h, "min_m": lo, "max_m": hi, "sky_m": m["far_m"],
+            "sky_fraction": float(sky.mean())}
     return meta, stats
 
 
