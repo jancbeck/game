@@ -5,7 +5,9 @@
 ##   main   the 2560 x 1440 frame (scene.json -> layers, depth, masks)
 ##   wide   views.wide: twice the frame's width and height at half density, for zoom < 1;
 ##          freed once the intro has zoomed in
-##   tile   views.tiles[i]: a hotspot's 1280 x 720 frame-px area at 2x density, loaded on a worker
+##   tile   views.tiles[i]: a hotspot's 1280 x 720 frame-px area at 2x density. Files are decoded on
+##          a worker thread; the GPU textures are one fixed set allocated at start (the tile slot)
+##          and refilled one texture or array layer per frame, so a tile never stalls a frame.
 ##          thread when the camera focuses that hotspot, blended in above zoom 1.2
 ## Each source may carry ids (8-bit, k = hotspot k), which drive the hover outline.
 extends Node3D
@@ -13,6 +15,7 @@ extends Node3D
 const SceneData := preload("res://scripts/scene_data.gd")
 const Curves := preload("res://scripts/curves.gd")
 const MAX_GROUPS := 16
+const TILE_LAYERS := 10           # light groups a tile can hold (the main frame has 10)
 const MAX_IDS := 32
 const CANVAS := Vector2(2560, 1440)
 
@@ -32,7 +35,10 @@ var tile := {}                    # the loaded tile: {id, def, rect, scale, dept
 var tile_mix := 0.0
 var _tile_task := -1
 var _tile_pending := {}
-var _tile_cache := {}             # hotspot id -> loaded tile (the last few)
+var _slot := {}                   # the tile textures: base, groups (array), depth, ids, puddle, wet
+var _stage: Array[Callable] = []  # upload steps of the tile being swapped in, one per frame
+var _upload_us := 0
+var perf                          # perf.gd, to blame hitches on tile uploads
 var highlight := PackedFloat32Array()
 
 
@@ -98,6 +104,7 @@ func setup(data: SceneData) -> void:
 		_setup_wide(data, wv, imgs.slice(n_main))
 	for t in views.get("tiles", []):
 		tile_defs[String(t.get("hotspot", t.id))] = t
+	_alloc_tile_slot()
 	mat.set_shader_parameter("tile_mix", 0.0)
 	print("layers: base + %d groups%s loaded in %d ms; %d zoom tiles listed" % [groups.size(),
 		" + wide view" if not wide.is_empty() else "", Time.get_ticks_msec() - t0, tile_defs.size()])
@@ -224,14 +231,29 @@ func tile_ready(hotspot_id: String) -> bool:
 	return not tile.is_empty() and tile.id == hotspot_id
 
 
+## The tile textures, allocated once at the tile size with blank images (the upload of blank
+## layers happens during loading, not in play).
+func _alloc_tile_slot() -> void:
+	if tile_defs.is_empty():
+		return
+	var d: Dictionary = tile_defs.values()[0]
+	var size := Vector2i(Vector2(d.rect[2], d.rect[3]) * float(d.get("scale", 2)))
+	var hdr := Image.create(size.x, size.y, true, Image.FORMAT_RGBAH)
+	var layers: Array[Image] = []
+	for i in TILE_LAYERS:
+		layers.append(hdr)
+	var l8 := Image.create(size.x, size.y, false, Image.FORMAT_L8)
+	_slot = {size = size, base = ImageTexture.create_from_image(hdr), groups = _array(layers),
+		depth = ImageTexture.create_from_image(Image.create(size.x, size.y, false, Image.FORMAT_RF)),
+		ids = ImageTexture.create_from_image(l8), puddle = ImageTexture.create_from_image(l8),
+		wet = ImageTexture.create_from_image(l8)}
+
+
 ## Starts loading a hotspot's tile on a worker thread (no-op if it is loaded or loading).
 func request_tile(hotspot_id: String) -> void:
 	if not tile_defs.has(hotspot_id) or tile_ready(hotspot_id):
 		return
-	if _tile_cache.has(hotspot_id):
-		_use_tile(_tile_cache[hotspot_id])
-		return
-	if _tile_task >= 0:
+	if _tile_task >= 0 or not _stage.is_empty():
 		if _tile_pending.get("id") != hotspot_id:
 			_tile_pending.next = hotspot_id
 		return
@@ -274,40 +296,61 @@ func _load_tile(result: Dictionary) -> void:
 
 
 func _poll_tile() -> void:
+	if not _stage.is_empty():
+		var t0 := Time.get_ticks_usec()
+		_stage.pop_front().call()
+		_upload_us += Time.get_ticks_usec() - t0
+		return
 	if _tile_task < 0 or not WorkerThreadPool.is_task_completed(_tile_task):
 		return
 	WorkerThreadPool.wait_for_task_completion(_tile_task)
 	_tile_task = -1
 	var r := _tile_pending
 	_tile_pending = {}
-	if r.has("base"):
-		var gimgs: Array[Image] = []
-		gimgs.assign(r.group_imgs)
-		r.tex = {base = ImageTexture.create_from_image(r.base), groups = _array(gimgs),
-			depth = ImageTexture.create_from_image(r.depth),
-			ids = ImageTexture.create_from_image(r.ids if r.ids else _blank_ids()),
-			puddle = ImageTexture.create_from_image(r.masks.get("puddle", masks.puddle)),
-			wet = ImageTexture.create_from_image(r.masks.get("wet", masks.wet))}
+	if r.has("base") and r.base.get_size() == _slot.size:
+		_stage_upload(r)
+	elif r.has("next"):
+		request_tile(r.next)
+
+
+## Queues the swap of tile r into the slot: one texture or array layer per frame.
+func _stage_upload(r: Dictionary) -> void:
+	tile = {}                       # the slot is being overwritten: not shown until done
+	mat.set_shader_parameter("tile_mix", 0.0)
+	_upload_us = 0
+	if perf:
+		perf.mark("tile %s swap" % r.id)
+	var size: Vector2i = _slot.size
+	var blank := Image.create(size.x, size.y, false, Image.FORMAT_L8)
+	_stage.append(func(): _slot.base.update(r.base))
+	for i in mini(r.group_imgs.size(), TILE_LAYERS):
+		var img: Image = r.group_imgs[i]
+		_stage.append(func(): _slot.groups.update_layer(img, i))
+	_stage.append(func(): _slot.depth.update(r.depth))
+	_stage.append(func(): _slot.ids.update(r.ids if r.ids and r.ids.get_size() == size else blank))
+	for key in ["puddle", "wet"]:
+		var m: Image = r.masks.get(key)
+		_stage.append(func(): _slot[key].update(m if m and m.get_size() == size else blank))
+	_stage.append(func():
 		r.erase("group_imgs")
 		r.erase("base")
-		print("tile %s: %d groups, loaded in %d ms" % [r.id, r.group_ids.size(), r.ms])
-		_tile_cache[r.id] = r
-		while _tile_cache.size() > 3:
-			_tile_cache.erase(_tile_cache.keys()[0])
+		r.erase("depth")
+		print("tile %s: %d groups, decoded in %d ms on a worker, uploaded over %d frames (%.0f ms on the main thread)" % [
+			r.id, r.group_ids.size(), r.ms, 5 + r.group_ids.size(), _upload_us / 1000.0])
 		_use_tile(r)
-	if r.has("next"):
-		request_tile(r.next)
+		if r.has("next"):
+			request_tile(r.next))
 
 
 func _use_tile(r: Dictionary) -> void:
 	tile = r
-	mat.set_shader_parameter("tile_base", r.tex.base)
-	mat.set_shader_parameter("tile_groups", r.tex.groups)
+	mat.set_shader_parameter("tile_base", _slot.base)
+	mat.set_shader_parameter("tile_groups", _slot.groups)
 	mat.set_shader_parameter("tile_count", r.group_ids.size())
-	mat.set_shader_parameter("tile_depth", r.tex.depth)
-	mat.set_shader_parameter("tile_ids", r.tex.ids)
-	mat.set_shader_parameter("tile_puddle", r.tex.puddle)
-	mat.set_shader_parameter("tile_wet", r.tex.wet)
+	mat.set_shader_parameter("tile_depth", _slot.depth)
+	mat.set_shader_parameter("tile_ids", _slot.ids)
+	mat.set_shader_parameter("tile_puddle", _slot.puddle)
+	mat.set_shader_parameter("tile_wet", _slot.wet)
 	mat.set_shader_parameter("tile_rect", _uv_rect(r.rect))
 	mat.set_shader_parameter("tile_lod_bias", log(r.scale.x) / log(2.0))
 

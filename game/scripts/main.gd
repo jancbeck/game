@@ -15,6 +15,7 @@
 ##   interaction.gd   hover, clicks, outline, interactions, exits
 ##   audio.gd         rain bed, fire, footsteps, clicks, hotspot and door sounds
 ##   npc.gd           people to talk to (data/npcs/*.json): figure, conversation, talking portrait
+##   perf.gd          F3 frame-time overlay; logs/perf.csv with 5 s windows and hitches
 extends Node
 
 const SceneData := preload("res://scripts/scene_data.gd")
@@ -38,6 +39,7 @@ var portals
 var overlay
 var player: Node3D
 var npcs: Array = []           # npc.gd, one per data/npcs/*.json
+var perf: CanvasLayer
 var ui: CanvasLayer
 var interaction
 var audio
@@ -47,6 +49,8 @@ var paused_clock := false
 
 func _ready() -> void:
 	data = SceneData.new()
+	perf = preload("res://scripts/perf.gd").new()
+	add_child(perf)
 	view = preload("res://scripts/view.gd").new()
 	view.name = "View"
 	add_child(view)
@@ -59,6 +63,7 @@ func _ready() -> void:
 
 	compositor = _module("compositor", "Compositor")
 	compositor.setup(data)
+	compositor.perf = perf
 	lights = _module("lights", "Lights")
 	lights.setup(data, compositor)
 	flipbooks = _module("flipbooks", "Flipbooks")
@@ -100,6 +105,8 @@ func _ready() -> void:
 		add_child(preload("res://scripts/snap.gd").new())
 	elif "--npc-check" in OS.get_cmdline_user_args():
 		add_child(preload("res://scripts/npc_check.gd").new())
+	elif "--perf-check" in OS.get_cmdline_user_args():
+		add_child(preload("res://scripts/perf_check.gd").new())
 
 
 func _module(script: String, name: String) -> Node3D:
