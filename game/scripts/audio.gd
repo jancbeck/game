@@ -7,9 +7,10 @@
 ## config.json -> audio {rain, fire, fire_group, crows} keeps the round-19 loops.
 ##
 ## Two buses: "Ambience" (rain bed, fire loop) and "Sfx" (everything else). The zoom moves the
-## ear: the rain and ambience are distant and diffuse in the wide view (quieter, darker, more
-## reverb) and close at zoom 2 (louder, brighter, drier); positional sounds are heard from a point
-## that backs away from the figure as the view widens.
+## ear: the rain and ambience are distant in the wide view (quieter, darker) and close at zoom 2
+## (louder, brighter); positional sounds are heard from a point that backs away from the figure as
+## the view widens. No reverb: the courtyard is open to the sky, the recordings carry their own
+## outdoor space, and Godot's reverb makes it sound like a barrel.
 extends Node
 
 const SceneData := preload("res://scripts/scene_data.gd")
@@ -29,7 +30,6 @@ var _last := {}                 # key -> last variant index
 var rng := RandomNumberGenerator.new()
 var _amb_bus := -1
 var _lp: AudioEffectLowPassFilter
-var _verb: AudioEffectReverb
 var _bed: AudioStreamPlayer
 var last_step := ""             # surface of the last footstep (for checks)
 
@@ -96,18 +96,7 @@ func _setup_buses() -> void:
 	_amb_bus = AudioServer.get_bus_index("Ambience")
 	_lp = AudioEffectLowPassFilter.new()
 	_lp.cutoff_hz = 12000.0
-	_verb = AudioEffectReverb.new()
-	_verb.room_size = 0.7
-	_verb.damping = 0.6
-	_verb.dry = 1.0
-	_verb.wet = 0.12
 	AudioServer.add_bus_effect(_amb_bus, _lp)
-	AudioServer.add_bus_effect(_amb_bus, _verb)
-	var sfx_verb := AudioEffectReverb.new()
-	sfx_verb.room_size = 0.45
-	sfx_verb.damping = 0.7
-	sfx_verb.wet = 0.08
-	AudioServer.add_bus_effect(AudioServer.get_bus_index("Sfx"), sfx_verb)
 
 
 func _wav(path: String, loop := false) -> AudioStreamWAV:
@@ -197,7 +186,6 @@ func update(player_pos: Vector3, cam_basis: Basis) -> void:
 	var bed_db := 6.0 * near if near < 0.0 else 2.5 * near
 	AudioServer.set_bus_volume_db(_amb_bus, bed_db)
 	_lp.cutoff_hz = exp(lerpf(log(2600.0), log(12000.0), clampf(near + 1.0, 0.0, 1.0))) if near < 0.0 else lerpf(12000.0, 20000.0, near)
-	_verb.wet = lerpf(0.12, 0.35, -near) if near < 0.0 else lerpf(0.12, 0.04, near)
 	# the ear backs away from the figure along the camera axis as the view widens
 	var back := lerpf(16.0, 5.0, clampf(near + 1.0, 0.0, 1.0)) if near < 0.0 else lerpf(5.0, 0.5, near)
 	ear.global_transform = Transform3D(cam_basis, player_pos + Vector3(0, 1.6, 0) - rig.fwd * back)
