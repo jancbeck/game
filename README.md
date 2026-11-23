@@ -185,6 +185,36 @@ file `scene/mats/<key>.py` replaces the built-in recipe for that key, so each
 material is developed in its own file (see
 [scene/mats/README.md](scene/mats/README.md)).
 
+## Game (Godot)
+
+`game/` is a Godot 4.7 project: the first playable slice on top of the
+pre-rendered still. [scene/export_game.py](scene/export_game.py) builds the
+scene in Blender and writes `game/assets/` and `game/data/`:
+
+- the main camera, converted to Godot axes: Godot (x, y, z) = Blender (x, z, -y);
+- the background still and a float32 depth image (`depth.f32`, metres along
+  the camera axis);
+- `proxy.glb`: wall and tower boxes, prop footprint hulls and the walkable floor;
+- the static lights, and the hotspots (`hotspots.json`: name, look text,
+  click box, stand point).
+
+```bash
+/Applications/Blender.app/Contents/MacOS/Blender --background --python scene/export_game.py -- --background renders/iter_017.png
+/Applications/Godot.app/Contents/MacOS/Godot --path game
+```
+
+Without `--passes <exr>` the export renders its own depth pass, with rain,
+haze, smoke and flames hidden. In the game a full-screen quad draws the still
+and writes its depth, so the 1.8 m figure is hidden behind the cart, posts
+and walls. Left click walks on a navmesh baked at start, or walks to a
+hotspot and opens its text in the panel on the right. F1 shows the proxy
+edges, F2 toggles rain. `Godot --path game -- --capture` saves check
+screenshots to `game/shots/` (needs a window).
+
+Rough parts: the gate passage, stairs and wall-walks are not walkable; the
+cookhouse and the watch shelter are one obstacle each; the stable door is
+almost hidden from this camera.
+
 ## Known issues
 
 - **Rain streaks** are quads facing the reference camera; the orbit script

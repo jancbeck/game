@@ -108,8 +108,9 @@ this function as well as against the 1.8 m scale figures.
   and trees move; the soundtrack places each source in the world.
 - **Open issues:** the stable and garderobe are hidden from the main camera;
   the cliff reads poorly in the haze.
-- **Game readiness:** depth, normal and mist passes come with `--passes`. No
-  proxy geometry export yet, no colliders.
+- **Game:** a Godot 4.7 slice in `game/` (README, "Game"): the still with its
+  depth as background, proxy colliders, a navmesh, a 1.8 m placeholder
+  figure, exported lights, and 12 hotspots with look texts.
 
 ## Consistency rules
 

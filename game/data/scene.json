@@ -1,0 +1,412 @@
+{
+ "_doc": "Written by scene/export_game.py. Godot axes: godot (x, y, z) = blender (x, z, -y).",
+ "conversion": {
+  "godot_from_blender": [
+   [
+    1.0,
+    0.0,
+    0.0
+   ],
+   [
+    0.0,
+    0.0,
+    1.0
+   ],
+   [
+    0.0,
+    -1.0,
+    0.0
+   ]
+  ],
+  "meters": 1.0
+ },
+ "camera": {
+  "_doc": "Orthographic main camera. basis columns are the camera's local +X (right), +Y (up), +Z (back; it looks along -Z), already in Godot axes. size is the frame width in meters (Godot keep_aspect = KEEP_WIDTH). The image-centre shift is baked into origin.",
+  "origin": [
+   -8.50092,
+   30.25065,
+   32.44549
+  ],
+  "basis_x": [
+   0.98163,
+   0.0,
+   0.19081
+  ],
+  "basis_y": [
+   0.11747,
+   0.78801,
+   -0.60435
+  ],
+  "basis_z": [
+   -0.15036,
+   0.61566,
+   0.77353
+  ],
+  "ortho_width_m": 29.538461685180664,
+  "resolution": [
+   1536,
+   1024
+  ],
+  "near": 1.0,
+  "far": 200.0,
+  "blender": {
+   "location": [
+    -8.500923156738281,
+    -32.44548797607422,
+    30.250648498535156
+   ],
+   "rotation_euler_xyz": [
+    0.9075711965560913,
+    0.0,
+    -0.19198621809482574
+   ],
+   "ortho_scale": 29.538461685180664,
+   "elevation_deg": 38.0,
+   "yaw_deg": 11.0,
+   "px_per_m": 52.0,
+   "center_px": [
+    880,
+    680
+   ]
+  }
+ },
+ "depth": {
+  "_doc": "depth.f32: float32 little-endian, width*height, row 0 = top. Meters along the camera axis from the camera origin (orthographic). Sky pixels hold sky_m.",
+  "file": "assets/depth.f32",
+  "width": 1536,
+  "height": 1024,
+  "min_m": 28.807209014892578,
+  "max_m": 65.92203521728516,
+  "sky_m": 196.0,
+  "sky_fraction": 0.0
+ },
+ "background": "assets/background.png",
+ "proxy": "assets/proxy.glb",
+ "proxy_counts": {
+  "walls": 12,
+  "prop_obstacles": 34
+ },
+ "ambient": {
+  "_doc": "blue-hour sky fill for real-time objects",
+  "color": [
+   0.055,
+   0.085,
+   0.16
+  ],
+  "moon": {
+   "direction_euler": [
+    70,
+    0,
+    -100
+   ],
+   "color": [
+    0.62,
+    0.74,
+    1.0
+   ],
+   "strength": 1.2,
+   "angle_deg": 25
+  },
+  "moon_direction": [
+   0.92542,
+   -0.34202,
+   0.16318
+  ]
+ },
+ "lights": [
+  {
+   "name": "light_brazier_0",
+   "position": [
+    1.0,
+    1.1,
+    -0.55
+   ],
+   "color": [
+    1.0,
+    0.36,
+    0.07
+   ],
+   "watts": 476.0,
+   "reach_m": 11.0,
+   "radius_m": 0.25,
+   "inside_wall": false
+  },
+  {
+   "name": "light_brazier_1",
+   "position": [
+    1.0,
+    0.95,
+    -0.1
+   ],
+   "color": [
+    1.0,
+    0.27,
+    0.04
+   ],
+   "watts": 168.0,
+   "reach_m": 11.0,
+   "radius_m": 0.25,
+   "inside_wall": false
+  },
+  {
+   "name": "light_forge_embers",
+   "position": [
+    2.9,
+    1.11,
+    7.0
+   ],
+   "color": [
+    1.0,
+    0.22,
+    0.05
+   ],
+   "watts": 30.8,
+   "reach_m": 2.6,
+   "radius_m": 0.3,
+   "inside_wall": false
+  },
+  {
+   "name": "light_lit_door#2_0",
+   "position": [
+    -11.27,
+    7.224,
+    -2.9065
+   ],
+   "color": [
+    1.0,
+    0.42,
+    0.1
+   ],
+   "watts": 294.0,
+   "reach_m": 12.0,
+   "radius_m": 0.25,
+   "inside_wall": false
+  },
+  {
+   "name": "light_lit_door#2_1",
+   "position": [
+    -11.5675,
+    6.323,
+    -2.439
+   ],
+   "color": [
+    1.0,
+    0.42,
+    0.1
+   ],
+   "watts": 50.4,
+   "reach_m": 6.33,
+   "radius_m": 0.25,
+   "inside_wall": false
+  },
+  {
+   "name": "light_lit_door#2_2",
+   "position": [
+    -11.95,
+    6.153,
+    -1.64
+   ],
+   "color": [
+    1.0,
+    0.42,
+    0.1
+   ],
+   "watts": 30.8,
+   "reach_m": 4.95,
+   "radius_m": 0.25,
+   "inside_wall": false
+  },
+  {
+   "name": "light_lit_door#3_0",
+   "position": [
+    6.03,
+    7.224,
+    -2.5065
+   ],
+   "color": [
+    1.0,
+    0.42,
+    0.1
+   ],
+   "watts": 294.0,
+   "reach_m": 12.0,
+   "radius_m": 0.25,
+   "inside_wall": false
+  },
+  {
+   "name": "light_lit_door#3_1",
+   "position": [
+    5.7325,
+    6.323,
+    -2.039
+   ],
+   "color": [
+    1.0,
+    0.42,
+    0.1
+   ],
+   "watts": 50.4,
+   "reach_m": 6.33,
+   "radius_m": 0.25,
+   "inside_wall": false
+  },
+  {
+   "name": "light_lit_door#3_2",
+   "position": [
+    5.35,
+    6.153,
+    -1.24
+   ],
+   "color": [
+    1.0,
+    0.42,
+    0.1
+   ],
+   "watts": 30.8,
+   "reach_m": 4.95,
+   "radius_m": 0.25,
+   "inside_wall": false
+  },
+  {
+   "name": "light_lit_door_0",
+   "position": [
+    3.9,
+    1.44,
+    -2.49
+   ],
+   "color": [
+    1.0,
+    0.42,
+    0.1
+   ],
+   "watts": 294.0,
+   "reach_m": 12.0,
+   "radius_m": 0.25,
+   "inside_wall": false
+  },
+  {
+   "name": "light_lit_door_1",
+   "position": [
+    3.55,
+    0.38,
+    -1.94
+   ],
+   "color": [
+    1.0,
+    0.42,
+    0.1
+   ],
+   "watts": 50.4,
+   "reach_m": 6.33,
+   "radius_m": 0.25,
+   "inside_wall": false
+  },
+  {
+   "name": "light_lit_door_2",
+   "position": [
+    3.1,
+    0.18,
+    -1.0
+   ],
+   "color": [
+    1.0,
+    0.42,
+    0.1
+   ],
+   "watts": 30.8,
+   "reach_m": 4.95,
+   "radius_m": 0.25,
+   "inside_wall": false
+  },
+  {
+   "name": "light_lit_window",
+   "position": [
+    -9.0,
+    7.28,
+    -2.68
+   ],
+   "color": [
+    1.0,
+    0.45,
+    0.12
+   ],
+   "watts": 33.6,
+   "reach_m": 5.0,
+   "radius_m": 0.1,
+   "inside_wall": false
+  },
+  {
+   "name": "light_lit_window.001",
+   "position": [
+    4.1,
+    4.28,
+    -2.28
+   ],
+   "color": [
+    1.0,
+    0.45,
+    0.12
+   ],
+   "watts": 33.6,
+   "reach_m": 5.0,
+   "radius_m": 0.1,
+   "inside_wall": false
+  },
+  {
+   "name": "light_passage_fill",
+   "position": [
+    -1.15,
+    1.1,
+    -4.2
+   ],
+   "color": [
+    1.0,
+    0.4,
+    0.1
+   ],
+   "watts": 19.6,
+   "reach_m": 4.0,
+   "radius_m": 0.4,
+   "inside_wall": true
+  },
+  {
+   "name": "light_passage_torch",
+   "position": [
+    -0.058,
+    2.694,
+    -4.05
+   ],
+   "color": [
+    1.0,
+    0.34,
+    0.06
+   ],
+   "watts": 168.0,
+   "reach_m": 6.0,
+   "radius_m": 0.15,
+   "inside_wall": true
+  },
+  {
+   "name": "light_shed",
+   "position": [
+    -7.645,
+    0.95,
+    -2.32
+   ],
+   "color": [
+    1.0,
+    0.34,
+    0.06
+   ],
+   "watts": 308.0,
+   "reach_m": 9.0,
+   "radius_m": 0.2,
+   "inside_wall": false
+  }
+ ],
+ "sources": {
+  "background": "/private/tmp/claude-501/r18-game/renders/iter_017.png",
+  "passes": "/private/tmp/claude-501/r18-game/game/build/depth_render.passes.exr",
+  "plan": "/private/tmp/claude-501/r18-game/scene/plan.json"
+ }
+}
