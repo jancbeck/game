@@ -55,6 +55,8 @@ def _fit_volume_range(scene, *_):
     that is 45 m away from the orthographic camera falls between two slices and almost vanishes.
     The range is fitted to the camera before every frame: for an orthographic camera, 32 m either side
     of the castle's center, evenly spread; for a perspective camera, from the lens to 60 m.
+    A camera that moves between the two (scene/descent.py) sets its own values as custom
+    properties: `mist_gain`, and `volume_range` (start, end in m).
     """
     cam = scene.camera
     if cam is None or "ground_mist" not in bpy.data.materials:
@@ -63,8 +65,11 @@ def _fit_volume_range(scene, *_):
     ev.use_volume_custom_range = True
     gain = bpy.data.materials["ground_mist"].node_tree.nodes.get("view_gain")
     if gain is not None:
-        gain.outputs[0].default_value = ORTHO_GAIN if cam.data.type == "ORTHO" else 1.0
-    if cam.data.type == "ORTHO":
+        gain.outputs[0].default_value = cam.get("mist_gain", ORTHO_GAIN if cam.data.type == "ORTHO" else 1.0)
+    if "volume_range" in cam:
+        ev.volumetric_start, ev.volumetric_end = cam["volume_range"]
+        ev.volumetric_sample_distribution = 0.3
+    elif cam.data.type == "ORTHO":
         fwd = cam.matrix_world.to_3x3() @ Vector((0.0, 0.0, -1.0))
         d = (Vector((0.0, -2.0, 0.0)) - cam.matrix_world.translation).dot(fwd)
         ev.volumetric_start, ev.volumetric_end = max(0.1, d - 32.0), d + 32.0

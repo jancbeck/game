@@ -45,6 +45,9 @@ SPECS = {
     # ground outside the walls: trodden mud, standing water, dead grass
     "mud": {"kind": "noise", "a": (0.025, 0.022, 0.015), "b": (0.075, 0.066, 0.045),
             "scale": 2.0, "rough": (0.2, 0.9), "bump": 0.3},
+    # bare rock of the castle spur: the cliff face, the scree and the rock strip at the south wall feet
+    "rock": {"kind": "noise", "a": (0.030, 0.031, 0.032), "b": (0.150, 0.142, 0.128),
+             "scale": 0.9, "rough": (0.25, 0.85), "bump": 1.0},
     # tree bark: trunks, branches, roots
     "bark": {"kind": "noise", "a": (0.020, 0.018, 0.015), "b": (0.070, 0.062, 0.052),
              "scale": 25.0, "rough": (0.7, 0.95), "bump": 0.6},

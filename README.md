@@ -69,7 +69,22 @@ The main camera turns 360° about the courtyard centre and comes back to its
 start, with eased motion and a slight drift. It renders 480 frames at 24 fps
 with the EEVEE preview look to `renders/orbit/`, then encodes
 `renders/orbit.mp4` with a soundtrack mixed from the Stable Audio 3 clips.
+[scene/orbit_audio.py](scene/orbit_audio.py) mixes it as heard from the moving
+camera, 30 m above the courtyard: a distant rain bed, and the fire basket, forge,
+spouts, roof rain, horse and crows at their places in `plan.json`, each with
+distance gain, sound delay, air absorption, pan and courtyard reverb.
+`python3 scene/orbit_audio.py --out renders/orbit/orbit.wav` remixes it without
+Blender (needs numpy).
 `scripts/orbit.sh --frames 25 --even-yaw --res 768 512` is a quick preview.
+
+`scripts/orbit.sh --move descent` renders the second move to `renders/descent.mp4`:
+16 s from the main view down to the `eye` view at 1.65 m in the courtyard
+([scene/descent.py](scene/descent.py)). It uses a perspective camera all the
+way: at the start it stands 400 m back with a long lens, which frames the
+same as the orthographic main camera. The camera then moves in, the lens
+shortens, and the pitch levels out once the camera is inside the walls. The
+soundtrack follows the same path: the far rain bed gives way to rain on the
+ground below 14 m, and the fire basket and spouts come close.
 
 ```mermaid
 flowchart LR
@@ -88,8 +103,13 @@ flowchart LR
 [scene/plan.json](scene/plan.json) is the castle in meters: X east, Y north,
 Z up.
 
-**Levels.** The courtyard floor is z = 0. It is a raised inner ward over a
-lower ward at z = -3, and a crenellated parapet runs along its south edge.
+**Levels.** The courtyard floor is z = 0. The castle stands on a rock spur over
+ground at about z = -3. On the north, east and south-east the walls stand in a
+low mound that follows their outline, on battered plinths. On the south the rock
+ends in a cliff about 10 m high, so that side has only a crenellated parapet, and
+the commander's hall (`palas`) stands on the cliff edge at the south-west corner,
+one storey below the courtyard. The ground heights, the mound and the cliff are
+in [scene/terrain.py](scene/terrain.py).
 
 **Heights.**
 
@@ -104,8 +124,8 @@ lower ward at z = -3, and a crenellated parapet runs along its south edge.
 | Section | Holds |
 |---------|-------|
 | `blocks` | Masonry boxes, given as center and size or as `from`/`to` with a thickness. Each has battlements on the chosen edges. `cut_gate` cuts an arched opening. |
-| `platform` | The courtyard floor polygon |
-| `props` | Floor props: position, rotation and scale |
+| `platform` | The courtyard floor polygon; its edges run inside the wall footprints, except at the south parapet, the west ledge and the bridge abutment |
+| `props` | Props: position, rotation and scale; `"z": "ground"` stands one on the terrain outside the walls |
 | `mounted` | Torches and banners, given as an explicit point on a wall face |
 | `crows` | Perch points |
 | `humans` | Scale figures, rendered only with `--check-scale` |
@@ -120,7 +140,8 @@ stay parallel. Its settings:
 
 **Departures from the reference.** The reference draws the gate oversized and
 the front walls low. In the scene the gate is a real 3 m gate. The front is a
-6 m curtain on the south-east plus the inner ward's parapet. The towers stand
+6 m curtain on the south-east, stepping down to a lower stage where it meets the
+parapet on the cliff edge. The towers stand
 only at the back, so they don't hide the courtyard from this camera.
 
 ```bash
@@ -175,8 +196,11 @@ material is developed in its own file (see
 - **Shadow budget:** every point light uses EEVEE shadow tiles. Watch for
   "Shadow buffer full" and raise `shadow_pool_size` in `render()` or drop a
   light.
-- **Static only:** nothing is animated except the smoke noise, which follows
-  scene time. There are no colliders.
+- **Motion only in the videos:** [scene/anim.py](scene/anim.py) moves fires,
+  window light, the banked forge, crows ([scene/anim_crows.py](scene/anim_crows.py))
+  and trees as functions of time, and only `render_orbit.py` calls it; the
+  Cycles still is static. The fire and smoke shader noise follows scene frames,
+  not `anim.apply(t)`. There are no colliders.
 
 ## Generated meshes (TRELLIS.2)
 

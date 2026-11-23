@@ -2,7 +2,8 @@
 
 A shingle roof has hundreds of pieces; one object per piece would be slow to build and to
 render. `Mesh` collects pieces in shed space and `finish` turns them into one object whose
-origin is its bounding-box center, so the wood shader's grain and size estimates stay correct.
+origin is its bounding-box center. Like _se_mesh.Mesh, it writes the per-piece `piece` and
+`piece_size` face attributes that the wood shader reads.
 """
 
 import math
@@ -10,6 +11,8 @@ import math
 import bmesh
 import bpy
 from mathutils import Euler, Matrix, Vector
+
+from ._se_mesh import piece_attributes, write_pieces
 
 
 def rect(x0, x1, y0, y1, z):
@@ -90,9 +93,11 @@ class Mesh:
         hi = Vector((max(v.co.x for v in bm.verts), max(v.co.y for v in bm.verts), max(v.co.z for v in bm.verts)))
         c = (lo + hi) / 2
         bmesh.ops.translate(bm, vec=-c, verts=bm.verts)
+        pieces = piece_attributes(bm, name)  # per-board tone and grain for the wood shader
         me = bpy.data.meshes.new(name)
         bm.to_mesh(me)
         bm.free()
+        write_pieces(me, pieces)
         ob = bpy.data.objects.new(name, me)
         bpy.context.collection.objects.link(ob)
         ob.location = c

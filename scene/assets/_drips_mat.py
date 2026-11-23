@@ -18,7 +18,8 @@ edge); `drip_water` ignores it.
 
 import bpy
 
-WATER_TINT = (0.56, 0.63, 0.73)
+WATER_TINT = (0.56, 0.63, 0.73)  # tint of the faint ring and film
+BODY_TINT = (0.11, 0.125, 0.145)  # diffuse body of a strand or sheet: clear water scatters little light
 
 
 def _new(name):
@@ -72,7 +73,7 @@ def water():
     if nt is None:
         return mat
     b = _bsdf(nt)
-    b.inputs["Base Color"].default_value = (*WATER_TINT, 1.0)
+    b.inputs["Base Color"].default_value = (*BODY_TINT, 1.0)
     b.inputs["Roughness"].default_value = 0.04
     b.inputs["IOR"].default_value = 1.333
     b.inputs["Specular IOR Level"].default_value = 1.0
@@ -81,7 +82,7 @@ def water():
     lw.inputs["Blend"].default_value = 0.5
     # Facing is 0 across the middle of a strand and 1 at its silhouette
     rim = _math(nt, "POWER", lw.outputs["Facing"], 1.5)
-    nt.links.new(_map(nt, rim, 0.0, 1.0, 0.28, 0.8), b.inputs["Alpha"])
+    nt.links.new(_map(nt, rim, 0.0, 1.0, 0.16, 0.6), b.inputs["Alpha"])
     return mat
 
 
@@ -104,7 +105,7 @@ def sheet():
     if nt is None:
         return mat
     b = _bsdf(nt)
-    b.inputs["Base Color"].default_value = (*WATER_TINT, 1.0)
+    b.inputs["Base Color"].default_value = (*BODY_TINT, 1.0)
     b.inputs["Roughness"].default_value = 0.05
     b.inputs["IOR"].default_value = 1.333
     b.inputs["Specular IOR Level"].default_value = 1.0

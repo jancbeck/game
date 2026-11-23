@@ -11,8 +11,12 @@ Rain is falling, so every material built on this file shares one idea of "wet":
 - Film on top: up-facing surfaces carry a glossy film of water (a clear coat), nearly closed in
   the open and broken up where the wood is covered.
 
-Large tone changes carry the look (plank-to-plank colour from the object's random value,
-wet/dry bands, grime that gathers in corners through ambient occlusion). The surface itself is a
+Large tone changes carry the look: board-to-board colour, wet/dry bands, grime that gathers in
+corners through ambient occlusion. Every board differs in tone, in how far it has silvered, and in
+the offset and stretch of its scanned texture. The board's random
+value is the object's own, or, on a merged mesh, the `piece` face attribute that
+assets/_se_mesh.py and assets/_shed_geo.py write per connected piece. Near the floor the boards
+are soaked darker and carry mud and a green film of algae. The surface itself is a
 scanned texture set (see _scan.py): its luminance sets the position on each material's colour
 ramp, so cracks and fibres are real while the palette stays art-directed; its normal map and
 height give the relief, its height also decides where water stands (cracks) and where raised
@@ -25,6 +29,8 @@ grain axis would be wrong on some parts. The box size per axis is read from the 
   coordinates are meters, so |object| / |generated - 0.5| is the box size on each
   axis (clamped so the centre lines stay finite).
 - `_scan.wood` turns the scan's grain along the longer in-plane edge of every face.
+- On a merged mesh the `piece_size` face attribute gives each piece's own size instead, so a
+  shingle carries its grain down the slope although the whole course is long along the eave.
 
 The same size estimate gives the distance to each face, which drives worn, lighter
 edges (`edge_amount` above zero). Merged meshes share one bounding box, so there the
@@ -150,6 +156,20 @@ def combine(nt, x, y, z):
         else:
             n.inputs[i].default_value = v
     return n.outputs[0]
+
+
+def piece_random(nt):
+    """Per-board random 0..1: the object's random value, shifted by the `piece` face attribute on
+    merged meshes. Returns (random, piece size vector or None-like zero vector socket)."""
+    info = nt.nodes.new("ShaderNodeObjectInfo")
+    pa = nt.nodes.new("ShaderNodeAttribute")
+    pa.attribute_type = "GEOMETRY"
+    pa.attribute_name = "piece"
+    ps = nt.nodes.new("ShaderNodeAttribute")
+    ps.attribute_type = "GEOMETRY"
+    ps.attribute_name = "piece_size"
+    rnd = math(nt, "FRACT", math(nt, "MULTIPLY_ADD", pa.outputs["Fac"], 0.7548, info.outputs["Random"]))
+    return rnd, ps.outputs["Vector"]
 
 
 def seed_of(nt, mult=40.0):
@@ -279,7 +299,8 @@ def build(nt, bsdf, *, dark, light, rough, bump, edge=(0.0, 0.0, 0.0), edge_amou
           wet_tint=(0.38, 0.32, 0.27), wet_rough=0.38, ground=0.7, streaks=0.5, film=0.6,
           grime=0.55, mud_amount=0.6, roof=0.0, roof_moss=0.0, bleed_z=(), lichen=None, lichen_color=(0.17, 0.19, 0.13),
           soak=0.8, soak_sat=1.4, soak_val=0.62, dry=0.6, coat=0.9, film_patch=(0.22, 0.42), film_rough=0.07,
-          scan="rough_wood", tile=(0.5, 1.0), lum_range=(0.06, 0.21), grain_mix=0.8, normal=1.6):
+          scan="rough_wood", tile=(0.5, 1.0), lum_range=(0.06, 0.21), grain_mix=0.8, normal=1.6,
+          silver=0.35, foot_algae=0.5):
     """Soaked, weathered wood.
 
     dark/light: colour at the two ends of the grain ramp (dry, silvered). rough: (rough, smooth)
@@ -296,14 +317,27 @@ def build(nt, bsdf, *, dark, light, rough, bump, edge=(0.0, 0.0, 0.0), edge_amou
     the grain; lum_range: linear luminance of the scan that maps to the dark and light ends of the
     colour ramp; grain_mix: share of the scan in the ramp position (the rest is the stain noise);
     normal: strength of the scanned normal map. bump: relief depth in meters of the scanned height.
+    silver: how far the palest boards are bleached grey by weather (0..1); foot_algae: strength of
+    the green-black algae film on the lowest, wettest part of vertical boards.
     """
     tc = nt.nodes.new("ShaderNodeTexCoord")
     obj = tc.outputs["Object"]
-    seed, rnd = seed_of(nt)
+    rnd, piece_size = piece_random(nt)
+    seed = math(nt, "MULTIPLY", rnd, 40.0)
+    rnd2 = math(nt, "FRACT", math(nt, "MULTIPLY_ADD", rnd, 7.13, 0.31))  # a second, independent draw
     size, half, in_plane, _ = grain_axes(nt, 1.0, 1.0)
+    # a merged mesh carries each piece's own size: the grain follows the piece, not the whole mesh
+    has_piece = math(nt, "GREATER_THAN", vm(nt, "LENGTH", piece_size).outputs["Value"], 1e-4)
+    grain_size = nt.nodes.new("ShaderNodeMix")
+    grain_size.data_type = "VECTOR"
+    nt.links.new(has_piece, grain_size.inputs[0])
+    nt.links.new(size.outputs[0], grain_size.inputs[4])
+    nt.links.new(piece_size, grain_size.inputs[5])
     # scanned wood, grain turned along each board's long edge; its luminance drives the colour ramp,
-    # so cracks and fibres come from the scan and the palette stays the material's own
-    sc = _scan.wood(nt, scan, size.outputs[0], tile[0], tile[1], rnd)
+    # so cracks and fibres come from the scan and the palette stays the material's own. Each board
+    # also stretches the scan a little along its grain, so neighbours do not repeat the same knots.
+    rnd3 = math(nt, "FRACT", math(nt, "MULTIPLY_ADD", rnd, 3.71, 0.57))
+    sc = _scan.wood(nt, scan, grain_size.outputs[1], tile[0], math(nt, "MULTIPLY_ADD", rnd3, 0.5 * tile[1], 0.8 * tile[1]), rnd)
     grain = map_range(nt, _scan.luminance(nt, sc["diff"]), *lum_range)
     stain = map_range(nt, noise(nt, obj, blotch, 3.0, 0.6, seed), 0.32, 0.68)
     t = lerp(nt, 1.0 - grain_mix, grain, stain)
@@ -313,6 +347,10 @@ def build(nt, bsdf, *, dark, light, rough, bump, edge=(0.0, 0.0, 0.0), edge_amou
     t = math(nt, "ADD", t, math(nt, "MULTIPLY", math(nt, "SUBTRACT", rnd, 0.5), tone_var), clamp=True)
 
     base = ramp(nt, t, [(0.0, dark), (1.0, light)])
+    # some boards have weathered to a paler, cooler grey, others kept more of their brown
+    if silver:
+        grey = hue_sat(nt, base, 1.0, 0.45, 1.25)
+        base = mix_color(nt, map_range(nt, rnd2, 0.45, 1.0, 0.0, silver), base, grey)
 
     # worn edges: distance to the nearest in-plane face
     if edge_amount:
@@ -354,6 +392,13 @@ def build(nt, bsdf, *, dark, light, rough, bump, edge=(0.0, 0.0, 0.0), edge_amou
         wet = math(nt, "MAXIMUM", wet, math(nt, "MULTIPLY", up, 0.9 * roof))
     # mud thrown up from the floor, then the soaking darkens everything wet
     base = mix_color(nt, math(nt, "MULTIPLY", math(nt, "MULTIPLY", splash, splash), mud_amount), base, (0.042, 0.036, 0.028))
+    if foot_algae:
+        # a green-black film of algae where the boards stay wet longest, in patches along the foot
+        _, _, nz_w = sep(nt, wnrm)
+        vertical = map_range(nt, math(nt, "ABSOLUTE", nz_w), 0.6, 0.3)
+        patches = map_range(nt, noise(nt, wpos, 2.4, 3.0, 0.6, seed), 0.38, 0.62)
+        algae = math(nt, "MULTIPLY", math(nt, "MULTIPLY", splash, vertical), math(nt, "MULTIPLY", patches, foot_algae))
+        base = mix_color(nt, algae, base, (0.026, 0.034, 0.018))
     base = darken(nt, base, wet, wet_tint)
     if bleed_z:
         # rust bleed: orange-brown runs that start under each strap and fade out downward
@@ -384,13 +429,15 @@ def build(nt, bsdf, *, dark, light, rough, bump, edge=(0.0, 0.0, 0.0), edge_amou
     # raised fibres break through it
     film_open = math(nt, "MULTIPLY", film_mask, math(nt, "SUBTRACT", 1.0, math(nt, "MULTIPLY", shelter, 0.7)))
     film_open = math(nt, "MULTIPLY", film_open, map_range(nt, sc["disp"], 0.93, 0.80, 0.3, 1.0))
-    nt.links.new(lerp(nt, film_open, soaked_rough, film_rough), bsdf.inputs["Roughness"])
+    # under the film the wood itself stays a soaked, fairly rough surface: the coat is the water,
+    # so the scanned grain does not turn into bright specular scratches
+    nt.links.new(lerp(nt, film_open, soaked_rough, math(nt, "MINIMUM", soaked_rough, 0.32)), bsdf.inputs["Roughness"])
     # cracks and deep grain see little sky: their reflection is occluded
-    nt.links.new(lerp(nt, film_open, map_range(nt, crack, 0.0, 1.0, 0.3, 0.08), 0.7), bsdf.inputs["Specular IOR Level"])
+    nt.links.new(lerp(nt, film_open, map_range(nt, crack, 0.0, 1.0, 0.3, 0.08), 0.25), bsdf.inputs["Specular IOR Level"])
     # clear coat: the water film (IOR 1.33), plus a faint broken sheen on soaked vertical wood
     sheen = math(nt, "MULTIPLY", math(nt, "MULTIPLY", wet, open_air), math(nt, "MULTIPLY_ADD", crack, 0.10 * coat, 0.04 * coat))
     nt.links.new(math(nt, "MAXIMUM", math(nt, "MULTIPLY", film_open, coat), sheen), bsdf.inputs["Coat Weight"])
-    nt.links.new(lerp(nt, film_open, 0.22, 0.04), bsdf.inputs["Coat Roughness"])
+    nt.links.new(lerp(nt, film_open, 0.22, film_rough), bsdf.inputs["Coat Roughness"])
     bsdf.inputs["Coat IOR"].default_value = 1.33
     # relief: scanned normal map, plus the scanned height as bump on top of it
     b = nt.nodes.new("ShaderNodeBump")

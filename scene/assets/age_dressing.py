@@ -48,12 +48,14 @@ LEAF_STEP = 0.055  # meters between leaf nodes along an ivy stem
 # Ivy on outer faces: face origin (x, y), along direction, outward normal, ranges along the face
 # (s0, s1, height above the lower ward), whether the face has the battered plinth, and a hard cut.
 IVY = [
-    # south-east curtain, outer face: both ends, clear of the slits and the banner
-    {"o": (8.097, -11.724), "u": (0.9135, 0.4067), "spans": [(-4.15, -2.75, 7.4), (2.65, 4.15, 6.0)], "plinth": True},
+    # south-east curtain, outer face: the east end, clear of the slits and the banner
+    {"o": (8.097, -11.724), "u": (0.9135, 0.4067), "spans": [(2.65, 4.15, 6.0)], "plinth": True},
+    # the curtain's lower west stage, outer face, beside its slit
+    {"o": (5.216, -13.061), "u": (0.9135, 0.4067), "spans": [(-0.95, -0.35, 5.0)], "plinth": True},
     # gatehouse, outer face west of the gate: cut back 2.3 m from the opening
     {"o": (3.2, 6.6), "u": (-1.0, 0.0), "spans": [(8.2, 10.1, 6.5)], "plinth": True, "cut": 8.2},
     # north-east tower, north face
-    {"o": (7.0, 6.6), "u": (-1.0, 0.0), "spans": [(0.3, 2.6, 8.5)], "plinth": True},
+    {"o": (7.0, 7.8), "u": (-1.0, 0.0), "spans": [(0.3, 2.6, 8.5)], "plinth": True},
     # east curtain, outer face
     {"o": (13.3, -12.0), "u": (0.0, 1.0), "spans": [(1.6, 4.6, 5.5)], "plinth": True},
 ]

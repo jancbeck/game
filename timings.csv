@@ -61,3 +61,6 @@ render,iter_016 (4 views),,1341,2026-11-23T03:43:00
 render,iter_016 (4 views),,1336,2026-11-23T04:22:27
 iteration,round16-look(cycles+scans)+builder,,6099,2026-11-23T04:22:39
 render,orbit 480 frames,,12525,2026-11-23T07:52:34
+round,round17-start,7200,,2026-11-23T10:56:43
+render,iter_017 (4 views),,1456,2026-11-23T12:19:43
+render,iter_017 (4 views),,,2026-11-23T12:23:20

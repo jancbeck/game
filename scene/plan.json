@@ -70,6 +70,21 @@
           "-y",
           2.9,
           7.5
+        ],
+        [
+          "+y",
+          -3.05,
+          4.5
+        ],
+        [
+          "+y",
+          3.75,
+          4.5
+        ],
+        [
+          "+y",
+          -3.05,
+          7.5
         ]
       ]
     },
@@ -113,11 +128,11 @@
     "ne_tower": {
       "center": [
         5.1,
-        4.6
+        5.2
       ],
       "size": [
         3.8,
-        4.0
+        5.2
       ],
       "h": "tower",
       "rot_z": 0,
@@ -137,7 +152,7 @@
         ],
         [
           "+x",
-          0.6,
+          0.0,
           5.5
         ]
       ]
@@ -160,11 +175,11 @@
     "east_curtain": {
       "center": [
         12.3,
-        -7.5
+        -6.95
       ],
       "size": [
         2.0,
-        9.0
+        7.9
       ],
       "h": "curtain",
       "rot_z": 0,
@@ -175,11 +190,11 @@
     },
     "se_curtain": {
       "center": [
-        7.69,
-        -10.81
+        8.604,
+        -10.403
       ],
       "size": [
-        8.4,
+        6.4,
         2.0
       ],
       "h": "curtain",
@@ -190,16 +205,44 @@
       "slits": [
         [
           "-y",
-          -2.2,
+          -1.6,
           3.0
         ],
         [
           "-y",
-          2.0,
+          1.0,
           3.0
         ]
       ],
       "h_offset": -0.02
+    },
+    "se_curtain_end": {
+      "center": [
+        4.789,
+        -12.101
+      ],
+      "size": [
+        2.05,
+        2.1
+      ],
+      "h": 3.0,
+      "rot_z": 24,
+      "merlons": [
+        "-y",
+        "-x"
+      ],
+      "slits": [
+        [
+          "-y",
+          0.1,
+          1.6
+        ],
+        [
+          "-x",
+          -0.1,
+          1.7
+        ]
+      ]
     },
     "west_curtain": {
       "center": [
@@ -233,10 +276,23 @@
         ]
       ]
     },
-    "south_parapet": {
+    "south_parapet_west": {
       "from": [
         -10.4,
         -12.9
+      ],
+      "to": [
+        -10.154,
+        -12.854
+      ],
+      "t": 0.8,
+      "h": 1.1,
+      "merlons": []
+    },
+    "south_parapet": {
+      "from": [
+        -8.68,
+        -12.577
       ],
       "to": [
         2.9,
@@ -263,23 +319,55 @@
     }
   },
   "platform": {
-    "_doc": "Courtyard floor polygon (z = 0) raised over the lower ward; its south edge is the parapet's retaining wall.",
+    "_doc": "Courtyard floor polygon (z = 0). Its edges run inside the wall footprints, so outside the walls only three faces show: the south edge (the parapet's retaining wall over the lower ward), the west ledge under the west curtain, and the bridge abutment in front of the gate (x -3.75 to 1.45, y 6.6 to 9.0).",
     "polygon": [
       [
         -13.0,
+        8.0
+      ],
+      [
+        -7.2,
+        7.7
+      ],
+      [
+        -7.2,
+        6.3
+      ],
+      [
+        -3.75,
+        6.3
+      ],
+      [
+        -3.75,
         9.0
       ],
       [
-        13.5,
+        1.45,
         9.0
       ],
       [
-        13.5,
-        -12.5
+        1.45,
+        6.3
       ],
       [
-        4.3,
-        -13.8
+        6.7,
+        6.3
+      ],
+      [
+        6.7,
+        3.17
+      ],
+      [
+        13.0,
+        -3.72
+      ],
+      [
+        13.0,
+        -9.21
+      ],
+      [
+        4.45,
+        -13.2
       ],
       [
         3.25,
@@ -300,7 +388,7 @@
     ]
   },
   "props": {
-    "_doc": "pos [x, y] on the courtyard floor, rot_z degrees (0 = front faces south), scale.",
+    "_doc": "pos [x, y] on the courtyard floor, rot_z degrees (0 = front faces south), scale. z: height of the root, a heights key, or \"ground\" for the terrain outside the walls.",
     "gallows": {
       "pos": [
         5.3,
@@ -379,13 +467,21 @@
       ],
       "rot_z": 0
     },
-    "spire": {
+    "watch_hood": {
       "pos": [
-        -9.65,
-        5.5
+        -8.55,
+        6.35
       ],
       "z": "tower",
       "rot_z": 0
+    },
+    "palas": {
+      "pos": [
+        -10.4,
+        -12.9
+      ],
+      "z": 0.0,
+      "rot_z": 10.65
     },
     "tree": {
       "pos": [
@@ -458,10 +554,10 @@
     },
     "dead_bush#4": {
       "pos": [
-        -9.8,
-        -15.0
+        -1.0,
+        -13.3
       ],
-      "z": "lower_ward",
+      "z": "ground",
       "rot_z": 300
     },
     "grass_tuft": {
@@ -569,6 +665,14 @@
       ],
       "rot_z": -47.6
     },
+    "ladder#2": {
+      "pos": [
+        5.177,
+        -11.655
+      ],
+      "z": 3.0,
+      "rot_z": -66
+    },
     "base_dressing#5": {
       "pos": [
         5.44,
@@ -665,7 +769,7 @@
         -3.8,
         11.0
       ],
-      "z": "lower_ward",
+      "z": "ground",
       "rot_z": 200,
       "scale": 1.0
     },
@@ -943,6 +1047,14 @@
         3.0
       ],
       "rot_z": -90
+    },
+    "breteche": {
+      "pos": [
+        -1.15,
+        6.6,
+        5.35
+      ],
+      "rot_z": 180
     }
   },
   "crows": {

@@ -22,8 +22,10 @@ Layers, bottom to top:
      (dark and light areas, cool and warm areas, leeward faces drier, patches)
   5. damage: a few fallen stones, broken faces, cracks; putlog holes in scaffold rows
   6. water: streaks only where a cause exists: crenel gaps (clustered, uneven in length and
-     width, a few long ones from spouts), arrow slits, window sills, door cases; a damp band
-     under the wall top; soot above torches, lanterns, windows and the chimney
+     width, a few long ones from spouts), arrow slits, window sills, door cases. A streak is the
+     same stone, damp and somewhat darker, with soft edges, green algae and pale lime strands
+     in it, never a black stripe; a damp band under the wall top; soot above torches, lanterns,
+     windows and the chimney
   7. foot of the wall: contact soil, splash, rising damp, mud spatter, green-black algae, moss
   8. wetness: every face is darker and glossier where rain reaches it; tops are darkest
 
@@ -160,10 +162,13 @@ CHIP = (0.125, 0.122, 0.116)  # fresh broken stone along chipped edges
 HOLE = (0.012, 0.011, 0.010)  # inside of a putlog hole
 HOLE_SILL = (0.050, 0.046, 0.040)  # the bottom of the hole catches some sky
 
-TOP_TINT = (0.40, 0.42, 0.46)  # wet horizontal stone is darker than the wall face
+TOP_TINT = (0.36, 0.38, 0.42)  # wet horizontal stone is darker than the wall face
+TOP_GRIME = (0.62, 0.62, 0.60)  # grime and grit in patches on the tops
+LICHEN_BLACK = (0.018, 0.019, 0.016)  # crusts of black lichen on exposed tops
 SMALL_TINT = (0.88, 0.89, 0.92)  # merlons, parapets and caps are wetter than the wall below
 WET_TINT = (0.66, 0.69, 0.75)  # multiplier on fully wet vertical stone
-TRACK_TINT = (0.18, 0.20, 0.24)  # under crenel tracks and runs
+TRACK_TINT = (0.70, 0.71, 0.72)  # under crenel tracks and runs: the same stone, damp and a little darker
+TRACK_LIME = (1.22, 1.21, 1.15)  # pale lime washed out of the pointing, in fine strands inside a track
 DRY_TINT = (1.12, 1.11, 1.08)  # sheltered stone under ledges and sills
 SPOUT_LIME = (1.30, 1.28, 1.20)  # lime deposit where a spout runs
 SPLASH_TINT = (0.27, 0.29, 0.31)  # foot of the wall, in the splash zone
@@ -473,7 +478,9 @@ def _crenel_tracks(nt, g, s, seed):
                    _math(nt, "MULTIPLY_ADD", r[1], shi - slo, slo))
     half_base = _math(nt, "MULTIPLY_ADD", _math(nt, "POWER", r[2], 1.5), 0.22, 0.06)
     half = _math(nt, "ADD", _math(nt, "ADD", half_base, _math(nt, "MULTIPLY", spout, 0.045)), _smooth(nt, s, 0.0, 1.2, 0.10, 0.0))
-    across = _range(nt, _math(nt, "DIVIDE", lateral, half), 0.45, 1.0, 1.0, 0.0, smooth=True)
+    # soft edges: the damp spreads into the stone beside the run, more in some courses than others
+    edge_n = _range(nt, _noise(nt, _combine(nt, _math(nt, "MULTIPLY", g, 4.0), _math(nt, "MULTIPLY", s, 2.5)), 1.0, 3.0), 0.3, 0.7, 1.05, 1.6)
+    across = _range(nt, _math(nt, "DIVIDE", lateral, _math(nt, "MULTIPLY", half, edge_n)), 0.0, 1.0, 1.0, 0.0, smooth=True)
     along = _math(nt, "MULTIPLY", _range(nt, s, -0.05, 0.15),
                   _range(nt, s, _math(nt, "MULTIPLY", length, 0.3), length, 1.0, 0.0, smooth=True))
     broken = _range(nt, _noise(nt, _combine(nt, _math(nt, "MULTIPLY", g, 1.3), _math(nt, "MULTIPLY", s, 0.9)), 2.2, 3.0),
@@ -482,7 +489,7 @@ def _crenel_tracks(nt, g, s, seed):
     strength = _math(nt, "MULTIPLY_ADD", r[3], 0.45, 0.55)
     strength = _math(nt, "ADD", strength, _math(nt, "MULTIPLY", spout, 0.3))
     tracks = _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", present, across),
-                   _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", along, broken), _math(nt, "MULTIPLY", fibres, strength)))
+                   _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", along, broken), _math(nt, "MULTIPLY", fibres, strength)), clamp=True)
     lime_across = _range(nt, _math(nt, "DIVIDE", lateral, 0.05), 0.2, 1.0, 1.0, 0.0, smooth=True)
     lime_along = _math(nt, "MULTIPLY", _range(nt, s, 0.0, 0.1), _range(nt, s, 0.4, 1.9, 1.0, 0.0, smooth=True))
     return tracks, _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", spout, lime_across), lime_along)
@@ -998,7 +1005,11 @@ def build(mat, nt, bsdf):
     fine = _math(nt, "MULTIPLY", _fine_runs(nt, u, sill_dist, wet_zone), _math(nt, "MULTIPLY", side, _math(nt, "SUBTRACT", 1.0, small)))
     runoff = _max_of(nt, [_math(nt, "MULTIPLY", _plume(nt, wxy, wz, src, -1, *src[3:6]), src[6]) for src in _runoff_sources(plan)])
     runs = _math(nt, "MAXIMUM", _math(nt, "MAXIMUM", tracks, _math(nt, "MULTIPLY", fine, 0.38)), _math(nt, "MULTIPLY", runoff, side))
-    color = _mix(nt, _math(nt, "MULTIPLY", runs, 0.95), color, TRACK_TINT, "MULTIPLY")
+    color = _mix(nt, _math(nt, "MINIMUM", runs, 1.0), color, TRACK_TINT, "MULTIPLY")
+    # lime leached from the pointing dries to pale strands inside the run
+    lime_n = _range(nt, _noise(nt, _scaled(nt, wp, (9.0, 9.0, 0.6), (2.0, 5.0, 1.0)), 1.0, 2.0), 0.56, 0.72)
+    color = _mix(nt, _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", _math(nt, "MINIMUM", runs, 1.0), lime_n), 0.6),
+                 color, TRACK_LIME, "MULTIPLY")
     color = _mix(nt, _math(nt, "MULTIPLY", spout_lime, 0.55), color, SPOUT_LIME, "MULTIPLY")
     # wet band under the top edge, where the coping drips: patchy, heavier in the wet stretches
     top_patch = _range(nt, _noise(nt, _scaled(nt, wp, (0.9, 0.9, 1.0), (2.0, 4.0, 0.0)), 1.0, 2.0), 0.30, 0.65, 0.35, 1.0)
@@ -1008,7 +1019,7 @@ def build(mat, nt, bsdf):
     big_sv = _scaled(nt, wp, (0.5, 0.5, 0.22))
     stain = _math(nt, "MULTIPLY", _range(nt, _noise(nt, big_sv, 1.0, 4.0, rough=0.55), 0.52, 0.70, 0.0, 1.0, smooth=True),
                   _math(nt, "MULTIPLY", side, _range(nt, wet_zone, 0.35, 0.65, 0.3, 1.0)))
-    track_halo = _math(nt, "MULTIPLY", _math(nt, "MINIMUM", runs, 1.0), 0.6)
+    track_halo = _math(nt, "MULTIPLY", _math(nt, "MINIMUM", runs, 1.0), 0.3)
     vert = _range(nt, _noise(nt, _scaled(nt, wp, (1.6, 1.6, 0.22)), 1.0, 3.0), 0.40, 0.60, 0.0, 1.0, smooth=True)
     stain = _math(nt, "MAXIMUM", stain, _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", vert, side), track_halo))
     stain = _math(nt, "MULTIPLY", stain, _math(nt, "SUBTRACT", 1.0, _math(nt, "MULTIPLY", _math(nt, "MAXIMUM", new, pm), 0.7)))
@@ -1105,7 +1116,7 @@ def build(mat, nt, bsdf):
     # green-black algae fills the joints low on the wall and under every run
     low_zone = _math(nt, "MULTIPLY", _range(nt, hg, 1.3, 0.1, 0.0, 0.8, smooth=True),
                      _range(nt, _noise(nt, _scaled(nt, wp, (1.3, 1.3, 1.0), (6.0, 2.0, 8.0)), 1.0, 3.0), 0.34, 0.58, 0.15, 1.0))
-    joint_zone = _math(nt, "MAXIMUM", _math(nt, "MULTIPLY", low_zone, aspect), _math(nt, "MULTIPLY", _math(nt, "MINIMUM", runs, 1.0), 0.45))
+    joint_zone = _math(nt, "MAXIMUM", _math(nt, "MULTIPLY", low_zone, aspect), _math(nt, "MULTIPLY", _math(nt, "MINIMUM", runs, 1.0), 0.25))
     joint_zone = _math(nt, "MULTIPLY", joint_zone, _math(nt, "MULTIPLY", side, _math(nt, "SUBTRACT", 1.0, _math(nt, "MULTIPLY", pm, 0.8))))
     joint_algae = _range(nt, _math(nt, "MULTIPLY", in_joint, joint_zone), 0.12, 0.60, 0.0, 1.0, smooth=True)
     color = _mix(nt, _math(nt, "MULTIPLY", joint_algae, 0.9), color, ALGAE_BLACK)
@@ -1116,7 +1127,7 @@ def build(mat, nt, bsdf):
 
     # ---- wetness: rain-facing and high stone is darker, tops darkest, small stones wetter ----
     wet_n = _noise(nt, _scaled(nt, wp, (0.35, 0.35, 0.5), (4.0, 2.0, 0.0)), 1.0, 3.0)
-    wet = _math(nt, "MULTIPLY", _math(nt, "ADD", _math(nt, "MULTIPLY_ADD", windward, 0.7, 0.10), _math(nt, "MULTIPLY", runs, 0.6)),
+    wet = _math(nt, "MULTIPLY", _math(nt, "ADD", _math(nt, "MULTIPLY_ADD", windward, 0.7, 0.10), _math(nt, "MULTIPLY", runs, 0.4)),
                 _range(nt, wet_n, 0.25, 0.60, 0.7, 1.0))
     wet = _math(nt, "MULTIPLY", wet, _math(nt, "SUBTRACT", 1.0, _math(nt, "MULTIPLY", dry, 0.6)))
     wet = _math(nt, "MAXIMUM", wet, _math(nt, "MAXIMUM", _math(nt, "MAXIMUM", splash, _math(nt, "MULTIPLY", damp, 0.8)), _math(nt, "MULTIPLY", small, 0.4)), clamp=True)
@@ -1124,6 +1135,12 @@ def build(mat, nt, bsdf):
     color = _mix(nt, _math(nt, "MULTIPLY", small, wall_only), color, SMALL_TINT, "MULTIPLY")
     top_wet = _range(nt, _noise(nt, pos, 0.9, 3.0), 0.25, 0.50, 0.6, 1.0, smooth=True)  # some flags have dried a little
     color = _mix(nt, _math(nt, "MULTIPLY", topup, top_wet), color, TOP_TINT, "MULTIPLY")
+    # exposed tops carry grime, dark lichen crusts and grit: they are never one flat tone
+    top_grime = _range(nt, _noise(nt, _scaled(nt, wp, (1.0, 1.0, 1.0), (7.0, 2.0, 3.0)), 2.6, 4.0, rough=0.6), 0.40, 0.68, 0.0, 0.75, smooth=True)
+    color = _mix(nt, _math(nt, "MULTIPLY", topup, top_grime), color, TOP_GRIME, "MULTIPLY")
+    crust = _range(nt, _noise(nt, _scaled(nt, wp, (1.0, 1.0, 1.0), (1.0, 8.0, 4.0)), 9.0, 3.0, rough=0.65), 0.58, 0.66)
+    crust = _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", crust, topup), _range(nt, _noise(nt, wp, 1.4, 2.0), 0.40, 0.62))
+    color = _mix(nt, _math(nt, "MULTIPLY", crust, 0.8), color, LICHEN_BLACK)
     # puddles stand in the low parts of a top, deepest in the dished middle of the slabs that have sunk
     pud_sv = _scaled(nt, wp, (0.8, 0.8, 0.8), (5.0, 1.0, 4.0))
     puddle = _range(nt, _math(nt, "MULTIPLY_ADD", f_worn, 0.18, _noise(nt, pud_sv, 1.0, 3.0)), 0.575, 0.615, 0.0, 1.0, smooth=True)
@@ -1142,7 +1159,9 @@ def build(mat, nt, bsdf):
     rough = _range(nt, gloss, 0.0, 1.0, 0.78, 0.36)
     rough = _math(nt, "MULTIPLY_ADD", _math(nt, "SUBTRACT", rock["rough"], 0.51), 1.5, rough)  # scanned roughness
     rough = _lerp(nt, _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", pit, wet), 0.5), rough, 0.15)  # water stands in the pits
-    rough = _lerp(nt, topup, rough, _range(nt, top_wet, 0.6, 1.0, 0.40, 0.14))
+    top_rough = _range(nt, _noise(nt, _scaled(nt, wp, (1.0, 1.0, 1.0), (3.0, 3.0, 9.0)), 3.5, 3.0), 0.30, 0.70, 0.18, 0.50)
+    rough = _lerp(nt, topup, rough, _math(nt, "ADD", _range(nt, top_wet, 0.6, 1.0, 0.18, 0.0), top_rough))
+    rough = _lerp(nt, _math(nt, "MULTIPLY", topup, _math(nt, "MAXIMUM", crust, top_grime)), rough, 0.7)
     rough = _lerp(nt, joint, rough, 0.85)
     rough = _lerp(nt, gone, rough, 1.0)
     rough = _lerp(nt, moss, rough, 0.9)
@@ -1152,11 +1171,15 @@ def build(mat, nt, bsdf):
     rough = _lerp(nt, _math(nt, "MULTIPLY", soot, side), rough, 0.92)  # soot is dry and matt
     nt.links.new(rough, bsdf.inputs["Roughness"])
     # a thin water film reflects the sky at grazing angles; it is stronger on tops and where rain runs
-    nt.links.new(_lerp(nt, topup, 0.22, 0.55), bsdf.inputs["Specular IOR Level"])
-    film = _lerp(nt, topup, _math(nt, "MULTIPLY_ADD", gloss, 0.30, 0.08), _math(nt, "MULTIPLY_ADD", top_wet, 0.4, 0.2))
+    # under the film on a top the stone itself reflects little: the water surface does the work
+    nt.links.new(_lerp(nt, topup, 0.22, 0.12), bsdf.inputs["Specular IOR Level"])
+    top_film = _math(nt, "MULTIPLY", _math(nt, "MULTIPLY_ADD", top_wet, 0.35, 0.08),
+                     _math(nt, "SUBTRACT", 1.0, _math(nt, "MULTIPLY", _math(nt, "MAXIMUM", crust, top_grime), 0.8)))
+    film = _lerp(nt, topup, _math(nt, "MULTIPLY_ADD", gloss, 0.30, 0.08), top_film)
     film = _math(nt, "MULTIPLY", film, _math(nt, "SUBTRACT", 1.0, _math(nt, "MAXIMUM", _math(nt, "MAXIMUM", moss, joint), _math(nt, "MAXIMUM", hole, _math(nt, "MAXIMUM", _math(nt, "MULTIPLY", plinth, 0.6), _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", soot, side), 0.9))))))
     nt.links.new(film, bsdf.inputs["Coat Weight"])
-    bsdf.inputs["Coat Roughness"].default_value = 0.12
+    nt.links.new(_lerp(nt, topup, 0.12, _math(nt, "MULTIPLY", top_rough, 0.6)), bsdf.inputs["Coat Roughness"])
+    bsdf.inputs["Coat IOR"].default_value = 1.33  # water
 
     # ---- relief: nearly flat faces, flush or slightly recessed joints, dished flags, fuzzy moss, grain ----
     grain_h = _noise(nt, pos, 17.0, 5.0, rough=0.62)

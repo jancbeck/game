@@ -2,11 +2,17 @@
 
 A shingle roof has hundreds of pieces, so one object per piece would be slow to build and to
 render. `Mesh` collects boxes in prop space (optionally through a `frame` matrix, for pieces laid
-on a sloped plane) and `finish` makes one object whose origin is its bounding-box center, so the
-wood shader's grain and size estimates stay correct.
+on a sloped plane) and `finish` makes one object whose origin is its bounding-box center.
+
+A merged object has one Object Info random value and one bounding box, so `finish` also writes two
+face attributes per piece (each connected island of the mesh) that the wood shader reads
+(scene/mats/_wood.py): `piece`, a random 0..1 that gives every board its own tone and texture
+offset, and `piece_size`, the piece's own bounding-box size, which turns the grain along it.
 
 Not a prop module: the leading underscore keeps it out of assets.available().
 """
+
+import random
 
 import bmesh
 import bpy
@@ -20,6 +26,45 @@ def frame(origin, u, v, n):
     m = Matrix((u, v, n)).transposed().to_4x4()
     m.translation = Vector(origin)
     return m
+
+
+def piece_attributes(bm, name):
+    """Per-face (random, size) of the connected island each face belongs to, in face order."""
+    bm.verts.index_update()
+    parent = list(range(len(bm.verts)))
+
+    def find(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    for e in bm.edges:
+        a, b = find(e.verts[0].index), find(e.verts[1].index)
+        if a != b:
+            parent[a] = b
+    lo, hi = {}, {}
+    for v in bm.verts:
+        r = find(v.index)
+        if r in lo:
+            lo[r] = Vector(map(min, lo[r], v.co))
+            hi[r] = Vector(map(max, hi[r], v.co))
+        else:
+            lo[r], hi[r] = v.co.copy(), v.co.copy()
+    rng = random.Random(name)
+    value = {r: rng.random() for r in sorted(lo)}
+    roots = [find(f.verts[0].index) for f in bm.faces]
+    return [value[r] for r in roots], [tuple(hi[r] - lo[r]) for r in roots]
+
+
+def write_pieces(me, pieces):
+    """Store the output of `piece_attributes` on the mesh as face attributes."""
+    values, sizes = pieces
+    if not values:
+        return
+    me.attributes.new("piece", "FLOAT", "FACE").data.foreach_set("value", values)
+    me.attributes.new("piece_size", "FLOAT_VECTOR", "FACE").data.foreach_set(
+        "vector", [c for s in sizes for c in s])
 
 
 class Mesh:
@@ -58,9 +103,11 @@ class Mesh:
                      max(v.co.z for v in bm.verts)))
         c = (lo + hi) / 2
         bmesh.ops.translate(bm, vec=-c, verts=bm.verts)
+        pieces = piece_attributes(bm, name)
         me = bpy.data.meshes.new(name)
         bm.to_mesh(me)
         bm.free()
+        write_pieces(me, pieces)
         ob = bpy.data.objects.new(name, me)
         bpy.context.collection.objects.link(ob)
         ob.location = c

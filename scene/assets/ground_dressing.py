@@ -43,7 +43,7 @@ FRACTIONS = (0.0, 0.05, 0.12, 0.20, 0.30, 0.42, 0.55, 0.70, 0.85, 1.0)  # column
 BASE = 0.003  # everything rests this far above the floor, so it never z-fights with it
 KEEP_MARGIN = 0.06  # extra clearance around a prop's footprint
 SOFT_LEVEL = 0.2  # behind a prop the fillet is this share of its height, and bare of tufts and stones
-SKIP_PROPS = ("tree", "dead_bush", "grass_tuft", "treeline", "west_ditch", "road", "crow", "human", "spire",
+SKIP_PROPS = ("tree", "dead_bush", "grass_tuft", "treeline", "west_ditch", "road", "crow", "human", "watch_hood", "palas",
               "base_dressing#o")  # props outside the courtyard, or high up
 HARD_PROPS = ("wall_stair", "ladder", "gate_door")  # nothing is laid where these stand
 SKIP_MATERIALS = ("smoke", "embers", "fire", "rain", "haze")  # volumes and flames have no footprint

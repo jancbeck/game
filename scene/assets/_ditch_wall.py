@@ -26,8 +26,10 @@ FACE_X = F.WALL_X - 0.012       # ribbons hang this far out of the wall
 UPPER_X = -12.4 - 0.012         # the curtain wall's outer face above the ledge
 CURTAIN_TOP = 7.0               # top of the parapet on the curtain wall
 TOWER_TOP = 12.0                # and on the tower
-STAIN = (0.007, 0.010, 0.009)
-STAIN_GREEN = (0.016, 0.024, 0.011)
+STAIN = (0.034, 0.036, 0.034)  # the wall's own stone, damp: about two thirds of its dry value
+STAIN_GREEN = (0.030, 0.038, 0.024)  # a thin green film of algae
+STAIN_LIME = (0.080, 0.080, 0.075)  # pale lime washed out of the joints, in thin strands
+STAIN_ALPHA = 0.62  # densest cover of a film: the stone grain always shows through
 
 
 def _local(x, y, z):
@@ -37,8 +39,9 @@ def _local(x, y, z):
 # ---------------------------------------------------------------- materials
 
 def stain_material(damp=False, strength=1.0):
-    """Wet, dark growth and water staining: a see-through film whose edge is ragged and streaked downward.
-    With `damp`, the film is densest at the bottom and thins out upward: rising damp at the wall foot."""
+    """Water staining: a see-through film of damp, darker stone with algae and lime strands in it, whose
+    edge is soft, ragged and streaked downward. With `damp`, the film is densest at the bottom and thins
+    out upward: rising damp at the wall foot."""
     name = ("west_wall_damp" if damp else "west_wall_stain") + ("" if strength == 1.0 else f"_{strength:.2f}")
     mat = bpy.data.materials.get(name)
     if mat is not None:
@@ -60,13 +63,16 @@ def stain_material(damp=False, strength=1.0):
         up = _range(nt, v, 0.05, 0.85, 0.0, 1.0, smooth=True)
         body = _math(nt, "MULTIPLY", across, up)
     else:
-        across = _range(nt, _math(nt, "ABSOLUTE", u), 0.45, 1.0, 1.0, 0.0, smooth=True)
+        across = _range(nt, _math(nt, "ABSOLUTE", u), 0.05, 1.0, 1.0, 0.0, smooth=True)
         down = _range(nt, v, 0.25, 1.0, 1.0, 0.0, smooth=True)
         top = _range(nt, v, 0.0, 0.05, 0.0, 1.0)
         body = _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", across, down), top)
-    alpha = _range(nt, _math(nt, "MULTIPLY", body, _math(nt, "MULTIPLY_ADD", n, 1.2, 0.35)), 0.22, 0.5, 0.0, 0.92,
+    alpha = _range(nt, _math(nt, "MULTIPLY", body, _math(nt, "MULTIPLY_ADD", n, 1.2, 0.35)), 0.12, 0.75, 0.0, STAIN_ALPHA,
                    smooth=True)
     color = _mix(nt, _range(nt, _noise(nt, pos, 3.0, 3.0, "3D"), 0.4, 0.65, smooth=True), STAIN, STAIN_GREEN)
+    fine = _node(nt, "ShaderNodeCombineXYZ", {"X": _math(nt, "MULTIPLY", py, 26.0),
+                                                 "Y": _math(nt, "MULTIPLY", pz, 1.4)}).outputs[0]
+    color = _mix(nt, _range(nt, _noise(nt, fine, 1.0, 2.0, "2D"), 0.60, 0.72, 0.0, 0.7, smooth=True), color, STAIN_LIME)
     nt.links.new(color, bsdf.inputs["Base Color"])
     nt.links.new(_math(nt, "MULTIPLY", alpha, strength), bsdf.inputs["Alpha"])
     bsdf.inputs["Roughness"].default_value = 0.85          # dull: a glossy film would mirror the bright sky and

@@ -30,6 +30,7 @@ sys.path.insert(0, str(ROOT / "scene"))
 
 import assets  # noqa: E402
 import kit  # noqa: E402
+import terrain  # noqa: E402
 from materials import Materials  # noqa: E402
 
 LIGHT_SCALE = 1.0
@@ -125,8 +126,8 @@ def build_block(name, b, mats, heights, merlon):
     ob = kit.box(f"block_{name}", (w, d, h - base), (cx, cy, (h + base) / 2),
                  (0, 0, b.get("rot_z", 0)), stone, bevel=0.03)
 
-    # battered plinth: the wall foot flares out where it stands on the lower ward
-    if h - base > 6.0:
+    # battered plinth: the wall foot flares out where it stands on the lower ward; parapets have none
+    if h - base > 5.0:
         flare, top = 0.5, base + 2.4
         hw, hd = w / 2, d / 2
         verts = [(-hw - flare, -hd - flare, base), (hw + flare, -hd - flare, base),
@@ -229,18 +230,24 @@ def build_block(name, b, mats, heights, merlon):
     return ob
 
 
-def build_terrain(mats, lw, rng):
-    """Muddy ground outside the walls: flat at the castle foot, rolling farther out."""
+def build_terrain(mats):
+    """Ground outside the walls: a mound at the wall feet, the cliff on the south, mud farther out (terrain.py).
+
+    The grid is finer near the castle, where the mound meets the battered plinths.
+    """
     import bmesh
-    from mathutils import noise
-    size, n = 140.0, 140
+    half, fine, coarse, inner = 70.0, 0.5, 1.0, 26.0
+    xs, x = [], -half
+    while x < half + 1e-6:
+        xs.append(x)
+        x += fine if abs(x) < inner else coarse
     bm = bmesh.new()
-    bmesh.ops.create_grid(bm, x_segments=n, y_segments=n, size=size / 2)
-    off = Vector((rng.uniform(0, 100), rng.uniform(0, 100), 0))
-    for v in bm.verts:
-        r = max(0.0, Vector((v.co.x, v.co.y + 2, 0)).length - 20.0)
-        amp = 0.15 + min(r, 30.0) * 0.12
-        v.co.z = lw - 0.02 + amp * noise.noise(v.co * 0.06 + off) - 0.1
+    rows = []
+    for y in xs:
+        rows.append([bm.verts.new((x, y, terrain.ground_z(x, y))) for x in xs])
+    for j in range(len(xs) - 1):
+        for i in range(len(xs) - 1):
+            bm.faces.new((rows[j][i], rows[j][i + 1], rows[j + 1][i + 1], rows[j + 1][i]))
     me = bpy.data.meshes.new("terrain")
     bm.to_mesh(me)
     bm.free()
@@ -248,12 +255,19 @@ def build_terrain(mats, lw, rng):
         poly.use_smooth = True
     ob = bpy.data.objects.new("terrain", me)
     me.materials.append(mats["mud"])
+    # bare rock on the cliff and its strip at the south wall feet, and wherever the ground is too steep for mud
+    me.materials.append(mats["rock"])
+    for poly in me.polygons:
+        c = poly.center
+        if terrain.rock(c.x, c.y) > 0.5 or poly.normal.z < 0.6:
+            poly.material_index = 1
+            poly.use_smooth = False  # broken rock reads faceted
     bpy.context.collection.objects.link(ob)
 
 
 def build_ground(mats, plan, holes):
     lw = plan["heights"]["lower_ward"]
-    build_terrain(mats, lw, random.Random(7))
+    build_terrain(mats)
     poly = plan["platform"]["polygon"]
     n = len(poly)
     verts = [(x, y, 0.0) for x, y in poly] + [(x, y, lw - 0.3) for x, y in poly]
@@ -315,7 +329,9 @@ def build_props(plan, mats, check_scale):
     holes = []
     heights = plan["heights"]
     for i, (key, p) in enumerate(entries(plan["props"])):
-        z = height(p.get("z", 0.0), heights)
+        z = p.get("z", 0.0)
+        # "ground": stand on the terrain outside the walls
+        z = terrain.ground_z(*p["pos"]) if z == "ground" else height(z, heights)
         loc = Vector((p["pos"][0], p["pos"][1], z))
         scale = p.get("scale", 1.0)
         # seeded by key, so a prop keeps its shape when entries are added or reordered
@@ -561,6 +577,7 @@ def build_rain(spec, cam_yaw_deg, platform, mats, rng, clear=None):
         lmat.name = f"rain_{li}"
         em = next(n for n in lmat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
         em.inputs["Emission Strength"].default_value *= bright
+        em.inputs["Alpha"].default_value = min(1.0, em.inputs["Alpha"].default_value * bright)
         bm = bmesh.new()
         for _ in range(int(spec["count"] * share)):
             p = Vector((rng.uniform(x0, x1), rng.uniform(y0, y1), rng.uniform(z0, z1)))
@@ -585,10 +602,9 @@ def build_rain(spec, cam_yaw_deg, platform, mats, rng, clear=None):
     bm = bmesh.new()
     n = spec.get("splashes", 0)
     poly = [Vector((x, y, 0)) for x, y in platform]
-    lower = spec.get("lower_ward_z", -3.0)
     for _ in range(n):
         x, y = rng.uniform(x0, x1), rng.uniform(y0, y1)
-        z = 0.0 if _inside(x, y, poly) else lower
+        z = 0.0 if _inside(x, y, poly) else terrain.ground_z(x, y)
         c = Vector((x, y, z + 0.005))
         for k in range(rng.randint(3, 6)):
             a = rng.uniform(0, 2 * math.pi)
@@ -677,6 +693,7 @@ def main():
     args = ap.parse_args(argv)
 
     plan = json.loads(Path(args.plan).read_text())
+    terrain.use_plan(plan)
     trace = json.loads(Path(args.trace).read_text())
     layout = json.loads(Path(args.layout).read_text())
     LIGHT_SCALE = layout.get("prop_light_scale", 1.0)

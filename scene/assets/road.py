@@ -1,9 +1,10 @@
 """Approach to the north gate: a timber trestle bridge from the gate apron to the ridge, and the muddy track on both ends.
 
-The gate floor is at z = 0 and the ground outside is 3 m lower, in a dip between the castle and the
-ridge of the tree line hill (see `treeline.py`), whose crest is about as high as the gate floor. A
-level trestle bridge spans the dip: stringers sit in the retaining wall at the platform's north
-edge, three bents carry them over the low ground and an end sill rests on the hill's slope. A bridge
+The gate floor is at z = 0 and the ground outside is 2-3 m lower, in a dip between the castle's mound
+and the ridge of the tree line hill (see `treeline.py`), whose crest is about as high as the gate floor.
+A level trestle bridge spans the dip: stringers rest on a bed course in the north face of a masonry
+abutment in front of the gate, three bents carry them over the low ground and an end sill rests on the
+hill's slope. A bridge
 is what a small outpost would build, because it is cheap, needs no fill and can be burned.
 
 Origin: the gate axis on the outer face of the gatehouse (world x = -1.15, y = 6.6), at gate floor
@@ -14,7 +15,9 @@ the deck.
 
 From the castle outward:
 
-- y 0 to 2.4: the apron (cobbles at floor level, the platform's top). A worn mud track lies on it.
+- y 0 to 2.4: the abutment. Its top is the floor polygon's apron (cobbles at floor level) with a worn
+  mud track on it; wing walls with coping line both sides and end in piers at the bridge; its foot is
+  battered out into the mound.
 - y 2.4 to about 12.4: the bridge. Plank deck on four stringers, kerbs, posts and rails, three trestle
   bents with stone footings, cross braces and longitudinal braces, and a log sill at the far end.
 - beyond the bridge: a rutted mud track over the hill's crest, following its surface.
@@ -23,7 +26,6 @@ From the castle outward:
 """
 
 import math
-import random
 
 import bmesh
 import bpy
@@ -41,26 +43,17 @@ BENT_X = 1.45                  # trestle posts stand this far either side of the
 BENT_GAP = 2.6                 # distance between bents
 CLEAR = ((-5.7, 2.4), (11.8, 26.0))   # world x and y range cleared of trees and bushes
 RAIL_Z = 1.0
+ABUT_HALF = 2.6                # half width of the abutment (the floor polygon's apron: world x -3.75 to 1.45)
+BATTER = 0.75                  # how far the abutment's battered foot spreads beyond its upright face
+BATTER_TOP = -1.1              # height where the batter leaves the upright face
+WING_T, WING_H = 0.45, 0.95    # wing walls on the abutment: thickness and height under the coping
 
 LIGHTS = []   # nothing burns outside the walls
 
-_TERRAIN_OFF = None
-
-
-def _terrain_off():
-    """The noise offset build_terrain() uses for the ground outside the walls."""
-    global _TERRAIN_OFF
-    if _TERRAIN_OFF is None:
-        rng = random.Random(7)
-        _TERRAIN_OFF = Vector((rng.uniform(0, 100), rng.uniform(0, 100), 0))
-    return _TERRAIN_OFF
-
-
 def _terrain_z(x, y):
-    """World height of the outside ground (the flat-ish mud plane)."""
-    r = max(0.0, Vector((x, y + 2, 0)).length - 20.0)
-    amp = 0.15 + min(r, 30.0) * 0.12
-    return LOWER_WARD - 0.02 + amp * noise.noise(Vector((x, y, 0)) * 0.06 + _terrain_off()) - 0.1
+    """World height of the outside ground: the mound at the wall feet and the mud plain (terrain.py)."""
+    import terrain
+    return terrain.ground_z(x, y)
 
 
 def _hill_z(x, y):
@@ -288,6 +281,48 @@ def _deck_mud(kit, mats, rng, root, y0, y1):
         y += rng.uniform(0.3, 0.6)
 
 
+# ---------- abutment ----------
+
+def _abutment(kit, mats, rng, root):
+    """Masonry abutment in front of the gate: the bridge's first support and the gate's forecourt.
+
+    Its top is the floor polygon's apron (cobbles at gate floor level) and its upright faces are the
+    polygon's sides. Here: a battered foot that spreads into the mound, two wing walls with coping
+    that butt against the gatehouse and end in piers at the bridge, and a projecting bed course in the
+    north face that the stringers rest on.
+    """
+    stone = mats["stone_wall"]
+    dressed = _dressed(stone)
+    h, b, z0, zb = ABUT_HALF, BATTER, BATTER_TOP, LOWER_WARD - 0.6
+    # battered foot: a frustum from the upright faces at z0 down and out to below the ground; its back
+    # half runs into the gatehouse's own plinth
+    top = [(-h, -0.3, z0), (h, -0.3, z0), (h, EDGE, z0), (-h, EDGE, z0)]
+    bot = [(-h - b, -0.3, zb), (h + b, -0.3, zb), (h + b, EDGE + b, zb), (-h - b, EDGE + b, zb)]
+    faces = [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (4, 5, 6, 7)]
+    kit.mesh("abutment_batter", top + bot, faces, mat=stone, bevel=0.03, parent=root)
+    # bed course under the stringer ends
+    seat_z = -PLANK - STRINGER[1] - 0.17
+    kit.box("abutment_seat", (2 * h - 0.4, 0.42, 0.34), (0, EDGE + 0.2, seat_z), mat=dressed, bevel=0.02,
+            parent=root)
+    # wing walls with coping, ending in a pier at the bridge
+    for side in (-1, 1):
+        x = side * (h - WING_T / 2)
+        kit.box(f"wing_{side}", (WING_T, EDGE - 0.3, WING_H), (x, (EDGE - 0.3) / 2, WING_H / 2), mat=stone,
+                bevel=0.02, parent=root)
+        k, y = 0, 0.0
+        while y < EDGE - 0.35:
+            ln = min(rng.uniform(0.45, 0.8), EDGE - 0.3 - y)
+            kit.box(f"wing_cope_{side}_{k}", (WING_T + 0.1, ln - 0.012, 0.13),
+                    (x + kit.jitter(rng, 0.01), y + ln / 2, WING_H + 0.065), (0, 0, kit.jitter(rng, 1.0)),
+                    mat=dressed, bevel=0.015, parent=root)
+            y += ln
+            k += 1
+        kit.box(f"wing_pier_{side}", (0.62, 0.62, WING_H + 0.32), (x + side * 0.04, EDGE - 0.31, (WING_H + 0.32) / 2),
+                mat=dressed, bevel=0.02, parent=root)
+        kit.box(f"wing_pier_cap_{side}", (0.72, 0.72, 0.12), (x + side * 0.04, EDGE - 0.31, WING_H + 0.38),
+                mat=dressed, bevel=0.02, parent=root)
+
+
 # ---------- fog ----------
 
 FOG = True                     # a bank of ground fog north of the castle that thickens with distance
@@ -376,6 +411,7 @@ def build(kit, mats, rng):
         return 1.55 + 0.35 * y / EDGE
 
     _ribbon(kit, mats, root, "track_apron", 0.15, EDGE + 0.1, apron_half, apron_center, lambda x, y: 0.0)
+    _abutment(kit, mats, rng, root)
 
     # the bridge
     _deck(kit, mats, rng, root, EDGE, y_end)

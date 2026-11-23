@@ -83,20 +83,31 @@ this function as well as against the 1.8 m scale figures.
   user look at the result.
 - Keep a short changelog of rounds in git or the final report, not in the docs.
 
-## State after round 16
+## State after round 17
 
 - **Look:** Cycles path tracing at the main camera, without the Kuwahara
-  filter, with Poly Haven scans for wood, stone detail and iron. The check
-  views (scale, plan, eye) and the orbit video use the faster EEVEE preview
-  in `scene/layout_preview.json`.
-- **Garrison function:** gate passage with portcullis and a torch; a watch
-  shelter with the gate bell and the one fire basket; cookhouse beside the
-  stair to the NW tower door, with a store door and water butt; tool rack;
-  roofed, banked forge; stable with hay loft, oat bin and muck heap; well and
-  trough; gallows; NE tower garderobe; west ditch; road and bridge north.
-- **Open look issues:** wet merlon tops read almost as snow under the strong
-  sky light; the stable and garderobe are hidden from the main camera; rain
-  streaks are bright against the dark walls.
+  filter, with Poly Haven scans for wood, stone detail and iron. Wet tops are
+  a thin water film over grey stone; rain streaks are faint clear water; water
+  stains under the crenels are damp stone, not black. Timber boards vary per
+  board. The check views (scale, plan, eye) and the videos use the faster
+  EEVEE preview in `scene/layout_preview.json`.
+- **Site:** the castle stands on a rock. A mound rises to the wall feet on the
+  north and east; on the south the rock ends in a 10 m cliff, which is why the
+  south side has only a breast-high parapet. The commander's hall (palas)
+  stands on the cliff edge at the south-west corner, one storey below the
+  courtyard, out of the main frame.
+- **Garrison function:** gate passage with portcullis and a torch; a bridge
+  abutment and a bretèche over the outer gate; a watch shelter with the gate
+  bell and the one fire basket; cookhouse beside the stair to the NW tower
+  door, with a store door and water butt; tool rack; roofed, banked forge;
+  stable with hay loft, oat bin and muck heap; well and trough; gallows; NE
+  tower garderobe; a timber watch hood on the NW tower; west ditch; road and
+  bridge north.
+- **Motion and sound:** two videos, the 360° orbit and the descent to eye
+  level (`scripts/orbit.sh [--move descent]`). Fires, window light, crows
+  and trees move; the soundtrack places each source in the world.
+- **Open issues:** the stable and garderobe are hidden from the main camera;
+  the cliff reads poorly in the haze.
 - **Game readiness:** depth, normal and mist passes come with `--passes`. No
   proxy geometry export yet, no colliders.
 
