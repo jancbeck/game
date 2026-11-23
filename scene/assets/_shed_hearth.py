@@ -1,12 +1,15 @@
 """Fires of the cookhouse: open hearth under a masonry hood, stone chimney stack and bread oven.
 
-Shed space: X east, Y toward the tower wall (+Y), Z up. The tower face is at y = 2.13.
+Shed space: X east, Y toward the tower wall (+Y), Z up. The tower face is at y = 2.13; the NW
+tower's corner is at x = 0.075, east of it the wall is the gatehouse.
 
-- The hearth stands against the tower, under a tapering stone hood that leads into the stack.
-  A cauldron hangs over the fire from the hood lintel.
-- The stack climbs the tower face between two rafters, through the roof, to STACK_TOP. Its crown
-  is an open, sooty flue with a low front wall. From the courtyard camera it shows dark brick, a
-  faint ember glow low on the back wall and the smoke plume above; there is no flame in it.
+- The hearth stands against the tower at x = HEARTH_X, under a tapering stone hood that leads into
+  the stack. A cauldron hangs over the fire from the hood lintel. Tongs and poker lean on the
+  right jamb, so the store door left of the hearth stays clear.
+- The stack climbs the tower face between two rafters, through the roof, to STACK_TOP. All of it
+  stands on the tower (west of x = -0.23), not on the gatehouse. Its crown is an open, sooty flue
+  with a low front wall. From the courtyard camera it shows dark brick, a faint ember glow low on
+  the back wall and the smoke plume above; there is no flame in it.
 - The bread oven stands in the front bay, mouth to the south, where the main camera looks in.
 """
 
@@ -22,7 +25,9 @@ STACK_CX = (roof.STACK_X[0] + roof.STACK_X[1]) / 2
 STACK_CY = 1.66
 CROWN_Z0 = 6.80                    # top of the upper corbel: the crown walls stand on it
 FLUE_GLOW_Z = 6.82
-HEARTH_FIRE = (0.5, 1.64, 0.3)     # coal bed center
+HEARTH_X = -0.67                   # center line of hearth, hood and stack
+HEARTH_K = 0.8                     # hearth width relative to a 1.7 m hob
+HEARTH_FIRE = (HEARTH_X, 1.64, 0.3)  # coal bed center
 OVEN = (0.62, -0.36)               # center of the oven platform
 OVEN_FLOOR_Z = 0.80                # floor of the oven chamber
 
@@ -62,37 +67,43 @@ def _faint_glow():
     return mat
 
 
+def _hx(x):
+    """X of a hearth part laid out for a 1.7 m hob centered on x = 0.5, moved and narrowed to HEARTH_X."""
+    return HEARTH_X + (x - 0.5) * HEARTH_K
+
+
 def hearth(kit, mats, rng, root):
     st, wd, iron = mats["stone_wall"], mats["wood_dark"], mats["iron"]
+    K, X = HEARTH_K, _hx
     embers, fire = mats["embers"], mats["fire"]
     fx, fy, fz = HEARTH_FIRE
 
-    kit.box("hearth_base", (1.7, 1.1, 0.26), (0.5, 1.55, 0.13), mat=st, bevel=0.02, parent=root)
-    for n, x in enumerate((-0.19, 1.19)):
-        kit.box(f"hood_jamb_{n}", (0.24, 0.26, 1.29), (x, 1.17, 0.26 + 0.645), mat=st, bevel=0.015, parent=root)
-    kit.box("hood_lintel", (1.78, 0.22, 0.18), (0.5, 1.15, 1.64), mat=wd, bevel=0.012, parent=root)
+    kit.box("hearth_base", (1.7 * K, 1.1, 0.26), (X(0.5), 1.55, 0.13), mat=st, bevel=0.02, parent=root)
+    for n, x in enumerate((X(-0.19), X(1.19))):
+        kit.box(f"hood_jamb_{n}", (0.24 * K, 0.26, 1.29), (x, 1.17, 0.26 + 0.645), mat=st, bevel=0.015, parent=root)
+    kit.box("hood_lintel", (1.78 * K, 0.22, 0.18), (X(0.5), 1.15, 1.64), mat=wd, bevel=0.012, parent=root)
     hood = geo.Mesh()
-    hood.prism(geo.rect(-0.32, 1.32, 1.04, 2.13, 1.73), geo.rect(0.11, 0.89, 1.30, 2.13, 2.75))
+    hood.prism(geo.rect(X(-0.32), X(1.32), 1.04, 2.13, 1.73), geo.rect(roof.STACK_X[0], roof.STACK_X[1], 1.30, 2.13, 2.75))
     hood.finish("hood", st, root, bevel=0.012)
-    kit.box("hood_throat", (0.78, 0.86, 0.2), (STACK_CX, 1.73, 2.7), mat=st, parent=root)
+    kit.box("hood_throat", (roof.STACK_X[1] - roof.STACK_X[0], 0.86, 0.2), (STACK_CX, 1.73, 2.7), mat=st, parent=root)
     # iron plate behind the fire reflects it and keeps the tower wall from cracking
-    kit.box("fireback", (0.95, 0.04, 0.8), (0.5, WALL_Y - 0.03, 0.66), mat=iron, bevel=0.006, parent=root)
+    kit.box("fireback", (0.95 * K, 0.04, 0.8), (X(0.5), WALL_Y - 0.03, 0.66), mat=iron, bevel=0.006, parent=root)
 
     # fire: crossed logs, a bed of coals, tongues of flame
     logs = geo.Mesh()
     for p0, p1 in (((0.12, 1.52, 0.32), (0.86, 1.76, 0.35)), ((0.2, 1.82, 0.32), (0.82, 1.48, 0.34)),
                    ((0.44, 1.46, 0.40), (0.56, 1.86, 0.44))):
-        logs.cyl(p0, p1, 0.055, 0.05, sides=7)
+        logs.cyl((X(p0[0]),) + p0[1:], (X(p1[0]),) + p1[1:], 0.055, 0.05, sides=7)
     logs.finish("hearth_logs", wd, root)
-    kit.sphere("hearth_coals", 0.3, (fx, fy, fz - 0.02), scale=(1.0, 0.78, 0.3), mat=embers, segments=14,
+    kit.sphere("hearth_coals", 0.3 * K, (fx, fy, fz - 0.02), scale=(1.0, 0.78, 0.3), mat=embers, segments=14,
                parent=root)
     for n, (dx, dy, h, r, lean) in enumerate(((-0.08, -0.02, 0.62, 0.12, (0.0, 0.14)), (0.14, 0.05, 0.5, 0.11, (0.04, 0.12)),
                                               (0.0, -0.1, 0.38, 0.09, (-0.02, 0.08)), (-0.2, 0.06, 0.3, 0.08, (-0.06, 0.1)))):
-        _fire.flame(kit, fire, root, f"hearth_flame_{n}", (fx + dx, fy + dy, fz + 0.05), h, r, lean=lean,
+        _fire.flame(kit, fire, root, f"hearth_flame_{n}", (fx + dx * K, fy + dy, fz + 0.05), h, r, lean=lean,
                     twist=1.2 + n * 0.4, phase=n * 2.1)
 
     # cauldron on a chain from the lintel, flames licking its belly
-    cx, cy = 0.5, 1.5
+    cx, cy = HEARTH_X, 1.5
     kit.cylinder("chain_rod", 0.01, 0.34, (cx, cy, 1.38), mat=iron, segments=6, parent=root)
     for n in range(5):
         kit.torus(f"chain_link_{n}", 0.022, 0.006, (cx, cy, 1.24 - 0.065 * n), (90 * (n % 2), 90 * ((n + 1) % 2), 0),
@@ -105,11 +116,11 @@ def hearth(kit, mats, rng, root):
               parent=root)
 
     # tongs, poker and a bellows leaned against the left jamb; ash and charcoal on the apron
-    kit.beam("poker", (-0.04, 1.02, 0.28), (-0.02, 1.2, 1.05), (0.016, 0.016), iron, parent=root)
-    kit.beam("fire_tongs", (-0.1, 1.0, 0.28), (-0.12, 1.18, 1.0), (0.02, 0.012), iron, parent=root)
+    kit.beam("poker", (X(1.04), 1.02, 0.28), (X(1.02), 1.2, 1.05), (0.016, 0.016), iron, parent=root)
+    kit.beam("fire_tongs", (X(1.1), 1.0, 0.28), (X(1.12), 1.18, 1.0), (0.02, 0.012), iron, parent=root)
     ash = geo.Mesh()
     for _ in range(24):
-        px, py = rng.gauss(0.5, 0.4), rng.uniform(1.04, 1.3)
+        px, py = rng.gauss(HEARTH_X, 0.3), rng.uniform(1.04, 1.3)
         s = rng.uniform(0.015, 0.04)
         ash.box((s, s * rng.uniform(0.6, 1.3), s * 0.6), (px, py, 0.26 + s * 0.25),
                 (rng.uniform(-20, 20), rng.uniform(-20, 20), rng.uniform(0, 180)))
@@ -135,8 +146,8 @@ def stack(kit, mats, rng, root):
                 bevel=0.008, parent=root)
     # crown: four walls round the flue, the south one lower; the flue floor is soot
     ya = y0 - 0.12
-    xl, xr = cx - 0.54, cx + 0.54
-    fw, fd = 0.25, 0.25                      # flue half width and half depth
+    xl, xr = cx - 0.43, cx + 0.43
+    fw, fd = 0.2, 0.25                       # flue half width and half depth
     h_front, h_back = 0.32, STACK_TOP - CROWN_Z0
     kit.box("crown_south", (xr - xl, 0.25, h_front), (cx, ya + 0.125, CROWN_Z0 + h_front / 2), mat=cut, bevel=0.008,
             parent=root)
@@ -150,15 +161,15 @@ def stack(kit, mats, rng, root):
     soot = mats["wood_dark"]
     kit.box("flue_floor", (2 * fw, 2 * fd, 0.02), (cx, STACK_CY, CROWN_Z0 + 0.01), mat=soot, parent=root)
     # a low, faint ember glow where the draught still keeps a few coals alive in the throat
-    kit.box("flue_glow_wall", (0.30, 0.02, 0.09), (cx + 0.04, STACK_CY + fd - 0.012, FLUE_GLOW_Z + 0.05),
+    kit.box("flue_glow_wall", (0.26, 0.02, 0.09), (cx + 0.04, STACK_CY + fd - 0.012, FLUE_GLOW_Z + 0.05),
             mat=_faint_glow(), parent=root)
-    kit.box("flue_glow", (0.22, 0.12, 0.012), (cx + 0.04, STACK_CY + fd - 0.08, FLUE_GLOW_Z), mat=_faint_glow(),
+    kit.box("flue_glow", (0.18, 0.12, 0.012), (cx + 0.04, STACK_CY + fd - 0.08, FLUE_GLOW_Z), mat=_faint_glow(),
             parent=root)
     # soot running down the shaft from under the corbels, and over the crown's front face
-    for n, (dx, w, drop) in enumerate(((-0.28, 0.08, 0.62), (-0.1, 0.11, 0.28), (0.07, 0.07, 0.8),
-                                       (0.2, 0.10, 0.42), (0.31, 0.06, 0.55))):
+    for n, (dx, w, drop) in enumerate(((-0.24, 0.07, 0.62), (-0.09, 0.1, 0.28), (0.05, 0.06, 0.8),
+                                       (0.16, 0.09, 0.42), (0.26, 0.05, 0.55))):
         kit.box(f"soot_{n}", (w, 0.012, drop), (cx + dx, y0 - 0.006, z1 - drop / 2 - 0.02), mat=soot, parent=root)
-    for n, (dx, w, drop) in enumerate(((-0.35, 0.10, 0.20), (0.0, 0.14, 0.12), (0.30, 0.09, 0.24))):
+    for n, (dx, w, drop) in enumerate(((-0.28, 0.09, 0.20), (0.0, 0.12, 0.12), (0.24, 0.08, 0.24))):
         kit.box(f"crown_soot_{n}", (w, 0.012, drop), (cx + dx, ya - 0.006, CROWN_Z0 + h_front - drop / 2), mat=soot,
                 parent=root)
 

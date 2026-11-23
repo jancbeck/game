@@ -11,9 +11,18 @@ moss on the wet eave side and a burlap patch weighted with stones. Three heavy p
 front plate; the two ends are closed with weathered boards, some of them gone. Two stalls are
 divided by a plank partition with open bars at the head end. Each stall has a manger and a
 slatted hay rack stuffed with hay on the wall, a tie ring with a rope, and a bed of wet straw.
+
+Hay is kept dry in a half loft over the head end: a beam on three posts 1.25 m out from the
+wall, joists to a ledger on the wall, and a board floor at 2.44 m stacked with hay. The boards
+stop short of the wall, so hay is pushed down through the slot straight into the racks. The oat
+bin, a lidded plank chest with an iron hasp and a stone on the lid against rats, stands at the
+tail end of the north stall against the end wall, out of reach of a tied horse.
+
 The south stall holds a dark horse with its head down in the manger. Outside: a hitching rail
 with a lead rope, a bucket, a pitchfork against a post, and the north stall's breast bar fallen
-out of its notches. A saddle on its blanket is hung over the partition.
+out of its notches. A saddle on its blanket is hung over the partition. Mud and straw are trodden
+out of the stalls into an apron in front, with hoof prints, and a trail of dropped straw runs
+south toward the muck heap (a separate prop, `muck_heap`).
 """
 
 import math
@@ -395,6 +404,129 @@ def _litter(kit, mats, rng, root):
                 (rng.uniform(-10, 10), rng.uniform(-10, 10), rng.uniform(0, 90)), stone, bevel=0.02, parent=root)
 
 
+# ---- hay loft and feed ----------------------------------------------------------------------
+
+LOFT_Y = 0.25                   # loft beam, 1.25 m out from the wall
+LOFT_FLOOR = 2.44               # top of the loft boards
+LOFT_SLOT = 1.22                # boards stop here; the rest up to the wall is the hay drop
+
+
+def _loft(kit, mats, rng, root):
+    wd, wo = mats["wood_dark"], mats["wood_old"]
+    joist_top = LOFT_FLOOR - 0.025
+    beam_top = joist_top - 0.12
+    kit.box("loft_beam", (3.78, 0.14, 0.16), (0, LOFT_Y, beam_top - 0.08), mat=wd, bevel=0.01, parent=root)
+    for i, x in enumerate((-1.84, 0.0, 1.84)):
+        _post(kit, mats, rng, root, f"loft_post_{i}", x, LOFT_Y, 0.0, beam_top - 0.16, 0.13, wd, lean=0.006)
+    kit.box("loft_ledger", (3.78, 0.06, 0.14), (0, WALL_Y - 0.03, beam_top + 0.02), mat=wd, parent=root)
+    for i in range(8):
+        x = -1.8 + 3.6 * i / 7
+        kit.beam(f"loft_joist_{i}", (x, LOFT_Y - 0.1, beam_top + 0.06), (x, WALL_Y - 0.06, beam_top + 0.06),
+                 (0.07, 0.12), wo, bevel=0.005, parent=root)
+    boards = {"wood_old": sm.Mesh(), "wood_dark": sm.Mesh()}
+    y = LOFT_Y - 0.12
+    while y < LOFT_SLOT - 0.05:
+        w = min(rng.uniform(0.18, 0.26), LOFT_SLOT - y)
+        boards["wood_dark" if rng.random() < 0.2 else "wood_old"].box(
+            (3.75 + rng.uniform(-0.06, 0.02), w - 0.008, 0.025),
+            (rng.uniform(-0.02, 0.02), y + w / 2, LOFT_FLOOR - 0.0125), (0, 0, rng.uniform(-0.5, 0.5)))
+        y += w + rng.uniform(0.0, 0.02)
+    for key, m in boards.items():
+        m.finish(f"loft_boards_{key}", mats[key], root)
+
+    # hay stacked on the loft: lumpy loaves under the rafters, stalks over the front edge and
+    # down the drop slot into the racks
+    core = sm.Mesh()
+    for i, x in enumerate((-1.45, -0.75, 0.0, 0.75, 1.45)):
+        core.dome((x + rng.uniform(-0.08, 0.08), 0.78 + rng.uniform(-0.05, 0.05), LOFT_FLOOR),
+                  (0.46, 0.52, rng.uniform(0.34, 0.42)), rng, jitter=0.15)
+    core.finish("loft_hay_core", mats["straw"], root)
+    stalks = sm.Mesh()
+    for _ in range(260):
+        x = rng.uniform(-1.8, 1.8)
+        yy = rng.uniform(0.3, 1.25)
+        z = LOFT_FLOOR + rng.uniform(0.05, 0.36) * (1.0 - abs(yy - 0.78) * 0.9)
+        stalks.box((0.011, 0.011, rng.uniform(0.18, 0.4)), (x, yy, z),
+                   (rng.uniform(-80, 80), rng.uniform(-80, 80), rng.uniform(0, 180)))
+    for _ in range(70):
+        x = rng.uniform(-1.8, 1.8)
+        stalks.box((0.011, 0.011, rng.uniform(0.15, 0.32)), (x, LOFT_Y - 0.14 + rng.uniform(-0.03, 0.02),
+                                                           LOFT_FLOOR - rng.uniform(0.02, 0.12)),
+                   (rng.uniform(-25, 25), rng.uniform(-25, 25), rng.uniform(0, 180)))
+    for xs in STALL_X:
+        for _ in range(30):
+            stalks.box((0.011, 0.011, rng.uniform(0.2, 0.4)),
+                       (xs + rng.uniform(-0.45, 0.45), rng.uniform(LOFT_SLOT + 0.02, WALL_Y - 0.08),
+                        LOFT_FLOOR - rng.uniform(0.0, 0.25)),
+                       (rng.uniform(-30, 30), rng.uniform(-30, 30), rng.uniform(0, 180)))
+    stalks.finish("loft_hay_stalks", mats["straw"], root)
+
+
+def _oat_bin(kit, mats, rng, root):
+    """Lidded plank chest for oats at the tail end of the north stall, against the end wall."""
+    wo, wd, iron, stone = mats["wood_old"], mats["wood_dark"], mats["iron"], mats["stone_wall"]
+    cx, cy = -1.60, -0.72
+    sx, sy, h = 0.50, 0.95, 0.62
+    for i, (dx, dy) in enumerate(((-1, -1), (1, -1), (1, 1), (-1, 1))):
+        kit.beam(f"bin_stile_{i}", (cx + dx * (sx / 2 - 0.03), cy + dy * (sy / 2 - 0.03), 0.0),
+                 (cx + dx * (sx / 2 - 0.03), cy + dy * (sy / 2 - 0.03), h - 0.03), (0.055, 0.055), wd, parent=root)
+    for k in range(3):
+        z = 0.06 + k * 0.19 + 0.09
+        kit.box(f"bin_front_{k}", (0.025, sy, 0.185), (cx + sx / 2, cy, z), mat=wo, bevel=0.004, parent=root)
+        kit.box(f"bin_back_{k}", (0.025, sy, 0.185), (cx - sx / 2, cy, z), mat=wo, bevel=0.004, parent=root)
+        for e in (-1, 1):
+            kit.box(f"bin_end_{k}_{e}", (sx, 0.025, 0.185), (cx, cy + e * sy / 2, z), mat=wo, bevel=0.004,
+                    parent=root)
+    # lid: two boards on battens, hinged at the back, a hasp at the front
+    for k, dy in enumerate((-0.24, 0.24)):
+        kit.box(f"bin_lid_{k}", (sx + 0.05, 0.47, 0.03), (cx, cy + dy, h + 0.015), (0, 0, rng.uniform(-1, 1)),
+                wd if k else wo, bevel=0.005, parent=root)
+    for k, dy in enumerate((-0.36, 0.36)):
+        kit.box(f"bin_batten_{k}", (sx + 0.02, 0.06, 0.025), (cx, cy + dy, h + 0.042), mat=wo, parent=root)
+    kit.box("bin_hasp", (0.012, 0.04, 0.14), (cx + sx / 2 + 0.02, cy, h - 0.05), mat=iron, parent=root)
+    kit.torus("bin_staple", 0.02, 0.005, (cx + sx / 2 + 0.03, cy, h - 0.11), (0, 90, 0), iron, major_segments=8,
+              minor_segments=4, parent=root)
+    for k, dy in enumerate((-0.3, 0.3)):
+        kit.box(f"bin_hinge_{k}", (0.12, 0.035, 0.008), (cx - sx / 2 + 0.05, cy + dy, h + 0.032), mat=iron,
+                parent=root)
+    s = 0.17
+    kit.box("bin_stone", (s, s * 0.8, s * 0.55), (cx + 0.02, cy - 0.18, h + 0.03 + s * 0.27),
+            (rng.uniform(-6, 6), rng.uniform(-6, 6), 25), stone, bevel=0.025, parent=root)
+    # the measure: a wooden bowl on the lid
+    kit.cylinder("bin_measure", 0.1, 0.09, (cx - 0.02, cy + 0.24, h + 0.075), mat=wo, segments=12,
+                 radius_top=0.12, bevel=0.005, parent=root)
+
+
+def _tracked_out(kit, mats, rng, root):
+    """Mud apron trodden out of the stalls, hoof prints in it, and straw dropped toward the muck heap."""
+    mud = sm.Mesh()
+    for i in range(9):
+        x = rng.uniform(-1.6, 1.8)
+        y = rng.uniform(-2.3, -1.45)
+        mud.dome((x, y, -0.01), (rng.uniform(0.35, 0.6), rng.uniform(0.25, 0.4), 0.025), rng, jitter=0.3)
+    # along the barrow run to the heap: local +X is south, the heap is beyond the south end
+    for i in range(6):
+        t = i / 5
+        mud.dome((1.3 + 1.3 * t + rng.uniform(-0.1, 0.1), -2.0 - 0.1 * t + rng.uniform(-0.15, 0.15), -0.01),
+                 (rng.uniform(0.22, 0.34), rng.uniform(0.18, 0.26), 0.02), rng, jitter=0.3)
+    mud.finish("trodden_mud", mats["mud"], root, smooth=True)
+    prints = sm.Mesh()
+    for i in range(14):
+        x, y = rng.uniform(-1.3, 1.5), rng.uniform(-2.6, -1.5)
+        prints.box((0.11, 0.13, 0.008), (x, y, 0.016), (0, 0, rng.uniform(0, 180)))
+    prints.finish("hoof_prints", mats["feather"], root)
+    straw = sm.Mesh()
+    for _ in range(120):
+        t = rng.random()
+        if rng.random() < 0.55:
+            x, y = 0.9 + 1.8 * t + rng.uniform(-0.2, 0.2), -2.0 + rng.uniform(-0.3, 0.3)
+        else:
+            x, y = rng.uniform(-1.6, 1.8), rng.uniform(-2.6, -1.4)
+        straw.box((0.012, rng.uniform(0.12, 0.3), 0.005), (x, y, 0.02 + rng.uniform(0, 0.012)),
+                  (rng.uniform(-6, 6), rng.uniform(-6, 6), rng.uniform(0, 180)))
+    straw.finish("dropped_straw", mats["straw"], root)
+
+
 def build(kit, mats, rng):
     root = kit.group("stable")
     _frame(kit, mats, rng, root)
@@ -411,4 +543,7 @@ def build(kit, mats, rng):
     _saddle(kit, mats, rng, root)
     _bridle(kit, mats, rng, root)
     _litter(kit, mats, rng, root)
+    _loft(kit, mats, rng, root)
+    _oat_bin(kit, mats, rng, root)
+    _tracked_out(kit, mats, rng, root)
     return root

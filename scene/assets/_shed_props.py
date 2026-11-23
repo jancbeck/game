@@ -1,9 +1,9 @@
 """Things in the cookhouse: provisions on the beams, work table, shelves, firewood, barrels, pots.
 
 All positions are shed space (X east, Y toward the tower wall, Z up). The tower face is at
-y = 2.13, the curtain wall at x = -2.15 and the board wall on the right at x = 2.09. The bread
-oven (see _shed_hearth) fills the front bay left of the brazier; the brazier itself stands at
-(1.25, -1.37) and its smoke must stay clear.
+y = 2.13, the wall stair's flank at x = -2.15 and the board wall on the right at x = 2.09. The
+bread oven (see _shed_hearth) stands in the front bay. A strip about 0.5 m wide along the stair's
+flank stays clear: it is the way from the front to the store door left of the hearth.
 """
 
 import math
@@ -238,9 +238,10 @@ def east_rack(kit, mats, rng, root):
 
 
 def wall_shelves(kit, mats, rng, root):
-    """Two shelves on the tower wall left of the hearth, and two on the curtain wall."""
+    """Two shelves on the back wall right of the hearth, and two short ones on the stair's flank."""
     wd, wo = mats["wood_dark"], mats["wood_old"]
-    for n, (z, x0, x1) in enumerate(((1.35, -1.85, -0.45), (1.8, -1.7, -0.6))):
+    dx = 2.1                               # the back-wall shelves stand this far east of their layout
+    for n, (z, x0, x1) in enumerate(((1.35, -1.85 + dx, -0.45 + dx), (1.8, -1.7 + dx, -0.6 + dx))):
         w = x1 - x0
         xc = (x0 + x1) / 2
         kit.box(f"tower_shelf_{n}", (w, 0.24, 0.035), (xc, WALL_Y - 0.13, z), (0, 0, 0), wo, bevel=0.006,
@@ -249,32 +250,34 @@ def wall_shelves(kit, mats, rng, root):
             kit.beam(f"tower_bracket_{n}_{b}", (xb, WALL_Y - 0.03, z - 0.2), (xb, WALL_Y - 0.22, z - 0.02),
                      (0.035, 0.035), wd, bevel=0.004, parent=root)
     z = 1.35 + 0.0175
-    pot(kit, mats, root, "shelf_pot_a", (-1.7, WALL_Y - 0.14, z), 0.1, 0.13)
-    pot(kit, mats, root, "shelf_pot_b", (-1.38, WALL_Y - 0.15, z), 0.12, 0.15)
-    jar(kit, mats, root, "shelf_jar_a", (-1.05, WALL_Y - 0.14, z), 0.07, 0.17)
-    bowl(kit, mats, root, "shelf_bowl_a", (-0.78, WALL_Y - 0.14, z), 0.1, 0.07)
-    bowl(kit, mats, root, "shelf_bowl_b", (-0.78, WALL_Y - 0.14, z + 0.07), 0.095, 0.07)
+    pot(kit, mats, root, "shelf_pot_a", (-1.7 + dx, WALL_Y - 0.14, z), 0.1, 0.13)
+    pot(kit, mats, root, "shelf_pot_b", (-1.38 + dx, WALL_Y - 0.15, z), 0.12, 0.15)
+    jar(kit, mats, root, "shelf_jar_a", (-1.05 + dx, WALL_Y - 0.14, z), 0.07, 0.17)
+    bowl(kit, mats, root, "shelf_bowl_a", (-0.78 + dx, WALL_Y - 0.14, z), 0.1, 0.07)
+    bowl(kit, mats, root, "shelf_bowl_b", (-0.78 + dx, WALL_Y - 0.14, z + 0.07), 0.095, 0.07)
     z = 1.8 + 0.0175
-    jar(kit, mats, root, "up_jar_a", (-1.5, WALL_Y - 0.13, z), 0.06, 0.14)
-    jar(kit, mats, root, "up_jar_b", (-1.32, WALL_Y - 0.14, z), 0.07, 0.19)
-    jar(kit, mats, root, "up_jar_c", (-1.12, WALL_Y - 0.14, z), 0.065, 0.16, covered=False)
+    jar(kit, mats, root, "up_jar_a", (-1.5 + dx, WALL_Y - 0.13, z), 0.06, 0.14)
+    jar(kit, mats, root, "up_jar_b", (-1.32 + dx, WALL_Y - 0.14, z), 0.07, 0.19)
+    jar(kit, mats, root, "up_jar_c", (-1.12 + dx, WALL_Y - 0.14, z), 0.065, 0.16, covered=False)
     for n, z in enumerate((1.05, 1.55)):
-        kit.box(f"wall_shelf_{n}", (0.26, 1.5 - 0.3 * n, 0.035), (-2.15 + 0.14, 0.6 + 0.15 * n, z), (0, 0, 0), wo,
+        kit.box(f"wall_shelf_{n}", (0.26, 1.1 - 0.3 * n, 0.035), (-2.15 + 0.14, 0.4 + 0.15 * n, z), (0, 0, 0), wo,
                 bevel=0.006, parent=root)
-        for b, yb in enumerate((-0.05 + 0.15 * n, 1.25)):
+        for b, yb in enumerate((-0.05 + 0.15 * n, 0.85)):
             kit.beam(f"wall_bracket_{n}_{b}", (-2.12, yb, z - 0.2), (-1.95, yb, z - 0.02), (0.035, 0.035), wd,
                      bevel=0.004, parent=root)
     jar(kit, mats, root, "wall_jar_a", (-1.98, 0.1, 1.0675), 0.07, 0.17)
     pot(kit, mats, root, "wall_pot_a", (-1.98, 0.5, 1.0675), 0.1, 0.13)
-    jar(kit, mats, root, "wall_jar_b", (-1.98, 0.95, 1.0675), 0.065, 0.14, covered=False)
+    jar(kit, mats, root, "wall_jar_b", (-1.98, 0.8, 1.0675), 0.065, 0.14, covered=False)
     bowl(kit, mats, root, "wall_bowl_a", (-1.98, 0.35, 1.5675), 0.09, 0.07)
-    jar(kit, mats, root, "wall_jar_d", (-1.98, 0.75, 1.5675), 0.075, 0.2)
+    jar(kit, mats, root, "wall_jar_d", (-1.98, 0.68, 1.5675), 0.075, 0.2)
 
 
 # ---- work table ------------------------------------------------------------------------------
 
 def work_table(kit, mats, rng, root):
+    """Work table right of the hearth: laid out at x -1.8..-0.5 and moved east as a group."""
     wo, wd, iron = mats["wood_old"], mats["wood_dark"], mats["iron"]
+    root = kit.group("work_table", (1.95, 0.05, 0.0), parent=root)
     x0, x1, y0, y1, top = -1.8, -0.5, 0.3, 1.1, 0.9
     xc, yc = (x0 + x1) / 2, (y0 + y1) / 2
     for n, (px, py) in enumerate(((x0 + 0.08, y0 + 0.07), (x1 - 0.08, y0 + 0.07), (x0 + 0.08, y1 - 0.07),
@@ -382,7 +385,7 @@ def litter(kit, mats, rng, root):
     """Straw, onion skins and bones on the floor, charcoal by the hearth."""
     coal = geo.Mesh()
     for _ in range(36):
-        px, py = rng.gauss(0.5, 0.45), rng.uniform(0.8, 1.0)
+        px, py = rng.gauss(-0.67, 0.35), rng.uniform(0.8, 1.0)
         s = rng.uniform(0.012, 0.03)
         coal.box((s, s * rng.uniform(0.6, 1.2), s * 0.7), (px, py, s * 0.3),
                  (rng.uniform(-30, 30), rng.uniform(-30, 30), rng.uniform(0, 180)))
@@ -397,7 +400,7 @@ def litter(kit, mats, rng, root):
     chips.finish("wood_chips", mats["wood_old"], root)
     straw = geo.Mesh()
     for _ in range(70):
-        px, py = rng.uniform(-1.9, 0.0), rng.uniform(-0.5, 1.0)
+        px, py = rng.uniform(-1.9, 0.0), rng.uniform(-1.5, 0.8)
         straw.box((rng.uniform(0.15, 0.35), 0.008, 0.006), (px, py, 0.004 + 0.01 * rng.random()),
                   (0, rng.uniform(-8, 8), rng.uniform(0, 180)))
     straw.finish("floor_straw", mats["straw"], root)

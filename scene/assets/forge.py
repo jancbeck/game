@@ -1,36 +1,51 @@
-"""Open-air smithy corner: stone hearth with a hood and chimney, bellows, anvil, quench tub, tool rack.
+"""Smithy corner under a timber penthouse roof: stone hearth with a hood and chimney, bellows, anvil,
+quench tub, tool rack.
 
-Footprint 3.6 m wide (X, from -1.65 to 1.9) and 2.0 m deep (Y, from -1.1 to 0.9), resting on Z = 0.
-The front faces -Y, toward the camera. The hearth is at the back, in the middle: a 0.86 m stone table with cheek
-walls, a back wall and a corbelled hood that narrows into a chimney stack 3.0 m tall. A coal bed
-with a small flame and a hot bar glows under the hood. Left of the hearth a leather bellows on a
-trestle blows through an iron tuyere, and a sack of charcoal leans in front of it. Right of the
-hearth, in front, an anvil stands on an oak stump with a glowing horseshoe on its face, and a
-quench tub stands next to it. A tool rack with a small roof and a shelf of horseshoes is behind
-the anvil, and a work lamp hangs from it. Flagstones, charcoal and a dropped horseshoe lie in front
-of the fire.
+Footprint 4.3 m wide (X, from -2.05 to 2.25) and 2.9 m deep (Y, from -1.6 to 1.3), resting on Z = 0.
+The front faces -Y. The hearth is at the back, in the middle: a 0.86 m stone table with cheek
+walls, a back wall and a corbelled hood that narrows into a chimney stack 3.7 m tall, so the top
+clears the roof by about 1.3 m. The fire is banked for the night: a mound of grey ash with a few
+coals glowing dull red through it, no flame. Left of the hearth a leather bellows on a trestle
+blows through an iron tuyere, and a sack of charcoal leans in front of it. Right of the hearth, in
+front, an anvil stands on an oak stump with the hammer laid on it, and a quench tub stands next to
+it. A tool rack with a shelf of horseshoes is behind the anvil. A fire rake leans on the hearth.
 
-Wind blows toward +X, slightly +Y: the flames lean that way and the smoke bends over after it
-leaves the stack. Only the coals, the flames, the glowing iron and the embers emit light.
+The roof is a mono-pitch penthouse on four oak posts on stone pads: 2.85 m at the front eave,
+2.25 m at the back eave, lapped boards across six rafters. The boards are cut round the stack with
+an iron collar. Years of patching show: replaced boards in a darker wood, a short board, and a
+tarred burlap patch held down with stones next to the stack.
+
+Wind blows toward +X, slightly +Y: the thin smoke bends over after it leaves the stack. Only the
+glowing coals emit light, and one weak, short-reach point light sits just above them.
 """
 
 import math
 
 import bpy
 
-from . import _fire
+from . import _fire, _lights
+from . import _se_mesh as sm
 
-# the fire under the hood, and the work lamp that hangs over the anvil and the tool rack
-LAMP = (1.75, 0.40)
-LIGHTS = [((0.0, 0.22, 1.18), (1.0, 0.36, 0.07), 320.0),
-          ((LAMP[0], LAMP[1], 1.38), (1.0, 0.50, 0.16), 50.0)]
+# the banked fire's glow goes through _lights.add in build(): low specular, short reach
+LIGHTS = []
 
 HEARTH_Y = 0.30
 TABLE_Z = 0.86
 WIND = (0.24, 0.05)
 SPARK_WIND = (0.9, 0.2)
-STACK_TOP = 3.00
-SMOKE = dict(base=(0.0, 0.575, STACK_TOP + 0.12), rise=1.8, drift=0.9, r0=0.12, r1=0.5, density=0.9)
+STACK_TOP = 3.70
+SMOKE = dict(base=(0.0, 0.575, STACK_TOP + 0.12), rise=1.2, drift=0.8, r0=0.08, r1=0.32, density=0.45)
+
+# penthouse roof: board top surface at the front and back eaves
+ROOF_Y0, ROOF_Y1 = -1.60, 1.30
+ROOF_Z0, ROOF_Z1 = 2.85, 2.25
+ROOF_X0, ROOF_X1 = -2.05, 2.25
+POST_X = (-1.92, 2.12)
+POST_Y = (-1.38, 1.08)
+RAFTER_X = (-1.92, -1.12, -0.40, 0.40, 1.28, 2.12)
+STACK_HOLE = ((-0.32, 0.32), (0.36, 0.82))   # x range, y range of the opening round the stack
+SLOPE = (ROOF_Z0 - ROOF_Z1) / (ROOF_Y1 - ROOF_Y0)
+ALPHA = math.atan(SLOPE)
 
 
 def _water_material():
@@ -43,6 +58,104 @@ def _water_material():
         b.inputs["Roughness"].default_value = 0.03
         b.inputs["Specular IOR Level"].default_value = 1.0
     return mat
+
+
+def _ash_material():
+    mat = bpy.data.materials.get("forge_ash")
+    if mat is None:
+        mat = bpy.data.materials.new("forge_ash")
+        mat.use_nodes = True
+        b = mat.node_tree.nodes["Principled BSDF"]
+        b.inputs["Base Color"].default_value = (0.105, 0.098, 0.092, 1.0)
+        b.inputs["Roughness"].default_value = 0.95
+    return mat
+
+
+def _roof_z(y):
+    """Top of the roof boards at prop-space y."""
+    return ROOF_Z0 - SLOPE * (y - ROOF_Y0)
+
+
+def _roof(kit, mats, rng, root):
+    """Penthouse on four posts: plates, rafters trimmed round the stack, lapped boards, patches."""
+    wd, wo, iron = mats["wood_dark"], mats["wood_old"], mats["iron"]
+    board_t = 0.025
+    raf_h = 0.12
+    cos_a = math.cos(ALPHA)
+
+    def rafter_bottom(y):
+        return _roof_z(y) - (board_t + raf_h) / cos_a
+
+    # stone pads and posts; the plates run along X under the rafters
+    for j, y in enumerate(POST_Y):
+        top = rafter_bottom(y)
+        kit.box(f"plate_{j}", (ROOF_X1 - ROOF_X0 - 0.1, 0.15, 0.17), (0.5 * (ROOF_X0 + ROOF_X1), y, top - 0.085),
+                mat=wd, bevel=0.01, parent=root)
+        for i, x in enumerate(POST_X):
+            s = rng.uniform(0.34, 0.42)
+            kit.box(f"post_pad_{i}_{j}", (s, s, 0.14), (x, y, 0.04), (0, 0, rng.uniform(-15, 15)),
+                    mats["stone_wall"], bevel=0.025, parent=root)
+            kit.beam(f"post_{i}_{j}", (x, y, 0.1), (x + rng.uniform(-0.015, 0.015), y + rng.uniform(-0.015, 0.015),
+                                                     top - 0.16), (0.15, 0.15), wd, bevel=0.012, parent=root)
+            d = 1 if i == 0 else -1
+            z1 = top - 0.17
+            kit.beam(f"post_brace_{i}_{j}", (x, y, z1 - 0.5), (x + d * 0.5, y, z1), (0.08, 0.09), wo, bevel=0.008,
+                     parent=root)
+    # rafters from the back plate to past the front plate; the two by the stack carry trimmers
+    for i, x in enumerate(RAFTER_X):
+        y0, y1 = ROOF_Y0 + 0.03, ROOF_Y1 - 0.03
+        zc = lambda y: _roof_z(y) - (board_t + raf_h / 2) / cos_a
+        kit.beam(f"rafter_{i}", (x, y0, zc(y0)), (x, y1, zc(y1)), (0.075, raf_h), wo, bevel=0.006, parent=root)
+    for k, y in enumerate((STACK_HOLE[1][0] - 0.04, STACK_HOLE[1][1] + 0.04)):
+        kit.box(f"trimmer_{k}", (0.80, 0.07, 0.11), (0, y, _roof_z(y) - (board_t + 0.06) / cos_a),
+                (math.degrees(-ALPHA), 0, 0), wo, parent=root)
+
+    # lapped boards across the slope, each course overlapping the one below it
+    F = sm.frame((0, ROOF_Y0, ROOF_Z0), (1, 0, 0), (0, cos_a, -SLOPE * cos_a), (0, SLOPE * cos_a, cos_a))
+    slope_len = (ROOF_Y1 - ROOF_Y0) / cos_a
+    width, exposure = 0.26, 0.21
+    courses = int(math.ceil(slope_len / exposure))
+    parts = {"wood_old": sm.Mesh(), "wood_dark": sm.Mesh()}
+    for c in range(courses):
+        v = min(c * exposure, slope_len - width / 2)
+        y = ROOF_Y0 + v * cos_a
+        n = -board_t / 2 - 0.006 * (c % 2) + rng.uniform(-0.002, 0.002)
+        in_hole = STACK_HOLE[1][0] - 0.1 < y < STACK_HOLE[1][1] + 0.05
+        spans = ([(ROOF_X0, STACK_HOLE[0][0]), (STACK_HOLE[0][1], ROOF_X1)] if in_hole
+                 else [(ROOF_X0, ROOF_X1)])
+        for a, b in spans:
+            # long courses are two boards butted at a rafter
+            cuts = [a, b] if b - a < 2.6 else [a, RAFTER_X[3] if c % 2 else RAFTER_X[2], b]
+            for k in range(len(cuts) - 1):
+                x0, x1 = cuts[k] + 0.004, cuts[k + 1] - 0.004
+                if c == 7 and k == 0 and not in_hole:
+                    x1 -= 0.55                                   # a short board, the gap left open
+                key = "wood_dark" if rng.random() < 0.2 else "wood_old"
+                parts[key].box((x1 - x0, width, board_t), (0.5 * (x0 + x1), v + width / 2, n),
+                               (rng.uniform(-1.5, 1.5), 0, rng.uniform(-0.6, 0.6)), F)
+    for key, m in parts.items():
+        m.finish(f"roof_boards_{key}", mats[key], root)
+    kit.box("fascia", (ROOF_X1 - ROOF_X0 + 0.04, 0.03, 0.15), (0.5 * (ROOF_X0 + ROOF_X1), ROOF_Y0 - 0.01,
+                                                                ROOF_Z0 - 0.09), mat=wo, bevel=0.005, parent=root)
+
+    # iron collar round the stack where it passes through the boards
+    hy = HEARTH_Y + 0.285
+    zc = _roof_z(hy) + 0.02
+    for k, (sx, sy, cx, cy) in enumerate(((0.62, 0.03, 0, hy - 0.2), (0.62, 0.03, 0, hy + 0.2),
+                                          (0.03, 0.43, -0.3, hy), (0.03, 0.43, 0.3, hy))):
+        kit.box(f"collar_{k}", (sx, sy, 0.12), (cx, cy, zc), (math.degrees(-ALPHA) if sx > 0.1 else 0, 0, 0), iron,
+                parent=root)
+    # tarred burlap patch beside the stack, held by stones
+    Fp = sm.frame((0, ROOF_Y0, ROOF_Z0), (1, 0, 0), (0, cos_a, -SLOPE * cos_a), (0, SLOPE * cos_a, cos_a))
+    vp = (hy - ROOF_Y0) / cos_a
+    patch = sm.Mesh()
+    patch.box((0.7, 0.6, 0.012), (-0.75, vp - 0.1, 0.012), (0, 0, 7), Fp)
+    patch.finish("roof_patch", mats["burlap"], root)
+    stones = sm.Mesh()
+    for dx, dv in ((-1.0, -0.28), (-0.5, 0.12), (-0.95, 0.15)):
+        z = rng.uniform(0.09, 0.13)
+        stones.box((z, z * 0.85, z * 0.6), (dx, vp + dv, 0.02 + z * 0.3), (0, 0, rng.uniform(0, 90)), Fp)
+    stones.finish("roof_patch_stones", mats["stone_wall"], root, bevel=0.015)
 
 
 def _stone(kit, mats, rng, root, name, size, loc, rot=(0, 0, 0)):
@@ -80,7 +193,7 @@ def _hearth(kit, mats, rng, root):
 
 
 def _fire_bed(kit, mats, rng, root):
-    embers, fire, char = mats["embers"], mats["fire"], mats["wood_dark"]
+    embers, char = mats["embers"], mats["wood_dark"]
     hy = HEARTH_Y
     zt = TABLE_Z
     # rim stones round the bed and a low front lip
@@ -90,34 +203,31 @@ def _fire_bed(kit, mats, rng, root):
                (0.0 + 0.42 * math.cos(a), hy + 0.05 + 0.3 * math.sin(a) * 0.9 - 0.02, zt + 0.03),
                (0, 0, math.degrees(a)))
     _stone(kit, mats, rng, root, "lip", (0.86, 0.09, 0.07), (0, hy - 0.40, zt + 0.03))
-    # coal bed: a flat glowing mound, lumps of coal and burnt-down logs
-    kit.sphere("coals", 0.3, (0, hy - 0.02, zt + 0.015), scale=(1.35, 1.0, 0.28), mat=embers, segments=14,
+    # banked bed: a mound of grey ash over the coals, a few coals glowing dull red where the ash
+    # is thin, and black unburnt lumps round the edge
+    ash = _ash_material()
+    kit.sphere("ash_mound", 0.3, (0, hy - 0.02, zt + 0.02), scale=(1.3, 0.95, 0.36), mat=ash, segments=16,
                parent=root)
-    for i in range(8):
-        a = 2 * math.pi * i / 8 + rng.uniform(-0.3, 0.3)
-        r = rng.uniform(0.12, 0.3)
-        kit.sphere(f"lump_{i}", rng.uniform(0.04, 0.065),
-                   (r * math.cos(a) * 1.2, hy - 0.02 + r * math.sin(a) * 0.8, zt + 0.07),
-                   scale=(1.1, 0.9, 0.7), mat=embers, segments=8, parent=root)
-    for i in range(5):
-        a = 2 * math.pi * i / 5 + rng.uniform(-0.4, 0.4)
-        r = rng.uniform(0.25, 0.4)
-        kit.sphere(f"coal_{i}", rng.uniform(0.04, 0.06),
-                   (r * math.cos(a) * 1.15, hy - 0.02 + r * math.sin(a) * 0.7, zt + 0.06),
+    for i in range(6):
+        a = 2 * math.pi * i / 6 + rng.uniform(-0.4, 0.4)
+        r = rng.uniform(0.08, 0.3)
+        kit.sphere(f"ash_lump_{i}", rng.uniform(0.07, 0.11),
+                   (r * math.cos(a) * 1.2, hy - 0.02 + r * math.sin(a) * 0.75, zt + 0.06),
+                   scale=(1.3, 1.0, 0.5), mat=ash, segments=10, parent=root)
+    for i, (dx, dy, rad) in enumerate(((-0.16, -0.2, 0.035), (0.05, -0.24, 0.03), (0.2, -0.16, 0.028),
+                                      (-0.3, -0.06, 0.03), (0.09, 0.02, 0.022))):
+        kit.sphere(f"glow_{i}", rad, (dx, hy - 0.02 + dy, zt + 0.065 if dy < -0.1 else zt + 0.1),
+                   scale=(1.2, 1.0, 0.6), mat=embers, segments=8, parent=root)
+    for i in range(6):
+        a = 2 * math.pi * i / 6 + rng.uniform(-0.4, 0.4)
+        r = rng.uniform(0.3, 0.42)
+        kit.sphere(f"coal_{i}", rng.uniform(0.035, 0.055),
+                   (r * math.cos(a) * 1.1, hy - 0.02 + r * math.sin(a) * 0.65, zt + 0.05),
                    scale=(1.2, 0.9, 0.7), mat=char, segments=8, parent=root)
-    kit.cylinder("log", 0.032, 0.5, (0.12, hy + 0.1, zt + 0.1), (88, 6, 74), char, segments=8, bevel=0.003,
-                 parent=root)
-    # flames lick up under the hood; a coke fire burns low
-    zb = zt + 0.07
-    for i, (dx, dy, h, rad, ph) in enumerate(((0.0, 0.0, 0.46, 0.075, 0.3), (-0.2, 0.06, 0.30, 0.06, 1.9),
-                                              (0.2, -0.04, 0.34, 0.065, 3.4), (0.05, 0.15, 0.40, 0.06, 4.6),
-                                              (-0.08, -0.14, 0.2, 0.05, 2.7))):
-        _fire.flame(kit, fire, root, f"flame_{i}", (dx, hy + dy - 0.02, zb), h, rad,
-                    lean=(0.16 + WIND[0] * 0.4, 0.22 + WIND[1]), twist=1.2 + i * 0.5, phase=ph)
-    # iron bar heating in the fire, tip white-hot, the rest resting on the front lip
-    bar_a, bar_b = (0.02, hy - 0.05, zt + 0.1), (0.36, hy - 0.78, zt - 0.02)
-    kit.beam("hot_bar", bar_a, bar_b, (0.03, 0.03), mats["iron"], parent=root)
-    kit.beam("hot_tip", bar_a, (bar_a[0] + 0.1, bar_a[1] - 0.2, bar_a[2] + 0.02), (0.034, 0.034), fire, parent=root)
+    # fire rake leaning on the right cheek, the tool that banked it
+    iron = mats["iron"]
+    kit.beam("rake_shaft", (0.78, hy - 0.62, 0.02), (0.68, hy - 0.46, 1.36), (0.022, 0.022), iron, parent=root)
+    kit.box("rake_head", (0.16, 0.02, 0.07), (0.785, hy - 0.64, 0.05), (0, 0, 8), iron, parent=root)
 
 
 def _bellows(kit, mats, rng, root):
@@ -172,7 +282,7 @@ def _bellows(kit, mats, rng, root):
 
 
 def _anvil(kit, mats, rng, root):
-    wd, iron, fire = mats["wood_dark"], mats["iron"], mats["fire"]
+    wd, iron = mats["wood_dark"], mats["iron"]
     x0, y0 = 0.75, -0.5
     sh = 0.52
     kit.cylinder("stump", 0.27, sh, (x0, y0, sh / 2), mat=wd, segments=12, radius_top=0.25, bevel=0.012, parent=root)
@@ -184,15 +294,11 @@ def _anvil(kit, mats, rng, root):
                  radius_top=0.012, parent=root)
     kit.box("anvil_heel", (0.10, 0.14, 0.07), (x0 + 0.3, y0 - 0.02, sh + 0.285), (0, 0, 4), iron, bevel=0.008,
             parent=root)
-    # a glowing horseshoe on the face and a hammer left on the stump
-    kit.torus("horseshoe", 0.05, 0.011, (x0 - 0.04, y0 + 0.0, sh + 0.335), mat=fire, major_segments=14,
-              minor_segments=5, parent=root)
-    kit.beam("hammer_handle", (x0 + 0.14, y0 - 0.17, sh + 0.025), (x0 - 0.1, y0 - 0.13, sh + 0.02), (0.028, 0.03), mats["wood_old"],
-             parent=root)
-    kit.box("hammer_head", (0.05, 0.05, 0.12), (x0 - 0.1, y0 - 0.13, sh + 0.05), (0, 0, 7), iron, bevel=0.005, parent=root)
-    # sparks flying off the hot iron
-    _fire.sparks(kit, mats["embers"], root, "anvil_sparks", rng, 8, (x0 - 0.04, y0, sh + 0.36), 0.45, 0.12,
-                 (0.4, 0.1), 0.035)
+    # the hammer laid on the face at the end of the day
+    kit.beam("hammer_handle", (x0 + 0.02, y0 - 0.02, sh + 0.345), (x0 + 0.34, y0 - 0.1, sh + 0.345), (0.028, 0.03),
+             mats["wood_old"], parent=root)
+    kit.box("hammer_head", (0.05, 0.12, 0.05), (x0 - 0.02, y0 - 0.01, sh + 0.355), (0, 0, -14), iron, bevel=0.005,
+            parent=root)
 
 
 def _tub(kit, mats, rng, root):
@@ -226,10 +332,6 @@ def _rack(kit, mats, rng, root):
     kit.beam("rack_mid", (xl, y - 0.07, 1.0), (xr, y - 0.07, 1.0), (0.05, 0.05), wo, parent=root)
     kit.box("rack_shelf", (xr - xl + 0.1, 0.3, 0.04), (0.5 * (xl + xr), y - 0.1, 0.6), (0, 0, 0), wo, bevel=0.006,
             parent=root)
-    # small rain roof of boards over the top rail
-    for k in range(5):
-        kit.beam(f"rack_roof_{k}", (xl - 0.1 + k * 0.25, y + 0.05, 1.86 - 0.0), (xl - 0.1 + k * 0.25 + rng.uniform(-0.01, 0.01), y - 0.42, 1.68),
-                 (0.24, 0.025), wo, bevel=0.004, parent=root)
     # tools on pegs: three pairs of tongs, two hammers, a rasp, a punch
     for i, x in enumerate((0.72, 0.9, 1.08)):
         kit.beam(f"tong_{i}", (x, y - 0.1, 1.44), (x + rng.uniform(-0.02, 0.02), y - 0.1, 0.82 - 0.06 * i), (0.022, 0.015),
@@ -250,31 +352,6 @@ def _rack(kit, mats, rng, root):
     for sx in (0.0, 0.1):
         kit.torus(f"coil_rope_{sx}", 0.1 - sx * 0.2, 0.01, (xr - 0.03, y - 0.14, 1.28), (90, 0, 0), rope,
                   major_segments=12, minor_segments=4, parent=root)
-
-
-def _lamp(kit, mats, rng, root):
-    """Small iron work lamp on an arm from the right rack post: lit horn panes and a stub of flame."""
-    iron, fire = mats["iron"], mats["fire"]
-    x, y = LAMP
-    kit.beam("lamp_arm", (x, 0.87, 1.58), (x, y, 1.58), (0.026, 0.026), iron, bevel=0.004, parent=root)
-    kit.beam("lamp_brace", (x, 0.87, 1.28), (x, y + 0.14, 1.58), (0.018, 0.018), iron, parent=root)
-    for i in range(3):
-        rot = (90, 0, 0) if i % 2 == 0 else (0, 90, 0)
-        kit.torus(f"lamp_link_{i}", 0.016, 0.0045, (x, y, 1.555 - i * 0.026), rot, iron, major_segments=10,
-                  minor_segments=4, parent=root)
-    g = kit.group("lamp", (x, y, 1.2), parent=root)
-    kit.box("lamp_pan", (0.16, 0.16, 0.02), (0, 0, 0.01), mat=iron, bevel=0.003, parent=g)
-    for i, (sx, sy) in enumerate(((-1, -1), (1, -1), (1, 1), (-1, 1))):
-        kit.beam(f"lamp_post_{i}", (sx * 0.062, sy * 0.062, 0.02), (sx * 0.062, sy * 0.062, 0.26), (0.014, 0.014),
-                 iron, parent=g)
-    for i, sgn in enumerate((-1, 1)):
-        kit.box(f"lamp_pane_y{i}", (0.1, 0.004, 0.2), (0, sgn * 0.058, 0.14), mat=fire, parent=g)
-        kit.box(f"lamp_pane_x{i}", (0.004, 0.1, 0.2), (sgn * 0.058, 0, 0.14), mat=fire, parent=g)
-    kit.cylinder("lamp_cap", 0.11, 0.06, (0, 0, 0.29), (0, 0, 45), iron, segments=4, radius_top=0.03, parent=g)
-    kit.torus("lamp_handle", 0.04, 0.006, (0, 0, 0.34), (90, 0, 0), iron, major_segments=12, minor_segments=4,
-              parent=g)
-    _fire.flame(kit, fire, g, "lamp_flame", (0, 0, 0.05), 0.1, 0.022, lean=(0.03, -0.02), twist=1.0,
-                phase=rng.uniform(0, 3), rings=10, sides=8)
 
 
 def _ground(kit, mats, rng, root):
@@ -321,11 +398,11 @@ def build(kit, mats, rng):
     _tub(kit, mats, rng, root)
     _charcoal_sack(kit, mats, rng, root)
     _rack(kit, mats, rng, root)
-    _lamp(kit, mats, rng, root)
-    # embers leave the flue, the smoke follows them; guarded so a change in the shared effect
-    # signature drops the plume instead of the whole prop
-    _fire.sparks(kit, mats["embers"], root, "flue_sparks", rng, 14, (0.0, HEARTH_Y + 0.285, STACK_TOP + 0.1), 1.1,
-                 0.15, SPARK_WIND, 0.05)
+    _roof(kit, mats, rng, root)
+    # the banked coals: a weak glow that reaches the hearth table and the floor in front, not the yard
+    _lights.add(root, "forge_embers", (0.0, HEARTH_Y - 0.2, TABLE_Z + 0.25), (1.0, 0.22, 0.05), 22.0,
+                radius=0.3, specular=0.25, reach=2.6)
+    # guarded so a change in the shared effect signature drops the plume instead of the whole prop
     try:
         _fire.smoke(kit, mats["smoke"], root, "smoke", seed=rng.uniform(0, 50), **SMOKE)
     except TypeError:

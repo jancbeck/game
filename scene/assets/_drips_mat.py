@@ -91,10 +91,10 @@ def ring():
         return mat
     b = _bsdf(nt)
     b.inputs["Base Color"].default_value = (*WATER_TINT, 1.0)
-    b.inputs["Roughness"].default_value = 0.05
+    b.inputs["Roughness"].default_value = 0.3
     b.inputs["IOR"].default_value = 1.333
-    b.inputs["Specular IOR Level"].default_value = 1.0
-    nt.links.new(_map(nt, _fade(nt), 0.0, 1.0, 0.0, 0.2, smooth=True), b.inputs["Alpha"])
+    b.inputs["Specular IOR Level"].default_value = 0.4
+    nt.links.new(_map(nt, _fade(nt), 0.0, 1.0, 0.0, 0.08, smooth=True), b.inputs["Alpha"])
     return mat
 
 

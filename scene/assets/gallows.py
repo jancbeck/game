@@ -1,4 +1,4 @@
-"""Gallows: a boarded timber scaffold with two posts, a crossbeam, a hanging lantern and a noose.
+"""Gallows: a boarded timber scaffold with two posts, a crossbeam and a noose.
 
 Footprint: deck 3.4 m (x) by 2.4 m (y), top at z = 1.6. The beam runs along X and the front
 faces -Y, toward the camera. A seven-step stair leaves the -X end and descends 1.75 m to the
@@ -13,14 +13,11 @@ and a lever beside it.
 
 The noose is a laid hemp rope (5 cm thick) wrapped four times round the crossbeam. It hangs
 in front of the beam to a hangman's knot (a coil of wraps) and an open loop that is wide enough
-for a head. A lantern hangs from an iron arm on the beam, 0.7 m to the left of the rope, and
-lights the rope, the beam and the wall behind it. A second lantern stands on the deck in front
-of the lever and lights the boards and the foot of the right post. LIGHTS holds both flames.
+for a head. Nobody is on duty here at dusk, so nothing burns on the scaffold.
 """
 
 import math
 
-from . import lantern
 from ._sweep import rope
 
 HX, HY = 1.7, 1.2          # deck half extents
@@ -43,12 +40,7 @@ STAIR_RUN = 0.25
 STAIR_Y = -0.5             # stair centerline
 STAIR_W = 1.0
 
-LAMP_X, LAMP_Y, LAMP_BASE = -0.68, -0.05, 3.50     # base of the lantern cage
-LAMP_ARM_Z = 4.29
-LAMP_WATTS = 110.0
-DECK_LAMP = (1.05, -0.60)  # standing lantern on the deck, in front of the lever
-LIGHTS = [((LAMP_X, LAMP_Y, LAMP_BASE + lantern.FLAME_Z), lantern.COLOR, LAMP_WATTS),
-          ((DECK_LAMP[0], DECK_LAMP[1], DECK_TOP + lantern.FLAME_Z), lantern.COLOR, lantern.WATTS_STANDING)]
+LIGHTS = []   # nobody is on duty here: no flame at the gallows
 
 
 def _stair_top(s):
@@ -212,25 +204,6 @@ def build(kit, mats, rng):
         for bz in (2.1, 3.1):
             kit.box(f"post_band_{sx:+d}_{bz}", (POST_W + 0.024, POST_W + 0.024, 0.06), (sx * POST_X, POST_Y, bz),
                     mat=iron, bevel=0.005, parent=root)
-
-    # --- lantern on an iron arm: it lights the rope from the left and the wall behind -------
-    arm_y0 = BEAM_Y - BEAM_HY
-    kit.beam("lamp_arm", (LAMP_X, arm_y0 + 0.01, LAMP_ARM_Z), (LAMP_X, LAMP_Y, LAMP_ARM_Z), (0.032, 0.032), iron, 0.004,
-             parent=root)
-    kit.beam("lamp_brace", (LAMP_X, arm_y0 + 0.01, LAMP_ARM_Z - 0.20), (LAMP_X, LAMP_Y + 0.05, LAMP_ARM_Z - 0.008),
-             (0.02, 0.02), iron, parent=root)
-    kit.box("lamp_plate", (0.12, 0.016, 0.34), (LAMP_X, arm_y0 - 0.006, LAMP_ARM_Z - 0.08), mat=iron, bevel=0.004,
-            parent=root)
-    handle_top = LAMP_BASE + 0.5055
-    z, i = LAMP_ARM_Z - 0.012, 0
-    while z > handle_top:
-        rot = (90, 0, 0) if i % 2 == 0 else (0, 90, 0)
-        kit.torus(f"lamp_link_{i}", 0.016, 0.0045, (LAMP_X, LAMP_Y, z), rot, iron, major_segments=10,
-                  minor_segments=4, parent=root)
-        z -= 0.026
-        i += 1
-    lantern._lantern(kit, mats, rng, root, LAMP_X, LAMP_Y, LAMP_BASE, (1.0, -1.5, 25.0))
-    lantern._lantern(kit, mats, rng, root, DECK_LAMP[0], DECK_LAMP[1], DECK_TOP, (0.0, 0.0, 40.0))
 
     # --- noose: laid hemp rope --------------------------------------------------------------
     nx = NOOSE_X

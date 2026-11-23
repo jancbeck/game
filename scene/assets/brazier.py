@@ -1,11 +1,10 @@
-"""Iron fire basket on four splayed legs under a rain hood: staves, charred logs, coals, a fire.
+"""Iron fire basket on four splayed legs, open to the sky: staves, charred logs, coals, a fire.
 
-Footprint is centered on X/Y = 0, rests on Z = 0, rim at about 0.8 m. An iron post on the
-upwind (-X) side carries an arm and a conical sheet-iron hood about 1.8 m above the ground, wide
-enough to keep rain off the coals. Under it burn about twenty ragged flame tongues, up to
-0.6 m tall, over dark coals and charred logs that glow only in their cracks, a few drifting
-embers and a smoke plume. Wind blows toward +X, slightly +Y: the flames lean that way and the
-smoke comes out under the downwind rim, bends over and thins out within about 3 m.
+Footprint is centered on X/Y = 0, rests on Z = 0, rim at about 0.8 m. About twenty ragged flame
+tongues, up to 0.7 m tall, burn over dark coals and charred logs that glow only in their cracks.
+The rain keeps the fire low and makes it smoke: a thick plume leaves just above the flame tips,
+bends over downwind and thins out within about 4 m, and a few embers drift with it. Wind blows
+toward +X, slightly +Y, and the flames lean that way.
 Every effect part is its own object with its pivot at its base or emitter.
 
 The two fire lights scatter only a small share of their light in the haze and smoke
@@ -30,44 +29,15 @@ BOWL_R0, BOWL_R1 = 0.24, 0.35
 
 WIND = (0.24, 0.05)           # flame lean in meters per meter of height
 SPARK_WIND = (0.9, 0.2)       # embers drift downwind: meters per meter of rise, at the top
-FLAME_SCALE = 0.66            # a fire under a hood is kept small and smoky
+FLAME_SCALE = 0.72            # rain keeps the fire low and smoky
 EMBER_COUNT = 16
 
-HOOD_RIM_Z, HOOD_R, HOOD_RISE = 1.82, 0.52, 0.26
-POST_X = -0.62                # post on the upwind side
-# smoke gathers under the hood and leaves under its downwind rim, then the wind lays it down
-SMOKE = dict(base=(0.30, 0.0, 1.78), rise=0.9, drift=1.4, r0=0.25, r1=1.0, density=0.6)
+# wet wood smokes heavily; the plume leaves just above the flame tips and the wind lays it down
+SMOKE = dict(base=(0.20, 0.04, 1.45), rise=0.9, drift=1.6, r0=0.22, r1=1.0, density=0.8)
 
 
 def _bowl_radius(z):
     return BOWL_R0 + (z - BOWL_Z0) / (BOWL_Z1 - BOWL_Z0) * (BOWL_R1 - BOWL_R0)
-
-
-def _hood(kit, iron, root):
-    """Conical sheet-iron hood on an arm from a post, clear of the flames."""
-    top_z = HOOD_RIM_Z + HOOD_RISE
-    kit.cylinder("hood_cone", HOOD_R, HOOD_RISE, (0, 0, HOOD_RIM_Z + HOOD_RISE / 2), mat=iron,
-                 segments=20, radius_top=0.045, bevel=0.004, parent=root)
-    kit.cylinder("hood_skirt", HOOD_R + 0.005, 0.07, (0, 0, HOOD_RIM_Z - 0.035), mat=iron,
-                 segments=20, bevel=0.004, parent=root)
-    kit.torus("hood_rim", HOOD_R + 0.008, 0.014, (0, 0, HOOD_RIM_Z - 0.07), mat=iron,
-              major_segments=24, minor_segments=5, parent=root)
-    kit.cylinder("hood_cap", 0.07, 0.05, (0, 0, top_z + 0.02), mat=iron, segments=10,
-                 radius_top=0.03, parent=root)
-    # post with a foot plate, a bent arm over the hood and a brace
-    arm_z = top_z + 0.14
-    kit.cylinder("post_foot", 0.11, 0.025, (POST_X, 0, 0.0125), mat=iron, segments=12, bevel=0.004,
-                 parent=root)
-    kit.beam("post", (POST_X, 0, 0.0), (POST_X, 0, arm_z), section=(0.04, 0.04), mat=iron,
-             bevel=0.005, parent=root)
-    kit.beam("arm", (POST_X - 0.02, 0, arm_z), (0.0, 0, arm_z), section=(0.032, 0.032), mat=iron,
-             bevel=0.004, parent=root)
-    kit.beam("brace", (POST_X, 0, arm_z - 0.5), (POST_X + 0.34, 0, arm_z - 0.005),
-             section=(0.025, 0.025), mat=iron, bevel=0.003, parent=root)
-    kit.beam("hanger", (0, 0, arm_z), (0, 0, top_z), section=(0.022, 0.022), mat=iron,
-             bevel=0.003, parent=root)
-    kit.torus("post_band", 0.032, 0.008, (POST_X, 0, 1.0), mat=iron, major_segments=10,
-              minor_segments=4, parent=root)
 
 
 def build(kit, mats, rng):
@@ -142,8 +112,6 @@ def build(kit, mats, rng):
                     (0.24 + kit.jitter(rng, 0.07)) * f, 0.058 * f,
                     lean=(0.34 * math.cos(a) + WIND[0], 0.34 * math.sin(a) + WIND[1]),
                     twist=1.0, phase=i * 2.3)
-
-    _hood(kit, iron, root)
 
     # a few embers rise from the coals and drift downwind; the smoke plume follows the flames
     _fire.sparks(kit, embers, root, "sparks", rng, EMBER_COUNT, (0, 0, 1.0), 2.4, 0.18, SPARK_WIND,

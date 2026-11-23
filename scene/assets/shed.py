@@ -1,20 +1,25 @@
 """Garrison cookhouse: a timber lean-to against the north-west tower, with a hearth and a bread oven.
 
 Footprint 4.45 m wide (X) and 4.3 m deep (Y), built at full size, so place it at scale 1.
-The back (+Y) stands against the tower, the left (-X) against the curtain wall. The front is
-open: two heavy posts on stone pads carry a bowed header, with a patched-in third post and knee
-braces. The roof is staggered split shingles on open battens, sagging between header and wall,
-darker and wetter along the eave and the curtain wall. The right side is closed by a board wall.
+The back (+Y) stands against the NW tower (and, east of x = 0.075, the gatehouse); the left (-X)
+against the open flank of the wall stair, whose masonry rises from about 3.2 m at the front to the
+6 m landing at the tower face. The roof's left edge is let in under a flashing board along that
+flank. The front is open: two heavy
+posts on stone pads carry a bowed header, with a patched-in third post and knee braces. The roof
+is staggered split shingles on open battens, sagging between header and wall, darker and wetter
+along the eave and the stair. The right side is closed by a board wall.
 
-Fires, from the camera side in: the brazier stands in the front bay at about (1.25, -1.37)
-(its own prop), left of it a beehive bread oven with its mouth toward the courtyard, and at the
-back an open hearth under a stone hood. The hood feeds a stone stack that climbs the tower
-face through the roof. Its crown is a dark, sooty flue with smoke and a faint ember glow deep down.
+Fires: a beehive bread oven in the front bay with its mouth toward the courtyard, and at the back
+an open hearth under a stone hood, against the tower. The hood feeds a stone stack that climbs
+the tower face (all of it west of the tower's corner) through the roof to 7.25 m. Its crown is a
+dark, sooty flue with smoke and a faint ember glow deep down.
 
-The area about 1.25 m right of center and 1.4 m in front of the center line is kept open for the
-brazier; the roof and header are above 2.5 m there. Provisions hang from the header and a pole
-over the room; a work table, shelves, barrels, sacks, a firewood rick and a chopping block fill
-the rest. A second rick stands outside the right wall.
+Left of the hearth a low store door in a dressed-stone surround leads into the tower; a strip
+along the stair's flank stays clear as the way to it. Provisions hang from the header and from a
+pole across the room, a metre in front of the hearth: in its smoke, away from its flame. A work
+table, shelves, barrels, sacks, a chopping block and firewood ricks fill the rest, with one rick
+in the front-right bay. A gutter under the front eave spills into a water butt at the front-right
+corner; two more ricks stand outside the right wall under its overhang.
 """
 
 from . import _lights
@@ -22,12 +27,13 @@ from . import _shed_geo as geo
 from . import _shed_hearth as hearth
 from . import _shed_props as props
 from . import _shed_roof as roof
+from . import _shed_store as store
 
 # The hearth's warm light, root-relative. It is the only light: the scene's shadow budget has no
 # room for more, so the oven mouth glows by emission. It stands 0.7 m from the tower wall and is
 # placed through _lights, with a low specular, so the wet stone does not mirror it (see _lights.py).
 LIGHTS = []
-HEARTH_LIGHT = dict(pos=(0.5, 1.45, 0.95), color=(1.0, 0.34, 0.06), watts=130.0, radius=0.2, specular=0.25,
+HEARTH_LIGHT = dict(pos=(hearth.HEARTH_X, 1.45, 0.95), color=(1.0, 0.34, 0.06), watts=220.0, radius=0.2, specular=0.25,
                     reach=9.0)
 
 
@@ -57,7 +63,7 @@ def _frame(kit, mats, rng, root):
     _post(kit, mats, rng, root, "prop_post", -0.5, Y_P, header_bottom(-0.5) + 0.02, 0.13, wo, lean=0.02)
     kit.box("prop_post_wedge", (0.07, 0.07, 0.1), (-0.5, Y_P, header_bottom(-0.5) - 0.04), (0, 0, 20), wo, parent=root)
 
-    # braces: left one across the front bay, right one in the side plane, out of the brazier's way
+    # braces: left one across the front bay, right one in the side plane
     kit.beam("brace_left", (-1.95, Y_P, 1.72), (-1.1, Y_P, header_bottom(-1.1) + 0.05), (0.1, 0.1), wd, bevel=0.01,
              parent=root)
     kit.beam("brace_right", (2.0, Y_P, 1.72), (2.0, Y_P + 0.85, roof.surface(2.0, Y_P + 0.85) - roof.UNDER - 0.02),
@@ -142,14 +148,17 @@ def build(kit, mats, rng):
     props.east_rack(kit, mats, rng, root)
     props.log_rick(kit, mats, rng, root, "rick_inside", 1.78, -0.55, 0.5, 3, 7)
     props.log_rick(kit, mats, rng, root, "rick_inside_back", 1.78, -0.05, 0.5, 3, 7)
+    props.log_rick(kit, mats, rng, root, "rick_bay", 1.55, -1.8, 0.55, 4, 8)
     props.log_rick(kit, mats, rng, root, "rick_outside", 2.4, -0.8, 0.5, 3, 7)
     props.log_rick(kit, mats, rng, root, "rick_outside_back", 2.4, -0.3, 0.5, 3, 7)
     props.chopping_block(kit, mats, rng, root)
-    props.barrel(kit, mats, root, "water_barrel", -1.8, 1.7)
-    props.barrel(kit, mats, root, "flour_barrel", -1.25, 1.78, h=0.7, r=0.26)
-    props.bucket(kit, mats, root, "bucket_a", -0.5, 1.7)
-    props.sack(kit, mats, root, "sack_a", (-1.85, -0.55, 0.0), rot_z=-20, s=0.85)
-    props.sack(kit, mats, root, "sack_b", (-1.58, -0.8, 0.0), rot_z=30, s=0.75)
+    props.barrel(kit, mats, root, "water_barrel", 1.68, 1.75)
+    props.barrel(kit, mats, root, "flour_barrel", 1.08, 1.8, h=0.7, r=0.26)
+    props.bucket(kit, mats, root, "bucket_a", 0.45, 1.85)
+    props.sack(kit, mats, root, "sack_a", (0.95, -1.25, 0.0), rot_z=-20, s=0.85)
+    props.sack(kit, mats, root, "sack_b", (1.0, -1.65, 0.0), rot_z=30, s=0.75)
     props.stool(kit, mats, rng, root, "stool", -1.0, 0.0)
+    store.store_door(kit, mats, rng, root)
+    store.water_butt(kit, mats, rng, root)
     props.litter(kit, mats, rng, root)
     return root

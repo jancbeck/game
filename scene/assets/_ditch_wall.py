@@ -1,4 +1,4 @@
-"""The wall above the ditch: rain streaks, damp, algae, ivy, spouts, a garderobe chute and a drain.
+"""The wall above the ditch: rain streaks, damp, algae, ivy, spouts and a drain.
 
 Helper of west_ditch.py. Two faces are dressed:
 
@@ -346,36 +346,6 @@ def wall_spouts(kit, mats, rng, root):
         strips.append((y + 0.05, 0.07, 0.2, z - 0.1, rng.uniform(3.5, 5.5)))
     _ribbon(kit, root, "spout_stains", strips, stain_material(), x=UPPER_X)
 
-
-def garderobe(kit, mats, rng, root, y=-7.4, z0=3.3, z1=5.5):
-    """The latrine's corbelled chute, jutting out of the face under the wall-walk, with its long stain below."""
-    stone = mats["stone_wall"]
-    x_face = -12.4
-    out = 0.95
-    cx = x_face - out / 2 + 0.05
-    # the shaft
-    kit.box("garderobe_shaft", (out, 1.0, z1 - z0), tuple(_local(cx, y, (z0 + z1) / 2)), (0, 0, 0), stone, bevel=0.03,
-            parent=root)
-    # a lean-to roof of heavy slabs
-    kit.box("garderobe_roof", (out + 0.2, 1.2, 0.16), tuple(_local(cx - 0.05, y, z1 + 0.12)), (0, -9, 0), stone,
-            bevel=0.03, parent=root)
-    # corbels stepping out under it
-    for i in range(3):
-        d = out * (1 - 0.28 * (i + 1) * 0.9)
-        kit.box(f"garderobe_corbel_{i}", (d, 0.9 - 0.12 * i, 0.22),
-                tuple(_local(x_face - d / 2 + 0.05, y, z0 - 0.11 - 0.22 * i)), (0, 0, 0), stone, bevel=0.02,
-                parent=root)
-    # a narrow window slit in the front, and a dark patch where the seat's drain leaves the shaft
-    kit.box("garderobe_slit", (0.03, 0.12, 0.5), tuple(_local(x_face - out - 0.005, y, (z0 + z1) / 2 + 0.2)),
-            mat=void_material(), parent=root)
-    strips = [(y, 0.45, 0.9, z0 - 0.4, 0.0), (y - 0.1, 0.18, 0.35, z0 - 0.4, F.ground(F.WALL_X, y) + 1.0),
-              (y, 0.3, 1.1, z0 - 1.9, F.ground(F.WALL_X, y) - 0.1)]
-    _ribbon(kit, root, "garderobe_stain", strips, stain_material(), x=UPPER_X)
-    # ... and the matching strip down the retaining face below the ledge
-    _ribbon(kit, root, "garderobe_stain_low", [(y, 0.5, 0.8, 0.0, F.ground(F.WALL_X, y) - 0.1)], stain_material())
-
-
-# ---------------------------------------------------------------- the ledge
 
 def ledge_cover(kit, root):
     """Silt and wet mud lying on the ledge's cobbles: thin, patchy, ragged at its lip."""

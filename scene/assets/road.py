@@ -16,8 +16,7 @@ From the castle outward:
 
 - y 0 to 2.4: the apron (cobbles at floor level, the platform's top). A worn mud track lies on it.
 - y 2.4 to about 12.4: the bridge. Plank deck on four stringers, kerbs, posts and rails, three trestle
-  bents with stone footings, cross braces and longitudinal braces, a log sill at the far end, and a
-  lantern post at the head of the bridge.
+  bents with stone footings, cross braces and longitudinal braces, and a log sill at the far end.
 - beyond the bridge: a rutted mud track over the hill's crest, following its surface.
 - a bank of ground fog north of the castle (`FOG`) that is clear at the gatehouse and thick at the tree
   line.
@@ -43,9 +42,7 @@ BENT_GAP = 2.6                 # distance between bents
 CLEAR = ((-5.7, 2.4), (11.8, 26.0))   # world x and y range cleared of trees and bushes
 RAIL_Z = 1.0
 
-POST = (-2.25, 2.6)            # lantern post at the bridge head, local x, y
-LANTERN = (-1.82, 2.6, 1.55)   # base of its lantern cage
-LIGHTS = [((LANTERN[0], LANTERN[1], LANTERN[2] + 0.17), (1.0, 0.50, 0.16), 55.0)]
+LIGHTS = []   # nothing burns outside the walls
 
 _TERRAIN_OFF = None
 
@@ -363,25 +360,6 @@ def _dressed(mat):
     return dressed(mat)
 
 
-def _lantern_post(kit, mats, rng, root):
-    """Timber post at the bridge head with an iron arm and a hanging lantern, so the gate has a light outside."""
-    from assets.gate_door import lantern_cage
-    dark, iron = mats["wood_dark"], mats["iron"]
-    x, y = POST
-    kit.beam("lamp_post", (x, y, 0.0), (x, y, 2.55), section=(0.17, 0.17), mat=dark, bevel=0.012, parent=root)
-    kit.beam("lamp_arm", (x, y, 2.3), (LANTERN[0], y, 2.3), section=(0.08, 0.08), mat=dark, bevel=0.008, parent=root)
-    kit.beam("lamp_brace", (x, y, 1.85), (LANTERN[0] - 0.05, y, 2.28), section=(0.07, 0.07), mat=dark, bevel=0.006,
-             parent=root)
-    kit.box("lamp_strap", (0.21, 0.21, 0.06), (x, y, 2.3), mat=iron, bevel=0.006, parent=root)
-    z, i = 2.27, 0
-    while z > LANTERN[2] + 0.55:
-        kit.torus(f"lamp_link_{i}", 0.02, 0.0055, (LANTERN[0], y, z), rot_deg=(90, 0, 0) if i % 2 == 0 else (0, 90, 0),
-                  mat=iron, major_segments=10, minor_segments=4, parent=root)
-        z -= 0.034
-        i += 1
-    lantern_cage(kit, mats, rng, root, (LANTERN[0], y, LANTERN[2]))
-
-
 def build(kit, mats, rng):
     root = kit.group("road")
     _clear_props()
@@ -411,7 +389,6 @@ def build(kit, mats, rng):
     _braces(kit, mats, root, [EDGE] + ys)
     _railings(kit, mats, rng, root, [EDGE + 0.1] + ys + [y_end - 0.3])
     _deck_mud(kit, mats, rng, root, EDGE, y_end)
-    _lantern_post(kit, mats, rng, root)
 
     if FOG:
         _fog(kit, root)

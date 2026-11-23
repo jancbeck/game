@@ -81,9 +81,29 @@ SPOUT_LEN = (5.0, 9.0)  # spout track length in m
 RUN_COLUMNS = 2.2  # fine wet runs per meter along the wall
 RUN_LENGTH = (0.5, 2.4)  # shortest and longest fine run in m
 
-PATCH_CELL = (3.2, 2.7)  # repair patches: one candidate per cell of this size in m (along, up)
-PATCH_SHARE = 0.50  # share of cells that hold a patch
-PATCH_SIZE = (0.50, 0.65, 0.34, 0.40)  # half width, its spread, half height, its spread in m
+# Repairs, few and deliberate, each on one wall face. `from` and `to` are world (x, y) points on the
+# face, walked with the wall body on the left; `z` is the world height range (for `blocked`, the
+# bottom and the crown of the arch). `stone` picks from PATCH_STONES, `size` from PATCH_SCALE.
+REPAIRS = [
+    # gatehouse, courtyard face: a stretch above the arch relaid in squared brown-grey stone
+    {"kind": "rebuild", "from": (-0.3, 3.0), "to": (1.9, 3.0), "z": (5.5, 6.85), "stone": 0.45, "size": 0.3},
+    # east curtain, courtyard face: an old postern blocked up with small sandstone rubble
+    {"kind": "blocked", "from": (8.22, -0.85), "to": (9.03, -1.73), "z": (0.0, 2.25), "stone": 0.0, "size": 1.0},
+    # east curtain, courtyard face: the wall head rebuilt under the parapet in dark blue-grey stone
+    {"kind": "rebuild", "from": (5.93, 1.66), "to": (7.01, 0.48), "z": (4.6, 6.0), "stone": 0.3, "size": 0.3},
+    # south-east curtain, outer face: a stretch repointed in a pale, hard mortar
+    {"kind": "repoint", "from": (9.01, -11.31), "to": (11.39, -10.26), "z": (3.6, 5.6)},
+    # north-east tower, courtyard face: single stones replaced in buff sandstone
+    {"kind": "odd", "from": (5.1, 2.6), "to": (6.9, 2.6), "z": (1.4, 3.8)},
+]
+NORTH_GROWTH = 0.8  # extra algae and moss on north-facing faces, as a share
+SOUTH_LESS = 0.6  # less algae and moss on south-facing faces, as a share
+STAIR_LINE = 0.12  # local y of the walking line on the wall stair: a little toward the wall, away from the drop
+STAIR_POLISH = (1.55, 1.52, 1.45)  # worn tread stone is clean and paler than the dirty wet flags round it
+JAMB = 0.20  # width of the dressed surround that stays round a blocked opening, in m
+ODD_SHARE = 0.35  # share of the stones in an `odd` patch that were replaced
+ODD_STONE = (0.150, 0.128, 0.092)  # buff sandstone
+REPOINT = (0.230, 0.226, 0.210)  # hard pale mortar, smeared over the stone edges
 PATCH_SCALE = (0.80, 1.40)  # block size inside a patch relative to the wall: large squared to small neat
 PUTLOG_PITCH = (1.5, 1.2)  # putlog holes: along the wall and between scaffold lifts, in m
 PUTLOG_FIRST = 1.1  # height above the ground where the first lift starts
@@ -335,6 +355,32 @@ def _dry_sources(plan):
     return out
 
 
+def _stair_wear(nt, wx, wy, wz, plan):
+    """1 in the worn hollow of the wall stair's treads, from its plan entry and the tread layout of
+    assets/wall_stair.py: the flight climbs along its local +x, the wall is at local y = +0.6."""
+    st = plan.get("props", {}).get("wall_stair")
+    if not isinstance(st, dict) or "pos" not in st:
+        return 0.0
+    import math
+    px, py = st["pos"]
+    r = math.radians(st.get("rot_z", 0.0))
+    c, s = math.cos(r), math.sin(r)
+    dx, dy = _math(nt, "SUBTRACT", wx, px), _math(nt, "SUBTRACT", wy, py)
+    lx = _math(nt, "ADD", _math(nt, "MULTIPLY", dx, c), _math(nt, "MULTIPLY", dy, s))
+    ly = _math(nt, "SUBTRACT", _math(nt, "MULTIPLY", dy, c), _math(nt, "MULTIPLY", dx, s))
+    x0, rise, run = -3.6 + 0.03, 0.25, 0.28
+    inside = _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", _math(nt, "GREATER_THAN", lx, x0 - 0.05), _math(nt, "LESS_THAN", lx, 3.6)),
+                   _math(nt, "MULTIPLY", _math(nt, "LESS_THAN", _math(nt, "ABSOLUTE", ly), 0.62), _math(nt, "LESS_THAN", wz, 6.1)))
+    # tread k (top at k x rise) starts at x0 + run (k - 1) - nose: f is 0 at its nosing, 1 at its back
+    k = _math(nt, "ROUND", _math(nt, "DIVIDE", wz, rise))
+    front = _math(nt, "MULTIPLY_ADD", _math(nt, "SUBTRACT", k, 1.0), run, x0 - 0.03)
+    f = _math(nt, "DIVIDE", _math(nt, "SUBTRACT", lx, front), run)
+    along = _range(nt, f, 0.0, 1.0, 1.0, 0.35, smooth=True)
+    wander = _math(nt, "MULTIPLY", _math(nt, "SUBTRACT", _noise(nt, _combine(nt, lx, wz), 1.5, 1.0), 0.5), 0.12)
+    across = _range(nt, _math(nt, "ABSOLUTE", _math(nt, "SUBTRACT", ly, _math(nt, "ADD", STAIR_LINE, wander))), 0.10, 0.36, 1.0, 0.0, smooth=True)
+    return _math(nt, "MULTIPLY", inside, _math(nt, "MULTIPLY", across, along))
+
+
 def _tower_rects(plan):
     """(cx, cy, half width, half depth) of the unrotated towers and the gatehouse."""
     out = []
@@ -432,35 +478,60 @@ def _crenel_tracks(nt, g, s, seed):
     return tracks, _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", spout, lime_across), lime_along)
 
 
-def _patches(nt, u, hg, seed):
-    """Repair patches: rectangles that were rebuilt in another stone.
+def _repairs(nt, wx, wy, wz, wnx, wny):
+    """Masks of the REPAIRS list, from the world position and normal.
 
-    `u` is the position along the wall in m, `hg` the height above the ground. A cell grid
-    holds at most one patch per cell; the grid shifts with `seed`, so every wall face differs.
-    Returns (inside, edge, pick, size): `inside` is 1 within a patch, `edge` is 1 on the
-    outline, `pick` (0..1) chooses the stone and `size` (0..1) the block scale.
+    Returns a dict: `rebuild` is 1 where stones were relaid (rebuild and blocked kinds), `edge` is
+    1 on their fresh mortar outline, `pick` and `size` are the stone and block size of the patch
+    under the pixel, `jamb` is 1 on the dressed surround of a blocked opening, `repoint` and `odd`
+    are 1 inside the patches of those kinds.
     """
-    cell_u, cell_v = PATCH_CELL
-    lu = _math(nt, "ADD", u, _math(nt, "MULTIPLY", _hash(nt, seed, 1.5, 0.5), cell_u))
-    lv = _math(nt, "ADD", hg, 0.9)
-    iu = _math(nt, "FLOOR", _math(nt, "DIVIDE", lu, cell_u))
-    iv = _math(nt, "FLOOR", _math(nt, "DIVIDE", lv, cell_v))
-    key = _math(nt, "ADD", iu, _math(nt, "MULTIPLY", seed, 0.37))
-    r = [_hash(nt, key, iv, 2.0 * k + 0.5) for k in range(7)]
-    present = _math(nt, "GREATER_THAN", r[0], 1.0 - PATCH_SHARE)
-    qu = _math(nt, "SUBTRACT", lu, _math(nt, "MULTIPLY", iu, cell_u))
-    qv = _math(nt, "SUBTRACT", lv, _math(nt, "MULTIPLY", iv, cell_v))
-    du = _math(nt, "SUBTRACT", qu, _math(nt, "MULTIPLY", _math(nt, "MULTIPLY_ADD", r[1], 0.28, 0.36), cell_u))
-    dv = _math(nt, "SUBTRACT", qv, _math(nt, "MULTIPLY", _math(nt, "MULTIPLY_ADD", r[2], 0.28, 0.36), cell_v))
-    hw = _math(nt, "MULTIPLY_ADD", r[3], PATCH_SIZE[1], PATCH_SIZE[0])
-    hh = _math(nt, "MULTIPLY_ADD", r[4], PATCH_SIZE[3], PATCH_SIZE[2])
-    d = _math(nt, "MAXIMUM", _math(nt, "SUBTRACT", _math(nt, "ABSOLUTE", du), hw),
-              _math(nt, "SUBTRACT", _math(nt, "ABSOLUTE", dv), hh))
-    # the outline follows stones, not a ruler
-    d = _math(nt, "ADD", d, _math(nt, "MULTIPLY", _math(nt, "SUBTRACT", _noise(nt, _combine(nt, u, hg), 7.0, 2.0), 0.5), 0.14))
-    inside = _math(nt, "MULTIPLY", _math(nt, "LESS_THAN", d, 0.0), present)
-    edge = _math(nt, "MULTIPLY", _range(nt, _math(nt, "ABSOLUTE", d), 0.0, 0.03, 1.0, 0.0, smooth=True), present)
-    return inside, edge, r[6], r[5]
+    out = {k: [] for k in ("rebuild", "edge", "pick", "size", "jamb", "repoint", "odd")}
+    for i, r in enumerate(REPAIRS):
+        (x0, y0), (x1, y1) = r["from"], r["to"]
+        length = ((x1 - x0) ** 2 + (y1 - y0) ** 2) ** 0.5
+        ux, uy = (x1 - x0) / length, (y1 - y0) / length
+        nx, ny = uy, -ux  # outward normal: the face is walked with the wall body on the left
+        rx, ry = _math(nt, "SUBTRACT", wx, x0), _math(nt, "SUBTRACT", wy, y0)
+        t = _math(nt, "ADD", _math(nt, "MULTIPLY", rx, ux), _math(nt, "MULTIPLY", ry, uy))
+        off = _math(nt, "ADD", _math(nt, "MULTIPLY", rx, nx), _math(nt, "MULTIPLY", ry, ny))
+        facing = _math(nt, "ADD", _math(nt, "MULTIPLY", wnx, nx), _math(nt, "MULTIPLY", wny, ny))
+        on = _math(nt, "MULTIPLY", _math(nt, "LESS_THAN", _math(nt, "ABSOLUTE", off), 0.08),
+                   _math(nt, "GREATER_THAN", facing, 0.7))
+        half = length / 2
+        dx = _math(nt, "ABSOLUTE", _math(nt, "SUBTRACT", t, half))
+        z0, z1 = r["z"]
+        if r["kind"] == "blocked":
+            # an arched opening: straight jambs up to the springing, a round head of the full width
+            rise = _math(nt, "SQRT", _math(nt, "MAXIMUM", _math(nt, "SUBTRACT", half * half, _math(nt, "MULTIPLY", dx, dx)), 0.0))
+            top = _math(nt, "ADD", z1 - half, rise)
+            d = _math(nt, "MAXIMUM", _math(nt, "SUBTRACT", dx, half),
+                      _math(nt, "MAXIMUM", _math(nt, "SUBTRACT", wz, top), _math(nt, "SUBTRACT", z0, wz)))
+        else:
+            d = _math(nt, "MAXIMUM", _math(nt, "SUBTRACT", dx, half),
+                      _math(nt, "SUBTRACT", _math(nt, "ABSOLUTE", _math(nt, "SUBTRACT", wz, (z0 + z1) / 2)), (z1 - z0) / 2))
+            # the outline follows stones, not a ruler
+            d = _math(nt, "ADD", d, _math(nt, "MULTIPLY", _math(nt, "SUBTRACT", _noise(nt, _combine(nt, t, wz), 3.0 + i, 2.0), 0.5), 0.30))
+        inside = _math(nt, "MULTIPLY", _math(nt, "LESS_THAN", d, 0.0), on)
+        if r["kind"] in ("rebuild", "blocked"):
+            out["rebuild"].append(inside)
+            out["edge"].append(_math(nt, "MULTIPLY", _range(nt, _math(nt, "ABSOLUTE", d), 0.0, 0.03, 1.0, 0.0, smooth=True), on))
+            out["pick"].append(_math(nt, "MULTIPLY", inside, r["stone"]))
+            out["size"].append(_math(nt, "MULTIPLY", inside, r["size"]))
+        if r["kind"] == "blocked":
+            out["jamb"].append(_math(nt, "MULTIPLY", _math(nt, "MULTIPLY", _math(nt, "GREATER_THAN", d, 0.0),
+                                                        _math(nt, "LESS_THAN", d, JAMB)), on))
+        if r["kind"] in ("repoint", "odd"):
+            out[r["kind"]].append(inside)
+    res = {}
+    for k, v in out.items():
+        res[k] = v[0] if len(v) == 1 else (_max_of(nt, v) if v else 0.0)
+        if k in ("pick", "size") and len(v) > 1:
+            acc = v[0]
+            for x in v[1:]:
+                acc = _math(nt, "ADD", acc, x)
+            res[k] = acc
+    return res
 
 
 def _putlogs(nt, u, hg, seed):
@@ -729,6 +800,9 @@ def build(mat, nt, bsdf):
 
     up = _smooth(nt, wnz, 0.80, 0.95)  # 1 on faces that look at the sky
     topup = _math(nt, "MAXIMUM", top, up)
+    north = _range(nt, wny, 0.2, 0.8)  # faces that look north stay damp
+    south = _range(nt, wny, -0.2, -0.8)  # faces that look south dry out between showers
+    aspect = _math(nt, "SUBTRACT", _math(nt, "MULTIPLY_ADD", north, NORTH_GROWTH, 1.0), _math(nt, "MULTIPLY", south, SOUTH_LESS))
     shade = _range(nt, _math(nt, "ADD", _math(nt, "MULTIPLY", wnx, MOON_FROM[0]), _math(nt, "MULTIPLY", wny, MOON_FROM[1])),
                    0.7, -0.7, 0.5, 1.0)  # more algae on faces turned away from the moon
     # rain comes from the south-west: those faces are wetter
@@ -772,14 +846,17 @@ def build(mat, nt, bsdf):
     flag_on = _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", top, courses_on), _math(nt, "SUBTRACT", 1.0, small))
 
     # repair patches: another stone in a block size of its own, outlined by new mortar
-    p_in, p_edge, p_pick, p_size = _patches(nt, u, hg, seed)
-    pm = _math(nt, "MULTIPLY", p_in, walls)
-    p_line = _math(nt, "MULTIPLY", p_edge, walls)
+    rep = _repairs(nt, wx, wy, wz, wnx, wny)
+    p_pick, p_size = rep["pick"], rep["size"]
+    pm = _math(nt, "MULTIPLY", rep["rebuild"], walls)
+    p_line = _math(nt, "MULTIPLY", rep["edge"], walls)
+    repoint = _math(nt, "MULTIPLY", rep["repoint"], walls)
+    jamb = _math(nt, "MULTIPLY", rep["jamb"], walls)
     p_scale = _math(nt, "MULTIPLY", scale, _lerp(nt, pm, 1.0, _math(nt, "MULTIPLY_ADD", p_size, PATCH_SCALE[1] - PATCH_SCALE[0], PATCH_SCALE[0])))
     p_shift = _math(nt, "MULTIPLY", pm, _math(nt, "MULTIPLY_ADD", p_pick, 7.0, 1.3))
     pat = _courses(nt, _math(nt, "ADD", _math(nt, "MULTIPLY", uw, p_scale), p_shift),
                    _math(nt, "ADD", _math(nt, "MULTIPLY", vw, p_scale), _math(nt, "MULTIPLY", p_shift, 0.43)),
-                   quoin, plinth_of, wz, side, p_scale, pm)
+                   quoin, plinth_of, wz, side, p_scale, _math(nt, "MAXIMUM", pm, repoint))
     fl = _slabs(nt, along_x, along_y)
 
     def pick(wall, flag):
@@ -821,6 +898,9 @@ def build(mat, nt, bsdf):
 
     # ---- stone color: per-stone family and tone, mottling, grain, chipped arrises ----
     fam = _mix(nt, pm, _ramp(nt, rand, STONE_FAMILIES), _ramp(nt, p_pick, PATCH_STONES, constant=True))
+    # an `odd` patch: some of its stones were replaced one by one in another stone
+    odd = _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", rep["odd"], walls), _math(nt, "GREATER_THAN", pat["outlier"], 1.0 - ODD_SHARE))
+    fam = _mix(nt, odd, fam, ODD_STONE)
     outlier = pat["outlier"]
     pale = _math(nt, "GREATER_THAN", outlier, 1.0 - OUTLIER)
     dark = _math(nt, "MULTIPLY", _math(nt, "GREATER_THAN", outlier, 1.0 - 2.0 * OUTLIER), _math(nt, "SUBTRACT", 1.0, pale))
@@ -851,12 +931,16 @@ def build(mat, nt, bsdf):
     stone = _mix(nt, 1.0, stone, _mix(nt, hue, HUE_COOL, HUE_WARM), "MULTIPLY")
     stone = _mix(nt, _math(nt, "MULTIPLY", dry, side), stone, _mix(nt, 1.0, stone, DRY_TINT, "MULTIPLY"))
     stone = _mix(nt, new, stone, _mix(nt, 1.0, stone, REPLACED_GAIN, "MULTIPLY"))
+    stone = _mix(nt, jamb, stone, _mix(nt, 1.0, stone, (DRESSED_GAIN * 1.35,) * 3, "MULTIPLY"))  # jambs of a blocked opening
     # mortar: lime pointing close in value to the stone where it holds, darker where it has eroded;
     # dirt between flags
     lime = _mix(nt, pm, LIME, LIME_NEW)
     lime = _mix(nt, 1.0, lime, _range(nt, _noise(nt, grid, 3.0, 2.0), 0.3, 0.7, 0.9, 1.1), "MULTIPLY")
     joint_col = _mix(nt, top, _mix(nt, pat["erode"], lime, MORTAR), MUD)
     color = _mix(nt, joint, stone, joint_col)
+    # repointing in a hard pale mortar, smeared over the stone edges
+    smear = _math(nt, "MULTIPLY", _math(nt, "MAXIMUM", joint, _math(nt, "MULTIPLY", arris, 0.6)), repoint)
+    color = _mix(nt, smear, color, REPOINT)
     # a corner broke off some stones: fresh stone in the break, a dark line along the edge
     corner = _math(nt, "MULTIPLY", pat["corner"], walls)
     color = _mix(nt, _math(nt, "MULTIPLY", corner, 0.45), color, CHIP)
@@ -948,7 +1032,8 @@ def build(mat, nt, bsdf):
     color = _mix(nt, _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", tide, band), 0.18), color, (0.70, 0.72, 0.72), "MULTIPLY")
     color = _mix(nt, splash, color, SPLASH_TINT, "MULTIPLY")
     # green-black algae on the lowest stones, in clusters a metre or so across
-    foot_algae = _math(nt, "MULTIPLY", _range(nt, hg_r, 0.80, 0.08, 0.0, 1.0, smooth=True), side)
+    foot_algae = _math(nt, "MULTIPLY", _range(nt, hg_r, _math(nt, "MULTIPLY_ADD", north, 0.7, 0.80), 0.08, 0.0, 1.0, smooth=True),
+                       _math(nt, "MULTIPLY", side, aspect))
     algae_blot = _range(nt, _noise(nt, _scaled(nt, wp, (1.0, 1.0, 1.6), (5.0, 3.0, 2.0)), 1.0, 4.0, rough=0.6), 0.44, 0.60)
     foot_patch = _range(nt, _noise(nt, _scaled(nt, wp, (1.1, 1.1, 0.8), (9.0, 1.0, 3.0)), 1.0, 3.0), 0.36, 0.56, 0.35, 1.0)
     color = _mix(nt, _math(nt, "MULTIPLY", _math(nt, "MAXIMUM", splash, _math(nt, "MULTIPLY", rising, 0.5)), _math(nt, "MULTIPLY", foot_patch, 0.8)),
@@ -994,6 +1079,7 @@ def build(mat, nt, bsdf):
                                         _math(nt, "MULTIPLY", algae, 0.35)),
                   _math(nt, "MULTIPLY", foot_moss, _math(nt, "MULTIPLY", side, 0.8)))
     cover = _math(nt, "MAXIMUM", cover, _math(nt, "MULTIPLY", mpatch, 0.6))
+    cover = _math(nt, "MULTIPLY", cover, _lerp(nt, side, 1.0, aspect))
     cover = _math(nt, "MAXIMUM", cover, _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", top, corner_zone), _range(nt, cover_sv, 0.25, 0.45)))
     clump = _range(nt, _noise(nt, pos, 5.0, 3.0), 0.42, 0.62, 0.3, 1.0)  # moss grows in clumps, not as a speckle
     moss = _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", cover, clump), _math(nt, "MULTIPLY_ADD", in_joint, 0.8, _math(nt, "MULTIPLY", fuzz, 0.35)), clamp=True)
@@ -1002,7 +1088,7 @@ def build(mat, nt, bsdf):
     # green-black algae fills the joints low on the wall and under every run
     low_zone = _math(nt, "MULTIPLY", _range(nt, hg, 1.3, 0.1, 0.0, 0.8, smooth=True),
                      _range(nt, _noise(nt, _scaled(nt, wp, (1.3, 1.3, 1.0), (6.0, 2.0, 8.0)), 1.0, 3.0), 0.34, 0.58, 0.15, 1.0))
-    joint_zone = _math(nt, "MAXIMUM", low_zone, _math(nt, "MULTIPLY", _math(nt, "MINIMUM", runs, 1.0), 0.45))
+    joint_zone = _math(nt, "MAXIMUM", _math(nt, "MULTIPLY", low_zone, aspect), _math(nt, "MULTIPLY", _math(nt, "MINIMUM", runs, 1.0), 0.45))
     joint_zone = _math(nt, "MULTIPLY", joint_zone, _math(nt, "MULTIPLY", side, _math(nt, "SUBTRACT", 1.0, _math(nt, "MULTIPLY", pm, 0.8))))
     joint_algae = _range(nt, _math(nt, "MULTIPLY", in_joint, joint_zone), 0.12, 0.60, 0.0, 1.0, smooth=True)
     color = _mix(nt, _math(nt, "MULTIPLY", joint_algae, 0.9), color, ALGAE_BLACK)
@@ -1026,6 +1112,9 @@ def build(mat, nt, bsdf):
     puddle = _range(nt, _math(nt, "MULTIPLY_ADD", f_worn, 0.18, _noise(nt, pud_sv, 1.0, 3.0)), 0.575, 0.615, 0.0, 1.0, smooth=True)
     puddle = _math(nt, "MULTIPLY", puddle, _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", up, plain), flag_on))
     color = _mix(nt, _math(nt, "MULTIPLY", puddle, 0.35), color, (0.8, 0.86, 0.95), "MULTIPLY")
+    # stair treads worn hollow along the walking line, most at the nosing: clean, polished, wet
+    worn = _math(nt, "MULTIPLY", _stair_wear(nt, wx, wy, wz, plan), up)
+    color = _mix(nt, _math(nt, "MULTIPLY", worn, 0.85), color, STAIR_POLISH, "MULTIPLY")
     color = _mix(nt, 1.0, color, ALBEDO, "MULTIPLY")
     nt.links.new(color, bsdf.inputs["Base Color"])
 
@@ -1039,6 +1128,7 @@ def build(mat, nt, bsdf):
     rough = _lerp(nt, gone, rough, 1.0)
     rough = _lerp(nt, moss, rough, 0.9)
     rough = _lerp(nt, puddle, rough, 0.06)
+    rough = _lerp(nt, worn, rough, 0.10)
     rough = _lerp(nt, hole, rough, 1.0)
     rough = _lerp(nt, _math(nt, "MULTIPLY", soot, side), rough, 0.92)  # soot is dry and matt
     nt.links.new(rough, bsdf.inputs["Roughness"])
@@ -1072,5 +1162,6 @@ def build(mat, nt, bsdf):
                                                         _math(nt, "ADD", _math(nt, "MULTIPLY", crack, 0.75),
                                                               _math(nt, "ADD", _math(nt, "MULTIPLY", corner, 1.5),
                                                                     _math(nt, "MULTIPLY", hole, 2.4))))))  # missing and broken stone sits low
+    height = _math(nt, "SUBTRACT", height, _math(nt, "MULTIPLY", worn, 1.6))  # the hollow of a worn tread
     bump = _node(nt, "ShaderNodeBump", {"Height": height, "Strength": 1.0, "Distance": BUMP})
     nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])

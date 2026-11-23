@@ -12,21 +12,21 @@ import math
 
 from . import _shed_geo as geo
 
-X_L, X_R = -2.15, 2.30        # left edge meets the curtain wall; right edge overhangs the side wall
+X_L, X_R = -2.15, 2.30        # left edge meets the wall stair's flank; right edge overhangs the side wall
 Y_F, Y_W = -2.17, 2.12        # eave edge and tower wall
 Y_P = -1.95                   # front posts and header
 Z_EAVE, RISE = 2.86, 0.95     # batten top at the eave edge and its rise to the wall
 SLOPE = RISE / (Y_W - Y_F)
-RAFTER_X = (-2.0, -1.0, 0.0, 1.0, 2.0)
+RAFTER_X = (-2.0, -1.2, -0.15, 0.95, 2.0)
 BATTEN_T, RAFTER_D, HEADER_H = 0.03, 0.14, 0.16
 UNDER = BATTEN_T + RAFTER_D   # batten top down to the underside of the rafters
 EXPOSURE, SHINGLE_L = 0.35, 0.78
 
-# stone chimney stack between the rafters at x = 0 and x = 1, standing against the tower
-STACK_X, STACK_Y = (0.11, 0.89), (1.30, 2.16)
+# stone chimney stack between the rafters at x = -1.2 and x = -0.15, standing against the tower
+STACK_X, STACK_Y = (-0.98, -0.36), (1.30, 2.16)
 # patches of old grey shingles among the brown: (x, y, radius)
 PATCHES = [(1.5, -0.4, 0.45)]
-# how far from the eave edge (in courses) and from the curtain wall (m) the roof is darkest and mossiest
+# how far from the eave edge (in courses) and from the stair's flank (m) the roof is darkest and mossiest
 DAMP_COURSES, DAMP_WALL = 2, 0.55
 SEGMENT = 2.0                 # length of one shingle group along a course
 
@@ -143,13 +143,24 @@ def frame(kit, mats, rng, root):
     m.loft(secs)
     m.finish("flashing", wd, root, bevel=0.006)
 
+    # board along the stair's flank, where the stair's run-off would otherwise get under the shingles
+    m = geo.Mesh()
+    secs = []
+    for y in _steps(Y_F + 0.02, Y_W - 0.03, 12):
+        z0 = surface(X_L + 0.2, y) + 0.07
+        z1 = surface(X_L + 0.01, y) + 0.12
+        secs.append([(X_L + 0.24, y, z0), (X_L + 0.24, y, z0 + 0.03), (X_L + 0.01, y, z1 + 0.03),
+                     (X_L + 0.01, y, z1)])
+    m.loft(secs)
+    m.finish("stair_flashing", wd, root, bevel=0.006)
+
 
 def shingles(kit, mats, rng, root):
     """Split shingles in staggered, overlapping courses. Returns the shingle count.
 
     Each point of the roof is covered by two or three layers, so a lost shingle shows the one
     beneath it. Each stretch of a course is brown oak or old grey wood, with its own tone, so the courses read as bands. The
-    eave courses and the strip along the curtain wall are the darkest and mossiest wood, and
+    eave courses and the strip along the stair's flank are the darkest and mossiest wood, and
     one patch is old grey shingles.
     """
     groups = {}

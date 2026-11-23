@@ -19,7 +19,8 @@ From the courtyard side, front to back:
 - y 0.92 to 1.18: two murder holes in the vault, framed by dressed stones.
 - y 1.30 to 1.80: second dressed arch, narrower than the vault. The two plank leaves hang in it
   and are barred.
-- A lantern on a chain from the vault lights the passage in front of the doors.
+- y 1.05: a torch burns in an iron sconce on the east side wall, between the portcullis slot and
+  the doors, with years of soot above it. It is the porter's light and the only flame in the passage.
 - y 1.80 to 3.6: the passage goes on to the outer face, where a mirrored portal closes it.
 
 The floor is dressed flagstones worn into cart ruts and a footpath dish.
@@ -48,13 +49,12 @@ HOLE_Y = 1.05         # center of the murder holes along y
 HOLE_X = 0.50         # murder holes sit this far either side of the axis
 HOLE = 0.26           # murder hole side
 CUT_BLOCKS = ("block_gatehouse", "block_north_curtain")   # the masonry the passage runs through
-LANTERN_Y = 1.05
-LANTERN_Z = 3.0       # base of the lantern cage
+TORCH_Y = 1.05        # passage torch: along the passage, on the east side wall
+TORCH_Z = 1.95        # mount height of its sconce
+TORCH_SCALE = 1.2
+TORCH_WATTS = 120.0   # the torch light; a low fill on the floor in front of the doors goes with it
 
-LIGHTS = [
-    ((0.0, LANTERN_Y, LANTERN_Z + 0.16), (1.0, 0.50, 0.16), 85.0),
-    ((0.0, 1.20, 1.10), (1.0, 0.42, 0.12), 14.0),
-]
+LIGHTS = []
 
 
 def _dressed(mat):
@@ -351,47 +351,22 @@ def _hole_frames(kit, mats, root):
             kit.box(f"hole_{side}_{name}", size, (loc[0], loc[1], -t / 2), mat=stone, bevel=0.01, parent=grp)
 
 
-def lantern_cage(kit, mats, rng, parent, loc):
-    """Iron cage lantern with glowing horn panes; `loc` is the center of its base plate. Height 0.55 m."""
-    iron, fire = mats["iron"], mats["fire"]
-    grp = kit.group("lantern", loc, parent=parent)
-    grp.rotation_euler = (math.radians(kit.jitter(rng, 1.5)), math.radians(kit.jitter(rng, 1.5)), math.radians(25))
-    h, hi, bar = 0.095, 0.37, 0.02
-    kit.box("pan", (0.24, 0.24, 0.025), (0, 0, 0.012), mat=iron, bevel=0.004, parent=grp)
-    for i, (sx, sy) in enumerate(((-1, -1), (1, -1), (1, 1), (-1, 1))):
-        kit.beam(f"lpost_{i}", (sx * h, sy * h, 0.03), (sx * h, sy * h, hi), section=(bar, bar), mat=iron,
-                 bevel=0.002, parent=grp)
-    for name, zf in (("lo", 0.06), ("hi", hi)):
-        kit.box(f"lframe_{name}_a", (2 * h + bar, bar, bar), (0, -h, zf), mat=iron, parent=grp)
-        kit.box(f"lframe_{name}_b", (2 * h + bar, bar, bar), (0, h, zf), mat=iron, parent=grp)
-        kit.box(f"lframe_{name}_c", (bar, 2 * h + bar, bar), (-h, 0, zf), mat=iron, parent=grp)
-        kit.box(f"lframe_{name}_d", (bar, 2 * h + bar, bar), (h, 0, zf), mat=iron, parent=grp)
-    zc, ph = (0.06 + hi) / 2, hi - 0.09
-    for i, sgn in enumerate((-1, 1)):
-        kit.box(f"lpane_y{i}", (2 * h - 0.015, 0.005, ph), (0, sgn * (h - 0.004), zc), mat=fire, parent=grp)
-        kit.box(f"lpane_x{i}", (0.005, 2 * h - 0.015, ph), (sgn * (h - 0.004), 0, zc), mat=fire, parent=grp)
-    kit.sphere("lflame", 0.04, (0, 0, 0.17), scale=(1, 1, 1.9), mat=fire, segments=8, parent=grp)
-    kit.cylinder("lcap", 0.17, 0.09, (0, 0, hi + 0.045), rot_deg=(0, 0, 45), mat=iron, segments=4,
-                 radius_top=0.04, bevel=0.003, parent=grp)
-    kit.torus("lhandle", 0.055, 0.008, (0, 0, hi + 0.12), rot_deg=(90, 0, 0), mat=iron,
-              major_segments=14, minor_segments=5, parent=grp)
-    return grp
+def _torch(kit, mats, rng, root):
+    """Burning torch in an iron sconce on the east side wall, a soot streak above it, and its light."""
+    from . import _lights, _soot, torch_sconce
 
-
-def _lantern(kit, mats, rng, root):
-    """Lantern on a chain from the vault crown."""
-    iron = mats["iron"]
-    x, y, top = 0.0, LANTERN_Y, 4.5
-    kit.cylinder("lantern_boss", 0.07, 0.04, (x, y, top - 0.02), mat=iron, segments=10, parent=root)
-    kit.torus("lantern_eye", 0.05, 0.008, (x, y, top - 0.08), rot_deg=(90, 0, 0), mat=iron,
-              major_segments=12, minor_segments=5, parent=root)
-    z, i = top - 0.14, 0
-    while z > LANTERN_Z + 0.45:
-        kit.torus(f"lantern_link_{i}", 0.02, 0.0055, (x, y, z), rot_deg=(90, 0, 0) if i % 2 == 0 else (0, 90, 0),
-                  mat=iron, major_segments=10, minor_segments=4, parent=root)
-        z -= 0.034
-        i += 1
-    lantern_cage(kit, mats, rng, root, (x, y, LANTERN_Z))
+    grp = kit.group("passage_torch", (HALF, TORCH_Y, TORCH_Z), parent=root)
+    grp.rotation_euler = (0, 0, math.radians(-90))     # sconce back (+Y) to the wall, torch out toward -X
+    grp.scale = (TORCH_SCALE,) * 3
+    torch_sconce.bracket(kit, mats, grp)
+    torch_sconce.burning_torch(kit, mats, rng, grp)
+    spec = dict(torch_sconce.TORCH_LIGHT, watts=TORCH_WATTS, reach=6.0)
+    _lights.add(grp, "passage_torch", **spec).data.volume_factor = torch_sconce.VOLUME_FACTOR
+    _lights.add(root, "passage_fill", (0.0, 1.20, 1.10), (1.0, 0.40, 0.10), 14.0, radius=0.4, specular=0.2,
+                reach=4.0)
+    # soot: from just over the flame up the wall to the springing of the vault
+    _soot.plume(kit, grp, "passage_soot", (0.0, -0.004, 0.30), 0.55, (SPRING + 0.1 - TORCH_Z) / TORCH_SCALE - 0.30,
+                strength=0.95)
 
 
 # ---------- cut ----------
@@ -439,5 +414,5 @@ def build(kit, mats, rng):
     _bar(kit, mats, root)
     _portcullis(kit, mats, rng, root)
     _hole_frames(kit, mats, root)
-    _lantern(kit, mats, rng, root)
+    _torch(kit, mats, rng, root)
     return root

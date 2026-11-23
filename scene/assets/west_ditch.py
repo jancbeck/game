@@ -10,7 +10,7 @@ sticks lie about. A lantern on a post at the fence line lights the wet track and
 
 The wall is dressed on both faces: the retaining wall below the cobble ledge (damp, algae, ivy, streaks,
 the drain spout) and the 7 m curtain face above it (rain streaks from the crenels, stone spouts under the
-parapet, ivy, damp at the ledge, a corbelled garderobe chute with its stain). Silt and weeds lie on the
+parapet, ivy, damp at the ledge). Silt and weeds lie on the
 ledge. Ground fog thickens westward and a low mist lies on the water.
 
 Parts, each in its own helper:
@@ -20,7 +20,7 @@ Parts, each in its own helper:
 - `_ditch_ground`  the mud skin, the wet-mud film, the ditch pool, track puddles, the rill, water material;
 - `_ditch_plants`  the undergrowth;
 - `_ditch_works`   fallen stones, fence, stakes, lantern post, litter;
-- `_ditch_wall`    the dressing of both wall faces, the ledge, the garderobe and the drain spout;
+- `_ditch_wall`    the dressing of both wall faces, the ledge and the drain spout;
 - `_ditch_fog`     ground fog and mist.
 
 Placement: the heights are those of the terrain the lower ward gets in build_scene.py, so the prop root
@@ -42,7 +42,7 @@ from . import _ditch_wall
 from . import _ditch_works
 from . import lantern, lantern_standing
 
-PATROL_LANTERN = True    # a lantern on a post at the fence line: a warm light pool on the wet track and in the water
+PATROL_LANTERN = False   # a lantern on a post at the fence line: a warm light pool on the wet track and in the water
 LANTERN_WATTS = 130.0
 LIGHTS = []              # filled in by build() when the lantern is on; the root-relative point light of its flame
 
@@ -76,7 +76,6 @@ def build(kit, mats, rng):
     _ditch_wall.upper_streaks(kit, rng, root)
     _ditch_wall.upper_ivy(kit, mats, rng, root)
     _ditch_wall.wall_spouts(kit, mats, rng, root)
-    _ditch_wall.garderobe(kit, mats, rng, root)
     _ditch_wall.spout(kit, mats, rng, root)
     _ditch_fog.build(kit, root)
     return root

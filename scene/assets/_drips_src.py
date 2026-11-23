@@ -162,13 +162,6 @@ def shed(fr, ctx, rng):
     return out
 
 
-def weapon_rack(fr, ctx, rng):
-    from . import weapon_rack as wr
-    (y0, z0) = wr.ROOF_FRONT
-    return _along(fr, ctx, rng, -0.78, 0.78, y0 - 0.02, lambda x, y: z0 - 0.04 - 0.065 - 0.005, (0, -1),
-                  gap=(0.08, 0.22), heavy=0.4, hv=(0.06, 0.12))
-
-
 def stable(fr, ctx, rng):
     from . import stable as st
     return _along(fr, ctx, rng, -st.ROOF_HALF + 0.05, st.ROOF_HALF - 0.05, st.EAVE_Y - 0.035,
@@ -206,8 +199,6 @@ def gallows(fr, ctx, rng):
         lx, ly = fr.loc(x, y)
         if abs(lx) < g.HX - 0.08 and abs(ly) < g.HY - 0.08 and z_from > g.DECK_TOP + 0.2:
             if abs(lx - 0.92) < 0.2 and abs(ly - 0.2) < 0.2:          # lever
-                return None, False
-            if math.hypot(lx - g.DECK_LAMP[0], ly - g.DECK_LAMP[1]) < 0.25:   # standing lantern
                 return None, False
             return g.DECK_TOP, False
         if -g.HX - 1.85 < lx < -g.HX + 0.05 and -1.2 < ly < 0.2:    # the stair
@@ -281,7 +272,7 @@ def gatehouse_spouts(ctx, rng):
     return drips, spouts
 
 
-SOURCES = {"shed": shed, "weapon_rack": weapon_rack, "stable": stable, "well": well, "gallows": gallows}
+SOURCES = {"shed": shed, "stable": stable, "well": well, "gallows": gallows}
 
 
 def _safely(name, fn, *args):

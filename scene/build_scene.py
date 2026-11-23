@@ -615,6 +615,20 @@ def _inside(x, y, poly):
 def render(out_path, spec):
     sc = bpy.context.scene
     sc.render.engine = spec.get("engine", "BLENDER_EEVEE")
+    if sc.render.engine == "CYCLES":
+        # path tracing on the GPU (Metal), denoised; used for stills that set the target look
+        prefs = bpy.context.preferences.addons["cycles"].preferences
+        prefs.compute_device_type = "METAL"
+        prefs.get_devices()
+        for d in prefs.devices:
+            d.use = True
+        sc.cycles.device = "GPU"
+        sc.cycles.samples = spec.get("cycles_samples", 256)
+        sc.cycles.use_denoising = True
+        sc.cycles.max_bounces = spec.get("cycles_bounces", 6)
+        sc.cycles.volume_bounces = 1
+        sc.cycles.volume_step_rate = spec.get("cycles_volume_step", 4.0)
+        sc.cycles.light_sampling_threshold = 0.01
     # every prop light casts shadows; the default 512 MB pool overflows with a dozen lights
     sc.eevee.shadow_pool_size = "2048"
     sc.eevee.taa_render_samples = spec.get("samples", 64)
@@ -671,4 +685,5 @@ def main():
     print(f"rendered -> {args.out}")
 
 
-main()
+if __name__ == "__main__":
+    main()

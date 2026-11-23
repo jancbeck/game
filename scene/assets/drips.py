@@ -5,7 +5,7 @@ The geometry is in world meters and is made from scene/plan.json, which this mod
 so it follows the props when they move. Sources (see _drips_src.py):
 
 - the cookhouse lean-to: the whole eave and the right-hand barge edge
-- the weapon rack roof, the stable roof, both eaves of the well roof
+- the stable roof, both eaves of the well roof
 - the gallows crossbeam (both edges and both ends) and the deck rim
 - the drip course above the lintel of every `lit_door`
 - two stone spouts at the foot of the gatehouse parapet, built here, that throw the roof water out

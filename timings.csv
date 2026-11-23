@@ -53,3 +53,7 @@ render,iter_013 (4 views),,385,2026-11-22T16:24:52
 iteration,round13-agents(5)+builder,1200,4599,2026-11-22T16:25:10
 render,iter_014 (4 views),,466,2026-11-22T17:47:51
 iteration,round14-agents(3)+builder,1200,4978,2026-11-22T17:48:08
+round,15 garrison rebuild start,,,2026-11-23T01:47:17
+render,iter_015 (4 views),,485,2026-11-23T02:26:33
+render,iter_015 (4 views),,434,2026-11-23T02:40:19
+iteration,round15-agents(5)+builder,7200,3193,2026-11-23T02:40:30
