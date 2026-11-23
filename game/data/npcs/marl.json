@@ -1,0 +1,134 @@
+{
+ "_doc": "A person to talk to (scripts/npc.gd). position/face/stand in Godot metres. assets: folder with portrait.jpg, idle/ and per line <line>.wav plus <line>/0001.jpg... frames at fps. nodes: id -> {line, text, options: [[label, next node id or null]]}; a label in brackets is an action, not spoken. Source material: characters/marl/.",
+ "id": "marl",
+ "name": "Sergeant Marl",
+ "position": [
+  1.6,
+  0.0,
+  -1.3
+ ],
+ "face": [
+  1.0,
+  0.0,
+  -0.55
+ ],
+ "stand": [
+  0.25,
+  0.0,
+  -0.95
+ ],
+ "palette": {
+  "wool": [
+   0.17,
+   0.16,
+   0.15
+  ],
+  "hood": [
+   0.14,
+   0.13,
+   0.12
+  ],
+  "jerkin": [
+   0.2,
+   0.14,
+   0.09
+  ],
+  "skin": [
+   0.55,
+   0.4,
+   0.33
+  ]
+ },
+ "assets": "assets/npcs/marl",
+ "portrait": "assets/npcs/marl/portrait.jpg",
+ "fps": 25,
+ "start": "greet",
+ "nodes": {
+  "greet": {
+   "line": "line_01",
+   "text": "Another one through the gate after dark. Either you're lost, or somebody sent you to count our spears.",
+   "options": [
+    [
+     "Who are you?",
+     "who"
+    ],
+    [
+     "What is this place?",
+     "place"
+    ],
+    [
+     "Why do you keep the bell under your roof?",
+     "bell"
+    ],
+    [
+     "[Leave.]",
+     "bye"
+    ]
+   ]
+  },
+  "who": {
+   "line": "line_02",
+   "text": "Sergeant Marl. Thirty-one winters on this rock, and the rock is winning.",
+   "options": [
+    [
+     "What is this place?",
+     "place"
+    ],
+    [
+     "Why do you keep the bell under your roof?",
+     "bell"
+    ],
+    [
+     "[Leave.]",
+     "bye"
+    ]
+   ]
+  },
+  "place": {
+   "line": "line_03",
+   "text": "A gate, a wall, and eleven men who argue about the soup. We watch the road north. The road has done nothing interesting since the old king died.",
+   "options": [
+    [
+     "Who are you?",
+     "who"
+    ],
+    [
+     "Why do you keep the bell under your roof?",
+     "bell"
+    ],
+    [
+     "[Leave.]",
+     "bye"
+    ]
+   ]
+  },
+  "bell": {
+   "line": "line_04",
+   "text": "The last man who kept that bell in the rain let it rust silent. Ring it once for a rider, twice for trouble. Three times, and I'll want to know who taught you to count.",
+   "options": [
+    [
+     "Who are you?",
+     "who"
+    ],
+    [
+     "What is this place?",
+     "place"
+    ],
+    [
+     "[Leave.]",
+     "bye"
+    ]
+   ]
+  },
+  "bye": {
+   "line": "line_05",
+   "text": "Mind the cart on your way out, and the cook as well. Mostly the cook.",
+   "options": [
+    [
+     "[Leave.]",
+     null
+    ]
+   ]
+  }
+ }
+}

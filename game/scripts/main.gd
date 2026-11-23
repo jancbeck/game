@@ -14,6 +14,7 @@
 ##   portals.gd       doors the figure goes through
 ##   interaction.gd   hover, clicks, outline, interactions, exits
 ##   audio.gd         rain bed, fire, footsteps, clicks, hotspot and door sounds
+##   npc.gd           people to talk to (data/npcs/*.json): figure, conversation, talking portrait
 extends Node
 
 const SceneData := preload("res://scripts/scene_data.gd")
@@ -36,6 +37,7 @@ var nav
 var portals
 var overlay
 var player: Node3D
+var npcs: Array = []           # npc.gd, one per data/npcs/*.json
 var ui: CanvasLayer
 var interaction
 var audio
@@ -79,6 +81,7 @@ func _ready() -> void:
 	audio.setup(data, world, nav, compositor, rig)
 	player.step.connect(audio.footstep)
 	portals.door.connect(audio.door)
+	_spawn_npcs()
 	interaction = _node("interaction", "Interaction")
 	interaction.setup(self)
 	rig.settled.connect(_on_view_settled)
@@ -95,6 +98,8 @@ func _ready() -> void:
 		add_child(preload("res://scripts/clip.gd").new())
 	elif "--snap" in OS.get_cmdline_user_args():
 		add_child(preload("res://scripts/snap.gd").new())
+	elif "--npc-check" in OS.get_cmdline_user_args():
+		add_child(preload("res://scripts/npc_check.gd").new())
 
 
 func _module(script: String, name: String) -> Node3D:
@@ -195,6 +200,20 @@ func world_at(px: Vector2) -> Vector3:
 ## Screen (canvas) pixel of a world point.
 func screen_of(p: Vector3) -> Vector2:
 	return view.view_to_frame(cam.unproject_position(p))
+
+
+# ---------- people ----------
+
+func _spawn_npcs() -> void:
+	var dir := "data/npcs"
+	for f in DirAccess.get_files_at(SceneData.res(dir)):
+		if f.ends_with(".json"):
+			var n = preload("res://scripts/npc.gd").new()
+			world.add_child(n)
+			n.setup(self, "%s/%s" % [SceneData.res(dir), f])
+			npcs.append(n)
+	if not npcs.is_empty():
+		print("people: %s" % ", ".join(npcs.map(func(n): return n.display_name())))
 
 
 # ---------- player ----------

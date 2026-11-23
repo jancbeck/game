@@ -77,3 +77,5 @@ render,round20-game-tiles-cycles-80spp,3600,3336,2026-11-23T17:45:00
 sim,round20-fire-mantaflow-bakes-3-fires-144f,700,1344,2026-11-23T17:25:00
 render,round20-fire-flipbooks-eevee-reuse,300,116,2026-11-23T17:47:00
 iteration,round20-game-feel,14400,,2026-11-23T18:59:06
+round,round21-workflow-npc-start,14400,,2026-11-23T23:55:02
+iteration,round21-npc-marl,,,2026-11-24T00:15:19

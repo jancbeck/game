@@ -6,7 +6,8 @@
 ## under the pointer. Doorways (exits and portal ends) answer to clicks near them.
 ##
 ## Which hotspot is under the pointer comes from the ids masks (compositor.id_at), or from the
-## hotspots' click boxes when the data has no ids.
+## hotspots' click boxes when the data has no ids. People (npc.gd) are live figures, tested first
+## by their screen box; a click on one walks to its stand point and starts the conversation.
 ##
 ## Highlight in the manner of Disco Elysium: the hotspot the click would interact with glows
 ## (outline from the ids mask, background.gdshader); over its walkable part it glows faintly.
@@ -21,6 +22,7 @@ var main
 var hovered = null            # what a click would do: {kind, hotspot?, exit?, portal?, point}
 var pending = null            # hotspot or exit the figure is walking to
 var talking = null            # hotspot whose dialogue is open
+var talking_npc = null        # npc.gd whose conversation is open
 var tab_held := false
 var _exit_cooldown = null
 var _hover_px := Vector2(-1, -1)
@@ -69,6 +71,9 @@ func _hotspot_by_volume(p: Vector3):
 ## What a click at screen px does; force = Shift or right button.
 func target_at(px: Vector2, force := false) -> Dictionary:
 	var p: Vector3 = main.world_at(px)
+	for n in main.npcs:
+		if n.hit(px):
+			return {kind = "npc", npc = n, point = p}
 	var h = hotspot_at(px)
 	var q: Vector3 = main.nav.nav_point(p)
 	var walkable: bool = q.distance_to(p) < WALK_TOLERANCE_M
@@ -97,6 +102,8 @@ func update_hover(px: Vector2) -> void:
 	match hovered.kind:
 		"hotspot":
 			label = hovered.hotspot.name
+		"npc":
+			label = hovered.npc.display_name()
 		"exit":
 			label = hovered.exit.label
 		"portal":
@@ -163,6 +170,11 @@ func click(px: Vector2, force := false) -> void:
 				_on_arrived()
 			elif not _walk(goal):
 				pending = null
+		"npc":
+			main.audio.click("interact")
+			pending = {npc = t.npc}
+			if not _walk(main.nav.nav_point(t.npc.stand_point())):
+				_on_arrived()
 		"exit":
 			main.audio.click("walk")
 			pending = t.exit
@@ -192,6 +204,14 @@ func _on_arrived() -> void:
 		return
 	var h = pending
 	pending = null
+	if h.has("npc"):
+		talking_npc = h.npc
+		var c: Vector2 = main.rig.frame_px_of(h.npc.head() - Vector3(0, 0.5, 0))
+		c.x += 360.0 / FOCUS_ZOOM
+		main.rig.focus(c, FOCUS_ZOOM)
+		h.npc.talk()
+		_apply_highlight()
+		return
 	if h.has("target"):
 		_enter_exit(h)
 		return
@@ -212,8 +232,9 @@ func _on_arrived() -> void:
 
 func _on_dialogue_closed() -> void:
 	pending = null
-	if talking:
+	if talking or talking_npc:
 		talking = null
+		talking_npc = null
 		main.rig.release()
 		_apply_highlight()
 

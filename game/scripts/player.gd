@@ -12,6 +12,7 @@ const CLIMB := 0.6          # m/s on a ladder (a link with little horizontal run
 const TURN_RATE := 10.0
 
 var nav                     # navigation.gd
+var palette := {}           # colour overrides for other figures: wool, jerkin, hose, skin, hood
 var walking := false
 var _path := PackedVector3Array()
 var _next := 0
@@ -133,12 +134,12 @@ func _capsule(r: float, h: float) -> CapsuleMesh:
 
 ## Head top at 1.80 m. Wool tunic, leather jerkin, hood, dark hose and boots.
 func _build_body() -> void:
-	var wool := _mat(Color(0.30, 0.27, 0.22))
-	var jerkin := _mat(Color(0.22, 0.15, 0.10), 0.7)
-	var hose := _mat(Color(0.16, 0.16, 0.17))
+	var wool := _mat(palette.get("wool", Color(0.30, 0.27, 0.22)))
+	var jerkin := _mat(palette.get("jerkin", Color(0.22, 0.15, 0.10)), 0.7)
+	var hose := _mat(palette.get("hose", Color(0.16, 0.16, 0.17)))
 	var boots := _mat(Color(0.10, 0.08, 0.06), 0.6)
-	var skin := _mat(Color(0.62, 0.45, 0.36), 0.6)
-	var hood := _mat(Color(0.25, 0.27, 0.24))
+	var skin := _mat(palette.get("skin", Color(0.62, 0.45, 0.36)), 0.6)
+	var hood := _mat(palette.get("hood", Color(0.25, 0.27, 0.24)))
 	for side in [-1.0, 1.0]:
 		var hip := Node3D.new()
 		hip.position = Vector3(0.1 * side, 0.9, 0.0)

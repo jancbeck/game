@@ -1,0 +1,3 @@
+# voice takes and talking-head clips are large; the game copies live in game/assets/npcs (ignored)
+*.wav
+*.mp4

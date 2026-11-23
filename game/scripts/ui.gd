@@ -1,5 +1,6 @@
 ## Hover name near the cursor, and a dialogue column on the right in the manner of Disco Elysium:
 ## a dark scrolling log of plain serif text, the speaker in capitals, numbered responses below.
+## In a conversation a small portrait of the speaker sits at the top of the column.
 extends CanvasLayer
 
 signal closed
@@ -18,6 +19,10 @@ var fade: ColorRect
 var card: Label
 var busy := false
 var tags: Array[Label] = []
+var portrait: TextureRect
+var choices: Array = []           # option labels; empty = the single [Leave.] of a look-text
+var _on_choice: Callable
+var _hot := -1
 
 
 func _ready() -> void:
@@ -60,6 +65,13 @@ func _ready() -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 22)
 	panel.add_child(box)
+	portrait = TextureRect.new()
+	portrait.custom_minimum_size = Vector2(240, 240)
+	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	portrait.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	portrait.visible = false
+	box.add_child(portrait)
 	log_text = _rich(27)
 	log_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	log_text.scroll_following = true
@@ -71,9 +83,10 @@ func _ready() -> void:
 	option = _rich(27)
 	option.fit_content = true
 	option.mouse_filter = Control.MOUSE_FILTER_STOP
-	option.gui_input.connect(_on_option_input)
-	option.mouse_entered.connect(func(): _draw_option(true))
-	option.mouse_exited.connect(func(): _draw_option(false))
+	option.meta_underlined = false
+	option.meta_clicked.connect(func(meta): _pick(int(str(meta))))
+	option.meta_hover_started.connect(func(meta): _hot = int(str(meta)); _draw_option())
+	option.meta_hover_ended.connect(func(_meta): _hot = -1; _draw_option())
 	box.add_child(option)
 
 	fade = ColorRect.new()
@@ -147,24 +160,51 @@ func say(speaker: String, text: String) -> void:
 			line = "[color=#8a857c]%s[/color]" % line.replace("[color=%s]" % SPEAKER, "[color=#8a7a5c]")
 		parts.append(line)
 	log_text.text = "\n\n".join(parts)
-	_draw_option(false)
+	_draw_option()
 	panel.visible = true
 	hover.visible = false
 
 
-func _draw_option(hot: bool) -> void:
-	var col := "#f08a6a" if hot else OPTION
-	option.text = "[color=%s]1. [Leave.][/color]" % col
+## Start a conversation: a fresh log and the speaker's portrait at the top of the column.
+func begin_conversation(face: Texture2D) -> void:
+	history.clear()
+	portrait.texture = face
+	portrait.visible = face != null
 
 
-func _on_option_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+func set_portrait(face: Texture2D) -> void:
+	portrait.texture = face
+
+
+## Numbered responses; on_choice gets the index of the one picked.
+func set_options(labels: Array, on_choice: Callable) -> void:
+	choices = labels
+	_on_choice = on_choice
+	_draw_option()
+
+
+func _draw_option() -> void:
+	var labels: Array = choices if not choices.is_empty() else ["[Leave.]"]
+	var rows: Array[String] = []
+	for i in labels.size():
+		var col := "#f08a6a" if i == _hot else OPTION
+		rows.append("[url=%d][color=%s]%d. %s[/color][/url]" % [i, col, i + 1, labels[i]])
+	option.text = "\n".join(rows)
+
+
+func _pick(i: int) -> void:
+	_hot = -1
+	if choices.is_empty() or not _on_choice.is_valid():
 		close()
+	elif i >= 0 and i < choices.size():
+		_on_choice.call(i)
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if panel.visible and event is InputEventKey and event.pressed and event.keycode == KEY_1:
-		close()
+	if panel.visible and event is InputEventKey and event.pressed:
+		var i: int = event.keycode - KEY_1
+		if i >= 0 and i < maxi(choices.size(), 1):
+			_pick(i)
 
 
 func is_open() -> bool:
@@ -174,6 +214,9 @@ func is_open() -> bool:
 func close() -> void:
 	if panel.visible:
 		panel.visible = false
+		portrait.visible = false
+		choices = []
+		_on_choice = Callable()
 		closed.emit()
 
 
