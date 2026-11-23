@@ -1,4 +1,4 @@
-"""Shared material library: the whole scene uses these twelve materials.
+"""Shared material library: the whole scene uses the materials of SPECS.
 
 Props ask for a material by key (`mats["wood_old"]`) and never create their
 own. Textures are procedural and use object coordinates, which are meters

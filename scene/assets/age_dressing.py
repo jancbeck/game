@@ -1,7 +1,7 @@
 """Age of the castle: growth where a small garrison does not weed, and ivy on the outer faces.
 
 One prop with its root at the origin of the world; all geometry is in world meters. It reads
-scene/plan.json and the merlon objects that build_scene.py made from it, so it needs no per-wall
+the location's plan.json and the merlon objects that build_scene.py made from it, so it needs no per-wall
 entries. Place it once, after `ground_dressing` and before `road`:
 
     "age_dressing": {"pos": [0.0, 0.0], "rot_z": 0}
@@ -25,18 +25,19 @@ Repairs, worn treads and the algae of north-facing feet are in mats/stone_wall.p
 Late autumn: ferns are partly brown, the saplings are bare, ivy is evergreen.
 """
 
-import json
 import math
 import re
-from pathlib import Path
 
 import bpy
-from mathutils import Vector, noise
+from mathutils import Vector
+
+import location
+from planlib import resolve_block
 
 from . import _tube
 from .grass_tuft import _blades
+from .ground_dressing import _Noise
 
-PLAN_PATH = Path(__file__).resolve().parents[1] / "plan.json"
 GAP_SHARE = 0.36  # share of crenel gaps with growth on the sill
 FOOT_STEP = 0.45  # meters between candidate clumps along the foot of a parapet
 FOOT_SHARE = 0.30  # share of those candidates that hold a clump (clustered)
@@ -64,14 +65,6 @@ SAPLINGS = [
     ((12.55, -4.35, 6.0), (0.0, 0.0, 1.0), 1.5),
     ((8.097 + 0.9135 * -1.4, -11.724 + 0.4067 * -1.4, 5.15), (0.4067 * 0.9, -0.9135 * 0.9, 0.45), 1.1),
 ]
-
-
-class _Noise:
-    def __init__(self, rng):
-        self.o = Vector((rng.uniform(-300, 300), rng.uniform(-300, 300), rng.uniform(-300, 300)))
-
-    def unit(self, x, y=0.0, z=0.0):
-        return 0.5 + 0.5 * noise.noise(Vector((x, y, z)) + self.o)
 
 
 # ---------------------------------------------------------------- plants
@@ -162,7 +155,7 @@ def _footprints(plan, heights):
     for b in plan["blocks"].values():
         if not isinstance(b, dict):
             continue
-        b = _resolved(b)
+        b = resolve_block(b)
         h = _h(b["h"], heights)
         out.append((b["center"], (b["size"][0] / 2, b["size"][1] / 2), math.radians(b.get("rot_z", 0)), h))
     return out
@@ -170,14 +163,6 @@ def _footprints(plan, heights):
 
 def _h(v, heights):
     return heights[v] if isinstance(v, str) else float(v)
-
-
-def _resolved(b):
-    if "from" in b:
-        a, c = Vector((*b["from"], 0)), Vector((*b["to"], 0))
-        b = dict(b, center=list((a + c) / 2)[:2], size=[(c - a).length + b["t"] * 0.5, b["t"]],
-                 rot_z=math.degrees(math.atan2(c.y - a.y, c.x - a.x)))
-    return b
 
 
 def _covered(x, y, z, prints):
@@ -253,7 +238,7 @@ def _wall_walks(parts, rng, nz, plan, prints, clear):
     for name, b in plan["blocks"].items():
         if not isinstance(b, dict) or name.startswith("_"):
             continue
-        b = _resolved(b)
+        b = resolve_block(b)
         edges = b.get("merlons", [])
         if "center" in edges or not edges:
             continue
@@ -363,7 +348,7 @@ def _ivy(leaves, stems, rng, nz, face, span, lw):
 # ---------------------------------------------------------------- build
 def build(kit, mats, rng):
     root = kit.group("age_dressing")
-    plan = json.loads(PLAN_PATH.read_text())
+    plan = location.plan()
     nz = _Noise(rng)
     prints = _footprints(plan, plan["heights"])
     clear = _clear_points(plan)

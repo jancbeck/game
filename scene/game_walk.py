@@ -42,6 +42,7 @@ from assets import gallows as G
 from assets import gate_door as GD
 from assets import lit_door as LD
 from assets import wall_stair as WS
+from planlib import inside_polygon as _inside
 
 SURFACES = ("cobble", "mud", "straw", "stone_stair", "stone_walk", "wood")
 SURFACE_COLORS = {"cobble": (0.45, 0.47, 0.52), "mud": (0.36, 0.25, 0.10), "straw": (0.85, 0.72, 0.25),
@@ -321,15 +322,6 @@ def wall_walks(plan, boxes, coll, obstacles=()):
     parts = sorted((round(a, 1) for a, _ in parts if a >= 0.5), reverse=True)
     return target, {"walks": [n for n, _, _ in walks], "cut": [n for n, _ in cut if not n.startswith("parapet")],
                     "pieces_m2": parts}
-
-
-def _inside(x, y, poly):
-    n, c = len(poly), False
-    for i in range(n):
-        (x0, y0), (x1, y1) = poly[i], poly[(i + 1) % n]
-        if (y0 > y) != (y1 > y) and x < x0 + (y - y0) * (x1 - x0) / (y1 - y0):
-            c = not c
-    return c
 
 
 def _overlap(p, q):

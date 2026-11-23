@@ -162,9 +162,10 @@ from mathutils import Vector  # noqa: E402
 
 sys.path.insert(0, str(ROOT / "scene"))
 import game_frame as gf  # noqa: E402
+import location  # noqa: E402
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
-trace = json.loads((ROOT / "scene" / "trace.json").read_text())
+trace = location.load("trace.json")
 cam = gf.camera_game(trace["camera"])
 bpy.context.scene.collection.objects.link(cam)
 bpy.context.scene.camera = cam

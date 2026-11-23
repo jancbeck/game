@@ -1,7 +1,7 @@
 """Render the moving parts of the game frame as looping flipbooks, in EEVEE.
 
     /Applications/Blender.app/Contents/MacOS/Blender --background --python scene/game_flipbooks.py -- \
-        [--only fire_basket_flame,...] [--out game]
+        [--location courtyard] [--only fire_basket_flame,...] [--out game]
 
 Builds the static scene of game_frame.py once, at the game camera, and renders the flames, smoke
 and embers of every open fire and the chimney and forge smoke in EEVEE. Every static object is a
@@ -52,6 +52,7 @@ sys.path.insert(0, str(ROOT / "scene"))
 import anim  # noqa: E402
 import game_frame as gf  # noqa: E402
 import game_layers as gl  # noqa: E402
+import location  # noqa: E402
 
 FPS = 24.0
 MAX_ATLAS = 4096
@@ -132,29 +133,32 @@ def setup_eevee(sc):
     st.color_depth = "32"
 
 
+def holdout_static(keep, name="flip_holdout"):
+    """Every visible static mesh except `keep` gets a plain Holdout material: static geometry only
+    cuts the moving parts out, and that shader is far cheaper to draw than the scene's materials
+    (is_holdout still shades them)."""
+    hold = bpy.data.materials.new(name)
+    hold.use_nodes = True
+    nt = hold.node_tree
+    nt.nodes.clear()
+    h = nt.nodes.new("ShaderNodeHoldout")
+    o = nt.nodes.new("ShaderNodeOutputMaterial")
+    nt.links.new(h.outputs[0], o.inputs["Surface"])
+    for ob in bpy.data.objects:
+        if ob.type in ("MESH", "CURVE") and not ob.hide_render and ob.visible_camera and ob not in keep:
+            if not ob.material_slots:
+                ob.data.materials.append(hold)
+            for slot in ob.material_slots:
+                slot.link = "OBJECT"
+                slot.material = hold
+
+
 class Stage:
     """Holdouts, visibility and pose of the moving parts."""
 
     def __init__(self, srcs, cam, els):
         self.cam = cam
-        sc = bpy.context.scene
-        moving = {ob for e in els for ob in e["objects"]}
-        # static geometry only cuts the elements out: a plain Holdout shader is far cheaper to draw
-        # than the scene's materials (is_holdout still shades them)
-        hold = bpy.data.materials.new("flip_holdout")
-        hold.use_nodes = True
-        nt = hold.node_tree
-        nt.nodes.clear()
-        h = nt.nodes.new("ShaderNodeHoldout")
-        o = nt.nodes.new("ShaderNodeOutputMaterial")
-        nt.links.new(h.outputs[0], o.inputs["Surface"])
-        for ob in bpy.data.objects:
-            if ob.type in ("MESH", "CURVE") and not ob.hide_render and ob.visible_camera and ob not in moving:
-                if not ob.material_slots:
-                    ob.data.materials.append(hold)
-                for slot in ob.material_slots:
-                    slot.link = "OBJECT"
-                    slot.material = hold
+        holdout_static({ob for e in els for ob in e["objects"]})
         self.lights = [ob for ob in bpy.data.objects if ob.type == "LIGHT"]
         haze = bpy.data.objects.get("haze")
         if haze:
@@ -327,6 +331,17 @@ def srgb_encode(x):
     return np.where(x <= 0.0031308, 12.92 * x, 1.055 * np.power(x, 1 / 2.4) - 0.055)
 
 
+def write_atlas(path, img):
+    """Premultiplied RGBA atlas to an 8-bit PNG, colour sRGB-encoded after dividing by `scale`, the
+    99.9th percentile of the lit pixels rounded up to a quarter (at least 1). Returns scale."""
+    lit = img[:, :, 3] > 0.01
+    peak = float(np.percentile(img[:, :, :3][lit], 99.9)) if lit.any() else 1.0
+    scale = max(1.0, math.ceil(peak * 4) / 4)
+    png = np.concatenate([srgb_encode(img[:, :, :3] / scale), np.clip(img[:, :, 3:4], 0, 1)], axis=2)
+    gl.write_png(path, (png * 255 + 0.5).astype(np.uint8))
+    return scale
+
+
 def atlas(frames, cell_scale=1.0):
     """Grid of frames; returns (rgba float atlas, cols, rows, cell w, cell h)."""
     n = len(frames)
@@ -370,12 +385,14 @@ def loop(frames, n, fade):
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     ap = argparse.ArgumentParser()
-    ap.add_argument("--layout", default=str(ROOT / "scene" / "layout.json"))
+    location.add_argument(ap)
+    ap.add_argument("--layout", default=None, help="default: the location's layout.json")
     ap.add_argument("--only", default=None, help="comma-separated element ids")
     ap.add_argument("--frames", type=int, default=None, help="override the frame count (tests)")
-    ap.add_argument("--out", default=str(ROOT / "game"))
+    ap.add_argument("--out", default=None, help="game folder to write (default: location.game_dir())")
     args = ap.parse_args(argv)
-    out = Path(args.out)
+    location.use(args.location)
+    out = Path(args.out) if args.out else location.game_dir()
     tmp = out / "build" / "flipbooks"
     for d in ("assets/flipbooks", "build/flipbooks"):
         (out / d).mkdir(parents=True, exist_ok=True)
@@ -391,7 +408,7 @@ def main():
     sc = bpy.context.scene
     setup_eevee(sc)
     stage = Stage(srcs, cam, els)
-    preview = json.loads((ROOT / "scene" / "layout_preview.json").read_text())
+    preview = location.load("layout_preview.json")
     gains = {"flame": 2.0 ** layout["render"].get("exposure", 0.0),
              "embers": 2.0 ** layout["render"].get("exposure", 0.0),
              "smoke": 2.0 ** preview["render"].get("exposure", 0.0)}
@@ -466,11 +483,7 @@ def main():
         for e in group:
             fr = loop(frames[e["id"]], e["n"], e["fade_n"]) if e["fade_n"] else frames[e["id"]][:e["n"]]
             img, cols, rows, cw, ch = atlas(fr)
-            lit = img[:, :, 3] > 0.01
-            peak = float(np.percentile(img[:, :, :3][lit], 99.9)) if lit.any() else 1.0
-            scale = max(1.0, math.ceil(peak * 4) / 4)
-            png = np.concatenate([srgb_encode(img[:, :, :3] / scale), np.clip(img[:, :, 3:4], 0, 1)], axis=2)
-            gl.write_png(out / "assets" / "flipbooks" / f"{e['id']}.png", (png * 255 + 0.5).astype(np.uint8))
+            scale = write_atlas(out / "assets" / "flipbooks" / f"{e['id']}.png", img)
             ob = e["objects"][0]
             centre = (ob.matrix_world.translation if kind == "smoke" else
                       sum((o.matrix_world @ (sum((Vector(c) for c in o.bound_box), Vector()) / 8)

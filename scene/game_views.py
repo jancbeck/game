@@ -27,7 +27,7 @@ Each view is two renders of the same static scene as game_layers.py:
    no hole filling except behind cut-outs.
 
 Ids: 8-bit, 0 = nothing, k = hotspot k (1-based, in hotspots.json order) where the visible surface
-belongs to that hotspot's objects (export_game.HOTSPOTS: the prop's objects, or the named object).
+belongs to that hotspot's objects (location.json `hotspots`: the prop's objects, or the named object).
 
 Writes under <out>/:
 
@@ -43,7 +43,6 @@ added to the tile's base, so base + listed groups is the whole picture at rest.
 
 import argparse
 import json
-import math
 import sys
 import time
 from pathlib import Path
@@ -54,9 +53,9 @@ import numpy as np
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scene"))
 
-import export_game as eg  # noqa: E402
 import game_frame as gf  # noqa: E402
 import game_layers as gl  # noqa: E402
+import location  # noqa: E402
 
 WIDE_FACTOR = 2.0                  # the wide view covers twice the main frame's width and height
 TILE_SCALE = 2                     # tile pixel density relative to the main frame
@@ -74,9 +73,8 @@ LUMA = np.array([0.2126, 0.7152, 0.0722], np.float32)
 def hotspot_ids():
     """pass_index k (1-based, hotspots.json order) on every object of hotspot k."""
     counts = {}
-    for k, h in enumerate(eg.HOTSPOTS, 1):
-        a = h["anchor"]
-        root = bpy.data.objects[a[4:]] if a.startswith("obj:") else bpy.data.objects[f"prop_{a}"]
+    for k, h in enumerate(location.table("hotspots"), 1):
+        root = gf.hotspot_root(h)
         obs = [root, *root.children_recursive]
         for ob in obs:
             ob.pass_index = k
@@ -87,9 +85,9 @@ def hotspot_ids():
 def tile_rects(plan, cam):
     """1280 x 720 main-frame rectangle around each hotspot's click volume, inside the frame."""
     out = []
-    for h in eg.export_hotspots(plan):
+    for h in gf.hotspots():
         c = h["volume"]["center"]                       # Godot axes
-        px, py = eg.to_px(cam, (c[0], -c[2], c[1]))
+        px, py = gf.to_px(cam, (c[0], -c[2], c[1]))
         x0 = int(round(min(max(px - TILE_MAIN[0] / 2, 0), gf.RES[0] - TILE_MAIN[0])))
         y0 = int(round(min(max(py - TILE_MAIN[1] / 2, 0), gf.RES[1] - TILE_MAIN[1])))
         out.append({"id": h["id"], "hotspot": h["id"], "rect": [x0, y0, *TILE_MAIN], "center_px": [px, py]})
@@ -257,38 +255,11 @@ def volumes():
     """The visible volume-only objects of the static frame: the haze box and the fog banks."""
     if not _VOLUMES:
         _VOLUMES.extend(ob for ob in bpy.data.objects if ob.type == "MESH" and not ob.hide_render
-                        and ob.data.materials and all(m and eg.volume_only(m) for m in ob.data.materials))
+                        and ob.data.materials and all(m and gf.volume_only(m) for m in ob.data.materials))
     return _VOLUMES
 
 
 # ---------- reading and assembling ----------
-
-def read_exr(path, keep=None, dtype=np.float32):
-    """Layers of a multilayer EXR as {layer: HxWxC}; `keep(layer)` filters, `dtype` stores."""
-    import OpenImageIO as oiio
-    inp = oiio.ImageInput.open(str(path))
-    out = {}
-    k = 0
-    while inp.seek_subimage(k, 0):
-        spec = inp.spec()
-        names = list(spec.channelnames)
-        layers = {}
-        for i, n in enumerate(names):
-            layer, _, ch = n.rpartition(".")
-            layers.setdefault(layer or n, []).append((ch, i))
-        if keep is None or any(keep(x) for x in layers):
-            px = np.asarray(inp.read_image(k, 0, 0, len(names), "float"), np.float32)
-            px = px.reshape(spec.height, spec.width, len(names))
-            for layer, chs in layers.items():
-                if keep is not None and not keep(layer):
-                    continue
-                order = sorted(chs, key=lambda c: "RGBAXYZV".find(c[0][-1:]) if c[0][-1:] in "RGBAXYZV" else 9)
-                out[layer] = px[:, :, [i for _, i in order]].astype(dtype)
-            del px
-        k += 1
-    inp.close()
-    return out
-
 
 def feather(h, w, m):
     """Weights that fall from 1 to near 0 over m pixels toward every edge of a region."""
@@ -368,33 +339,19 @@ def data_outputs(D, cam, folder, px_scale, prefix=""):
     d = maps["depth"]
     ground = d[~sky] if (~sky).any() else d
     h, w = d.shape
-    present = {eg.HOTSPOTS[k - 1]["id"]: int((ids == k).sum()) for k in np.unique(ids) if k}
+    hot = location.table("hotspots")
+    present = {hot[k - 1]["id"]: int((ids == k).sum()) for k in np.unique(ids) if k}
     return {"depth": {"file": f"{prefix}depth.f32", "width": w, "height": h, "min_m": float(ground.min()),
                       "max_m": float(ground.max()), "sky_m": maps["far_m"], "sky_fraction": float(sky.mean())},
             "ids": f"{prefix}ids.png", "masks": {"puddle": f"{prefix}puddle.png", "wet": f"{prefix}wet.png"},
             "ids_pixels": present, "mask_stats": stats}
 
 
-def checks(G, comb, raw_total, gain):
-    def err(a, b):
-        d = np.abs(a - b)
-        return {"mean_abs": float(d.mean()), "p99_abs": float(np.percentile(d, 99)), "max_abs": float(d.max()),
-                "mean_rel": float(d.sum() / max(np.abs(b).sum(), 1e-9))}
-    total = sum(G.values())
-    out = {"raw_sum_vs_combined": err(raw_total, comb), "denoised_sum_vs_combined": err(total, comb)}
-    ref8 = gl.display_array(total * gain)
-    comb8 = gl.display_array(comb * gain)
-    d8 = np.abs(ref8.astype(np.int16) - comb8.astype(np.int16))
-    out["display_8bit_vs_combined"] = {"mean": float(d8.mean()), "p99": float(np.percentile(d8, 99)),
-                                       "max": int(d8.max()), "share_over_4": float((d8 > 4).mean())}
-    return out
-
-
 def beauty_outputs(B, groups, gain, folder, prefix, select):
     """base.exr, lg_<id>.exr (the groups that reach, or all), reference.png; returns meta."""
     G = {g: np.maximum(B[f"lg_{g}"][:, :, :3], 0.0) for g in groups}
     comb = B["combined"][:, :, :3]
-    ck = checks(G, comb, B["rawsum"][:, :, :3], gain)
+    ck, _ = gl.checks(G, comb, B["rawsum"][:, :, :3], gain)
     reach = {}
     for g in groups[1:]:
         lum = G[g] @ LUMA * gain
@@ -413,7 +370,7 @@ def beauty_outputs(B, groups, gain, folder, prefix, select):
 
 def load_beauty(path, groups):
     """A beauty region as float16 {lg_<g>, combined, rawsum}."""
-    L = read_exr(path, keep=lambda n: n.startswith(("lg_", "raw_")) or n == "combined", dtype=np.float16)
+    L = gl.read_exr(path, keep=lambda n: n.startswith(("lg_", "raw_")) or n == "combined", dtype=np.float16)
     raw = sum(L.pop(f"raw_{g}")[:, :, :3].astype(np.float32) for g in groups)
     L["rawsum"] = raw.astype(np.float16)
     for k in list(L):
@@ -432,15 +389,17 @@ def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     ap = argparse.ArgumentParser()
     ap.add_argument("--view", choices=("ids", "wide", "tiles"), required=True)
-    ap.add_argument("--layout", default=str(ROOT / "scene" / "layout.json"))
+    location.add_argument(ap)
+    ap.add_argument("--layout", default=None, help="default: the location's layout.json")
     ap.add_argument("--samples", type=int, default=64)
     ap.add_argument("--data-samples", type=int, default=DATA_SAMPLES)
-    ap.add_argument("--out", default=str(ROOT / "game"))
+    ap.add_argument("--out", default=None, help="game folder to write (default: location.game_dir())")
     ap.add_argument("--measure", action="store_true", help="render at half resolution and 8 samples, print estimates")
     ap.add_argument("--reuse", action="store_true", help="skip the renders, re-read build/views_exr")
     ap.add_argument("--only", default="", help="tiles: comma-separated hotspot ids")
     args = ap.parse_args(argv)
-    out = Path(args.out)
+    location.use(args.location)
+    out = Path(args.out) if args.out else location.game_dir()
     exr_dir = out / "build" / "views_exr"
     t0 = time.time()
 
@@ -509,7 +468,7 @@ def main():
     t = time.time()
     dres = render_regions(fo, regions, size, f"{args.view}_data", args.reuse)
     t_data = time.time() - t
-    dparts = [((r or (0, 0, *size)), read_exr(p, keep=lambda n: n in ("depth", "normal", gl.AOV_ROUGH, "index")))
+    dparts = [((r or (0, 0, *size)), gl.read_exr(p, keep=lambda n: n in ("depth", "normal", gl.AOV_ROUGH, "index")))
               for r, p, _ in dres]
     if args.view == "ids":
         D = assemble(dparts, (0, 0, *size), ("depth", "normal", gl.AOV_ROUGH, "index"), False)
@@ -518,7 +477,8 @@ def main():
         ids[sky] = 0
         gl.write_png(out / "assets" / "masks" / "ids.png", ids)
         meta = {"ids": "assets/masks/ids.png", "data_seconds": round(t_data), "data_samples": args.data_samples,
-                "ids_pixels": {eg.HOTSPOTS[k - 1]["id"]: int((ids == k).sum()) for k in np.unique(ids) if k},
+                "ids_pixels": {location.table("hotspots")[k - 1]["id"]: int((ids == k).sum())
+                               for k in np.unique(ids) if k},
                 "hotspot_objects": n_ids}
         (out / "build" / "view_ids.json").write_text(json.dumps(meta, indent=1))
         print(f"VIEWS ids done in {time.time() - t0:.0f}s: {meta['ids_pixels']}")
@@ -543,7 +503,7 @@ def main():
         dm = data_outputs(D, cam, folder, 1.0 / WIDE_FACTOR, "assets/wide/")
         B = assemble(bparts, (0, 0, *size), bchan, False)
         bm = beauty_outputs(B, groups, gain, folder, "assets/wide/", select=False)
-        meta = {"camera": eg.export_camera(cam, trace, gf.RES, gf.WIDTH_M * WIDE_FACTOR), **bm, **dm,
+        meta = {"camera": gf.camera_block(cam, trace, gf.RES, gf.WIDTH_M * WIDE_FACTOR), **bm, **dm,
                 "render": timing}
         (out / "build" / "view_wide.json").write_text(json.dumps(meta, indent=1))
     else:

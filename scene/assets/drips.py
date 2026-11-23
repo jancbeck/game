@@ -1,7 +1,7 @@
 """Falling water: streams and drip chains off the eaves, the gallows and the gatehouse, with the splashes.
 
 Place it once, at the origin, unrotated and at scale 1: `"drips": {"pos": [0, 0], "rot_z": 0}`.
-The geometry is in world meters and is made from scene/plan.json, which this module reads itself,
+The geometry is in world meters and is made from the location's plan.json, which this module reads itself,
 so it follows the props when they move. Sources (see _drips_src.py):
 
 - the cookhouse lean-to: the whole eave and the right-hand barge edge
@@ -20,15 +20,14 @@ it catches the light of the fires from any side. It casts no shadow.
 Buckets that have drips of their own (`drip_bucket*` in the plan) are left alone.
 """
 
-import json
 import math
-from pathlib import Path
+
+import location
 
 from . import _drips_geo as geo
 from . import _drips_mat as dm
 from . import _drips_src as src
 
-PLAN = Path(__file__).resolve().parent.parent / "plan.json"
 
 
 def _spouts(kit, mats, root, spouts, rng):
@@ -42,7 +41,7 @@ def _spouts(kit, mats, root, spouts, rng):
 
 def build(kit, mats, rng):
     root = kit.group("drips")
-    plan = json.loads(PLAN.read_text())
+    plan = location.plan()
     drips, spouts = src.collect(plan, rng)
 
     water, rings, wet = geo.Soup(), geo.Soup(("fade",)), geo.Soup(("fade",))

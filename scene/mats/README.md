@@ -1,7 +1,7 @@
 # Material overrides
 
 A file `<key>.py` here replaces the built-in recipe for that key in
-[../materials.py](../materials.py). Keys are the twelve in `SPECS`.
+[../materials.py](../materials.py). Keys are those in `SPECS`.
 
 ```python
 def build(mat, nt, bsdf):
@@ -11,7 +11,8 @@ def build(mat, nt, bsdf):
 The node-building helpers in `materials.py` (`_obj_coords`, `_noise`, `_ramp`,
 `_map`, `_bump`) can be imported with `from materials import _noise, ...`,
 because `scene/` is on `sys.path` during a build. Object coordinates are in
-meters, since kit.py keeps object scale at 1.
+meters, since kit.py keeps object scale at 1. A recipe that depends on the layout of the place
+reads the current location's plan with `location.plan()`.
 
 ## Scanned textures
 

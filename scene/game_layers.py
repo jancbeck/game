@@ -1,7 +1,7 @@
 """Render the static game frame in Cycles, split into light groups, with depth and surface masks.
 
     /Applications/Blender.app/Contents/MacOS/Blender --background --python scene/game_layers.py -- \
-        [--percent 100] [--samples 128] [--out game]
+        [--location courtyard] [--percent 100] [--samples 128] [--out game]
 
 Builds the static scene of game_frame.py at the 2560 x 1440 game camera and renders it once in
 Cycles with one light group per flickering source. The compositor denoises every light-group pass
@@ -27,7 +27,6 @@ The ground mist is not in the frame (game_frame.HIDDEN_PROPS); it is a flipbook.
 
 import argparse
 import json
-import math
 import sys
 import time
 from pathlib import Path
@@ -39,6 +38,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scene"))
 
 import game_frame as gf  # noqa: E402
+import location  # noqa: E402
 
 AOV_ROUGH = "rough"
 LOOK = "AgX - Punchy"
@@ -140,26 +140,31 @@ def setup_compositor(groups, exr_dir, post):
 
 # ---------- reading and writing ----------
 
-def read_layers(exr):
-    """All layers of the multilayer EXR as {layer: HxWxC float32 array}, row 0 at the top."""
+def read_exr(path, keep=None, dtype=np.float32):
+    """Layers of a multilayer EXR as {layer: HxWxC array}, row 0 at the top; `keep(layer)` filters,
+    `dtype` stores."""
     import OpenImageIO as oiio
-    inp = oiio.ImageInput.open(str(exr))
+    inp = oiio.ImageInput.open(str(path))
     if inp is None:
-        raise SystemExit(f"cannot open {exr}: {oiio.geterror()}")
+        raise SystemExit(f"cannot open {path}: {oiio.geterror()}")
     out = {}
     k = 0
     while inp.seek_subimage(k, 0):
         spec = inp.spec()
         names = list(spec.channelnames)
-        px = np.asarray(inp.read_image(k, 0, 0, len(names), "float"), np.float32)
-        px = px.reshape(spec.height, spec.width, len(names))
-        groups = {}
+        layers = {}
         for i, n in enumerate(names):
             layer, _, ch = n.rpartition(".")
-            groups.setdefault(layer or n, []).append((ch, i))
-        for layer, chs in groups.items():
-            order = sorted(chs, key=lambda c: "RGBAXYZV".find(c[0][-1:]) if c[0][-1:] in "RGBAXYZV" else 9)
-            out[layer] = px[:, :, [i for _, i in order]]
+            layers.setdefault(layer or n, []).append((ch, i))
+        if keep is None or any(keep(x) for x in layers):
+            px = np.asarray(inp.read_image(k, 0, 0, len(names), "float"), np.float32)
+            px = px.reshape(spec.height, spec.width, len(names))
+            for layer, chs in layers.items():
+                if keep is not None and not keep(layer):
+                    continue
+                order = sorted(chs, key=lambda c: "RGBAXYZV".find(c[0][-1:]) if c[0][-1:] in "RGBAXYZV" else 9)
+                out[layer] = px[:, :, [i for _, i in order]].astype(dtype)
+            del px
         k += 1
     inp.close()
     return out
@@ -223,6 +228,22 @@ def display_array(rgb, exposure=0.0):
     tmp = Path(bpy.app.tempdir or "/tmp") / "game_display_tmp.png"
     display_png(tmp, rgb, exposure)
     return np.asarray(oiio.ImageBuf(str(tmp)).get_pixels(oiio.UINT8))
+
+
+def checks(G, comb, raw_total, gain):
+    """The light-group sum against Cycles' combined pass: raw and denoised, and through the view transform."""
+    def err(a, b):
+        d = np.abs(a - b)
+        return {"mean_abs": float(d.mean()), "p99_abs": float(np.percentile(d, 99)), "max_abs": float(d.max()),
+                "mean_rel": float(d.sum() / max(np.abs(b).sum(), 1e-9))}
+    total = sum(G.values())
+    out = {"raw_sum_vs_combined": err(raw_total, comb), "denoised_sum_vs_combined": err(total, comb)}
+    ref8 = display_array(total * gain)
+    comb8 = display_array(comb * gain)
+    d8 = np.abs(ref8.astype(np.int16) - comb8.astype(np.int16))
+    out["display_8bit_vs_combined"] = {"mean": float(d8.mean()), "p99": float(np.percentile(d8, 99)),
+                                       "max": int(d8.max()), "share_over_4": float((d8 > 4).mean())}
+    return out, d8
 
 
 # ---------- depth and masks ----------
@@ -320,13 +341,15 @@ def depth_and_masks(L, cam, out, near=1.0, far=200.0):
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     ap = argparse.ArgumentParser()
-    ap.add_argument("--layout", default=str(ROOT / "scene" / "layout.json"))
+    location.add_argument(ap)
+    ap.add_argument("--layout", default=None, help="default: the location's layout.json")
     ap.add_argument("--samples", type=int, default=None)
     ap.add_argument("--percent", type=int, default=100)
-    ap.add_argument("--out", default=str(ROOT / "game"))
+    ap.add_argument("--out", default=None, help="game folder to write (default: location.game_dir())")
     ap.add_argument("--reuse", action="store_true", help="skip the render, re-read build/layers.exr")
     args = ap.parse_args(argv)
-    out = Path(args.out)
+    location.use(args.location)
+    out = Path(args.out) if args.out else location.game_dir()
     for d in ("assets/layers", "assets/masks", "build"):
         (out / d).mkdir(parents=True, exist_ok=True)
 
@@ -357,7 +380,7 @@ def main():
         bpy.ops.render.render(write_still=True)
     t_render = time.time() - t1
     exr = sorted(exr_dir.glob("layers*.exr"))[-1]
-    L = read_layers(exr)
+    L = read_exr(exr)
     print("LAYERS read", exr, sorted(L))
 
     gain = 2.0 ** exposure
@@ -365,21 +388,9 @@ def main():
     G = {g: np.maximum(L[f"lg_{g}"][:, :, :3], 0.0) for g in groups}
     total = sum(G.values())
     raw_total = sum(L[f"raw_{g}"][:, :, :3] for g in groups)
-
-    def err(a, b):
-        d = np.abs(a - b)
-        return {"mean_abs": float(d.mean()), "p99_abs": float(np.percentile(d, 99)), "max_abs": float(d.max()),
-                "mean_rel": float(d.sum() / max(np.abs(b).sum(), 1e-9))}
-    checks = {"raw_groups_vs_noisy_combined_identity": "Cycles combined is denoised; raw groups are not",
-              "raw_sum_vs_combined": err(raw_total, comb),
-              "denoised_sum_vs_combined": err(total, comb)}
-    # display-referred check: the same picture through Blender's view transform
-    ref8 = display_array(total * gain)
-    comb8 = display_array(comb * gain)
-    d8 = np.abs(ref8.astype(np.int16) - comb8.astype(np.int16))
-    checks["display_8bit_vs_combined"] = {"mean": float(d8.mean()), "p99": float(np.percentile(d8, 99)),
-                                          "max": int(d8.max()), "share_over_4": float((d8 > 4).mean())}
-    print("LAYERS checks", json.dumps(checks, indent=1))
+    ck, d8 = checks(G, comb, raw_total, gain)
+    ck = {"raw_groups_vs_noisy_combined_identity": "Cycles combined is denoised; raw groups are not", **ck}
+    print("LAYERS checks", json.dumps(ck, indent=1))
 
     lay = out / "assets" / "layers"
     write_exr(lay / "base.exr", G["base"] * gain)
@@ -401,7 +412,7 @@ def main():
                     "anchor_blender": list(gf.anchor(by_id[g]))} for g in groups[1:]],
         "reference": "assets/layers/reference.png",
         "reference_post": "assets/layers/reference_post.png",
-        "depth": depth_meta, "mask_stats": mask_stats, "checks": checks,
+        "depth": depth_meta, "mask_stats": mask_stats, "checks": ck,
         "render": {"samples": samples, "percent": args.percent, "seconds": round(t_render),
                    "resolution": [comb.shape[1], comb.shape[0]], "exr": str(exr)},
     }

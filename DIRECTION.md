@@ -1,6 +1,6 @@
 # Direction
 
-What this scene is aiming for. The README covers how the loop works; this
+What this scene is aiming for. The README and docs/ cover how the work is done; this
 file covers where it should go. The tools are means and can be replaced. The
 goal is the fixed part.
 
@@ -90,7 +90,7 @@ this function as well as against the 1.8 m scale figures.
   a thin water film over grey stone; rain streaks are faint clear water; water
   stains under the crenels are damp stone, not black. Timber boards vary per
   board. The check views (scale, plan, eye) and the videos use the faster
-  EEVEE preview in `scene/layout_preview.json`.
+  EEVEE preview in `locations/courtyard/layout_preview.json`.
 - **Site:** the castle stands on a rock. A mound rises to the wall feet on the
   north and east; on the south the rock ends in a 10 m cliff, which is why the
   south side has only a breast-high parapet. The commander's hall (palas)
@@ -108,7 +108,7 @@ this function as well as against the 1.8 m scale figures.
   and trees move; the soundtrack places each source in the world.
 - **Open issues:** the stable and garderobe are hidden from the main camera;
   the cliff reads poorly in the haze.
-- **Game:** a Godot 4.7 location in `game/` (README, "Game (Godot)"): a
+- **Game:** a Godot 4.7 location in `game/` ([docs/codebase.md](docs/codebase.md)): a
   2560×1440 Cycles frame split into a base and one light group per flickering
   source, composited live with the videos' flicker curves and the still's
   post; flipbooks for flames, smoke and embers; live rain, puddle ripples and

@@ -52,14 +52,13 @@ channels:
 Object coordinates are meters because kit.py keeps object scale at 1.
 """
 
-import json
 import math
 import types
 import zlib
-from pathlib import Path
 
 import numpy as np
 
+import location
 from mats import _ground_mud as gm
 
 # ---------------------------------------------------------------- sett look
@@ -187,7 +186,7 @@ LANE_REACH = 12.0  # meters along the lane over which its wear fades
 # ---------------------------------------------------------------- plan and sites
 def _plan():
     try:
-        return json.loads((Path(__file__).resolve().parents[1] / "plan.json").read_text())
+        return location.plan()
     except (OSError, ValueError):
         return {}
 

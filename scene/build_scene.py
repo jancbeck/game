@@ -1,17 +1,20 @@
-"""Build the courtyard from scene/plan.json and render one frame.
+"""Build a location from its plan.json and render one frame.
 
     /Applications/Blender.app/Contents/MacOS/Blender --background --python scene/build_scene.py -- \
-        --out renders/iter_003.png [--view ref|plan|eye] [--check-scale] [--save-blend scene/courtyard.blend]
+        --out renders/iter_003.png [--location courtyard] [--view ref|plan|eye] [--check-scale] \
+        [--layout locations/courtyard/layout_preview.json] [--percent 50]
 
-plan.json is the castle in meters, designed for realism. trace.json holds the
-orthographic camera matched to the reference, used by the default `ref` view.
+plan.json is the place in meters, designed for realism. trace.json holds the orthographic
+camera matched to the reference, used by the default `ref` view. The files come from
+locations/<location>/ (scene/location.py).
 
 Views:
   ref   the reference camera; compare against ref/courtyard.webp
-  plan  straight down, to judge the layout as a floor plan
-  eye   a person standing in the courtyard looking at the gate
+  plan  straight down, to judge the layout as a floor plan (location.json views.plan)
+  eye   a person standing in the courtyard (location.json views.eye)
 
---check-scale adds 1.8 m cyan figures next to the props.
+--check-scale adds 1.8 m cyan figures next to the props. `build_world()` is the shared scene
+build that game_frame.py uses too.
 """
 
 import argparse
@@ -30,27 +33,31 @@ sys.path.insert(0, str(ROOT / "scene"))
 
 import assets  # noqa: E402
 import kit  # noqa: E402
+import location  # noqa: E402
 import terrain  # noqa: E402
 from materials import Materials  # noqa: E402
+from planlib import entries, height, inside_polygon, resolve_block  # noqa: E402
 
 LIGHT_SCALE = 1.0
 
 
 # ---------- cameras ----------
 
-def camera_ref(spec, res):
-    """Orthographic camera aimed so that pixel `center_px` sees the world origin."""
+def ortho_camera(spec, still_res, ortho_scale, sensor_fit=None):
+    """The traced orthographic camera, shifted so that pixel `center_px` of a `still_res` image sees
+    the world origin, `ortho_scale` metres wide. A frame of another size keeps that image centre."""
     th, ps = math.radians(spec["elevation_deg"]), math.radians(spec["yaw_deg"])
     s = spec["px_per_m"]
     view = Vector((math.cos(th) * math.sin(ps), math.cos(th) * math.cos(ps), -math.sin(th)))
     right = Vector((math.cos(ps), -math.sin(ps), 0))
     up = Vector((math.sin(th) * math.sin(ps), math.sin(th) * math.cos(ps), math.cos(th)))
     cu, cv = spec["center_px"]
-    # shift the camera so the image center is `center_px`, not the frame center
-    offset = right * ((res[0] / 2 - cu) / s) + up * ((cv - res[1] / 2) / s)
+    offset = right * ((still_res[0] / 2 - cu) / s) + up * ((cv - still_res[1] / 2) / s)
     data = bpy.data.cameras.new("cam")
     data.type = "ORTHO"
-    data.ortho_scale = res[0] / s
+    data.ortho_scale = ortho_scale
+    if sensor_fit:
+        data.sensor_fit = sensor_fit
     data.clip_end = 500
     cam = bpy.data.objects.new("cam", data)
     cam.rotation_euler = (math.pi / 2 - th, 0, -ps)
@@ -59,23 +66,28 @@ def camera_ref(spec, res):
     return cam
 
 
-def camera_plan(res):
+def camera_ref(spec, res):
+    """The reference camera at the still's own size."""
+    return ortho_camera(spec, res, res[0] / spec["px_per_m"])
+
+
+def camera_plan(view):
     data = bpy.data.cameras.new("cam")
     data.type = "ORTHO"
-    data.ortho_scale = 34
+    data.ortho_scale = view["ortho_scale"]
     data.clip_end = 500
     cam = bpy.data.objects.new("cam", data)
-    cam.location = (0.5, -3.0, 100)
+    cam.location = view["location"]
     return cam
 
 
-def camera_eye(res):
+def camera_eye(view):
     data = bpy.data.cameras.new("cam")
-    data.lens = 24
+    data.lens = view["lens"]
     data.clip_end = 500
     cam = bpy.data.objects.new("cam", data)
-    cam.location = (-2.0, -9.0, 1.65)
-    target = Vector((-0.5, 3.0, 2.6))
+    cam.location = view["location"]
+    target = Vector(view["target"])
     cam.rotation_euler = (target - cam.location).to_track_quat("-Z", "Y").to_euler()
     return cam
 
@@ -88,10 +100,6 @@ def install_camera(cam, res):
 
 
 # ---------- architecture ----------
-
-def height(value, heights):
-    return heights[value] if isinstance(value, str) else value
-
 
 PERCHES = []  # merlon tops (x, y, z, rot_z) where crows can sit
 FOOTPRINTS = []  # (center, half size, rot_z rad, top z) of every block, to drop buried perches
@@ -114,11 +122,7 @@ def build_block(name, b, mats, heights, merlon):
     # h_offset lowers a block by a few mm where it meets another of the same height, so the two tops are
     # not coplanar: a path tracer shades a face that lies inside another solid as black
     h = height(b["h"], heights) + b.get("h_offset", 0.0)
-    if "from" in b:
-        # wall given by its center line from -> to and a thickness
-        a, c = Vector((*b["from"], 0)), Vector((*b["to"], 0))
-        b = dict(b, center=list((a + c) / 2)[:2], size=[(c - a).length + b["t"] * 0.5, b["t"]],
-                 rot_z=math.degrees(math.atan2(c.y - a.y, c.x - a.x)))
+    b = resolve_block(b)
     w, d = b["size"]
     rot = math.radians(b.get("rot_z", 0))
     cx, cy = b["center"]
@@ -321,10 +325,6 @@ def place_asset(key, mats, loc, rot_z_deg, scale=1.0, seed=0):
     return root
 
 
-def entries(section):
-    return [(k, v) for k, v in section.items() if not k.startswith("_")]
-
-
 def build_props(plan, mats, check_scale):
     holes = []
     heights = plan["heights"]
@@ -354,9 +354,8 @@ def build_props(plan, mats, check_scale):
         place_asset(f"crow#{i}", mats, Vector((x, y, z)), rot, crows.get("scale", 1.0), seed=200 + i)
     for i, (x, y, z, rot) in enumerate(crows.get("points", [])):
         place_asset(f"crow#p{i}", mats, Vector((x, y, z)), rot, crows.get("scale", 1.0), seed=230 + i)
-    flier = "crow_flying" if "crow_flying" in assets.available() else "crow"
     for i, (x, y, z, rot) in enumerate(crows.get("flying", [])):
-        place_asset(f"{flier}#{i}", mats, Vector((x, y, z)), rot, 1.0, seed=250 + i)
+        place_asset(f"crow_flying#{i}", mats, Vector((x, y, z)), rot, 1.0, seed=250 + i)
 
     if check_scale:
         for i, (x, y, rot) in enumerate(plan["humans"]["points"]):
@@ -601,10 +600,10 @@ def build_rain(spec, cam_yaw_deg, platform, mats, rng, clear=None):
     # splashes: a few flecks thrown up and out around each impact point
     bm = bmesh.new()
     n = spec.get("splashes", 0)
-    poly = [Vector((x, y, 0)) for x, y in platform]
+    poly = [Vector((x, y)) for x, y in platform]
     for _ in range(n):
         x, y = rng.uniform(x0, x1), rng.uniform(y0, y1)
-        z = 0.0 if _inside(x, y, poly) else terrain.ground_z(x, y)
+        z = 0.0 if inside_polygon(x, y, poly) else terrain.ground_z(x, y)
         c = Vector((x, y, z + 0.005))
         for k in range(rng.randint(3, 6)):
             a = rng.uniform(0, 2 * math.pi)
@@ -621,16 +620,6 @@ def build_rain(spec, cam_yaw_deg, platform, mats, rng, clear=None):
     me.materials.append(mat)
     ob.visible_shadow = False
     bpy.context.collection.objects.link(ob)
-
-
-def _inside(x, y, poly):
-    """Point-in-polygon (even-odd) on the XY plane."""
-    inside = False
-    for i in range(len(poly)):
-        a, b = poly[i], poly[(i + 1) % len(poly)]
-        if (a.y > y) != (b.y > y) and x < a.x + (y - a.y) * (b.x - a.x) / (b.y - a.y):
-            inside = not inside
-    return inside
 
 
 def render(out_path, spec, passes=False):
@@ -678,38 +667,52 @@ def render(out_path, spec, passes=False):
         print("passes ->", exr)
 
 
-def main():
+def build_world(plan, layout, check_scale=False):
+    """Everything but the camera, haze, rain and post: sky and moon, blocks, props, ground."""
     global LIGHT_SCALE
-    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--plan", default=str(ROOT / "scene" / "plan.json"))
-    ap.add_argument("--trace", default=str(ROOT / "scene" / "trace.json"))
-    ap.add_argument("--layout", default=str(ROOT / "scene" / "layout.json"))
-    ap.add_argument("--out", default=str(ROOT / "renders" / "render.png"))
-    ap.add_argument("--view", choices=["ref", "plan", "eye"], default="ref")
-    ap.add_argument("--check-scale", action="store_true")
-    ap.add_argument("--save-blend", default=None)
-    ap.add_argument("--passes", action="store_true", help="also write depth, normal and mist to <out>.passes.exr")
-    args = ap.parse_args(argv)
-
-    plan = json.loads(Path(args.plan).read_text())
-    terrain.use_plan(plan)
-    trace = json.loads(Path(args.trace).read_text())
-    layout = json.loads(Path(args.layout).read_text())
     LIGHT_SCALE = layout.get("prop_light_scale", 1.0)
-    res = layout["render"]["resolution"]
-
+    PERCHES.clear()
+    FOOTPRINTS.clear()
+    terrain.reset()
     bpy.ops.wm.read_factory_settings(use_empty=True)
     mats = Materials()
     build_environment(layout["environment"])
     for name, b in entries(plan["blocks"]):
         build_block(name, b, mats, plan["heights"], plan["merlon"])
-    holes = build_props(plan, mats, args.check_scale)
+    holes = build_props(plan, mats, check_scale)
     build_ground(mats, plan, holes)
+    return mats
 
+
+def main():
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    ap = argparse.ArgumentParser()
+    location.add_argument(ap)
+    ap.add_argument("--plan", default=None, help="plan.json to build instead of the location's")
+    ap.add_argument("--layout", default=None, help="default: the location's layout.json")
+    ap.add_argument("--out", default=str(ROOT / "renders" / "render.png"))
+    ap.add_argument("--view", choices=["ref", "plan", "eye"], default="ref")
+    ap.add_argument("--check-scale", action="store_true")
+    ap.add_argument("--percent", type=int, default=None, help="render size in percent (overrides the layout)")
+    ap.add_argument("--save-blend", default=None)
+    ap.add_argument("--passes", action="store_true", help="also write depth, normal and mist to <out>.passes.exr")
+    args = ap.parse_args(argv)
+    location.use(args.location)
+    if args.plan:
+        location.override("plan.json", args.plan)
+
+    plan = location.plan()
+    trace = location.load("trace.json")
+    layout = json.loads(Path(args.layout).read_text()) if args.layout else location.load("layout.json")
+    if args.percent:
+        layout["render"]["percent"] = args.percent
+    res = layout["render"]["resolution"]
+    views = location.table("views")
+
+    mats = build_world(plan, layout, args.check_scale)
     cam = {"ref": lambda: camera_ref(trace["camera"], res),
-           "plan": lambda: camera_plan(res),
-           "eye": lambda: camera_eye(res)}[args.view]()
+           "plan": lambda: camera_plan(views["plan"]),
+           "eye": lambda: camera_eye(views["eye"])}[args.view]()
     install_camera(cam, res)
     setup_atmosphere(layout["environment"])
     build_rain(layout.get("rain"), trace["camera"]["yaw_deg"], plan["platform"]["polygon"],

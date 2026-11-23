@@ -34,13 +34,13 @@ at z / (2 gz - 1), so the distance below its own top edge needs no plan data.
 Merlons, parapets and caps are small boxes. They are darker than the wall below them.
 """
 
-import json
 import random
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _scan  # noqa: E402
+import location  # noqa: E402
 
 PERIOD = 1.4  # height in m of one set of courses
 COURSES = 5  # courses per period: 28 cm on average
@@ -304,7 +304,7 @@ def _ramp(nt, fac, stops, constant=False):
 
 def _plan():
     try:
-        return json.loads((Path(__file__).resolve().parents[1] / "plan.json").read_text())
+        return location.plan()
     except (OSError, ValueError):
         return {}
 

@@ -1,7 +1,7 @@
 """Ground dressing for the whole courtyard: the foot of every wall, and litter on the floor.
 
 One prop with its root at the origin of the world; all geometry is in world meters. It reads
-scene/plan.json itself, so it needs no per-wall entries. Place it once, last in "props"
+the location's plan.json itself, so it needs no per-wall entries. Place it once, last in "props"
 (the prop list is built in order, and the footprints of the props before it are kept clear):
 
     "ground_dressing": {"pos": [0.0, 0.0], "rot_z": 0}
@@ -24,18 +24,18 @@ piles of dung, and a few loose setts at the rim of the holes.
 Nothing here knows a camera. Everything stays below 25 cm, except tufts of dead grass.
 """
 
-import json
 import math
-from pathlib import Path
 
 import bpy
 import numpy as np
 from mathutils import Vector, noise
 
+import location
+from planlib import inside_polygon as _inside_polygon
+
 from . import _tube
 from .grass_tuft import _blades
 
-PLAN_PATH = Path(__file__).resolve().parents[1] / "plan.json"
 STEP = 0.07  # meters between samples along a wall
 OFFSET = 0.10  # the sample point lies this far out from the face
 MIN_RUN = 0.45  # shorter runs are dropped
@@ -149,14 +149,6 @@ def _in_rect(x, y, r, grow=0.0):
     c, s = math.cos(rot), math.sin(rot)
     dx, dy = x - cx, y - cy
     return abs(dx * c + dy * s) < hx + grow and abs(-dx * s + dy * c) < hy + grow
-
-
-def _inside_polygon(x, y, poly):
-    inside = False
-    for (x0, y0), (x1, y1) in zip(poly, poly[1:] + poly[:1]):
-        if (y0 > y) != (y1 > y) and x < x0 + (y - y0) * (x1 - x0) / (y1 - y0):
-            inside = not inside
-    return inside
 
 
 class _Run:
@@ -531,7 +523,7 @@ def _object(mesh, name, mat, root, attr=None, values=None, flat=False):
 
 def build(kit, mats, rng):
     root = kit.group("ground_dressing")
-    plan = json.loads(PLAN_PATH.read_text())
+    plan = location.plan()
     maps = _maps(plan)
     nz = _Noise(rng)
     hard, soft = _prop_footprints()

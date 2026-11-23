@@ -1,7 +1,7 @@
 """Ground mist: a thin, patchy layer of rain mist lying on the courtyard floor.
 
 Place it once, at the origin, unrotated and at scale 1: `"ground_mist": {"pos": [0, 0], "rot_z": 0}`.
-It reads the floor polygon (`platform.polygon`) from scene/plan.json itself.
+It reads the floor polygon (`platform.polygon`) from the location's plan.json itself.
 
 The layer is a volume (Principled Volume) in a box over the floor's bounding box, from just under
 the floor up to 0.55 m. EEVEE evaluates a volume object over its whole bounding box, so the shape
@@ -24,15 +24,15 @@ before every frame (see `_fit_volume_range`), and the same handler scales the de
 orthographic camera, because a steep view crosses far less of a thin layer than a standing person's.
 """
 
-import json
 import math
-from pathlib import Path
 
 import bpy
 from bpy.app.handlers import persistent
 from mathutils import Vector
 
-PLAN = Path(__file__).resolve().parent.parent / "plan.json"
+import location
+from planlib import inside_polygon as _inside
+
 
 TOP = 0.55                    # layer height above the floor, meters
 BELOW = 0.05                  # box starts this far below the floor, so the floor is inside it
@@ -87,15 +87,6 @@ def _dist_to_edge(px, py, poly):
         t = max(0.0, min(1.0, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)))
         best = min(best, math.hypot(px - ax - t * dx, py - ay - t * dy))
     return best
-
-
-def _inside(px, py, poly):
-    inside = False
-    for i in range(len(poly)):
-        (ax, ay), (bx, by) = poly[i], poly[(i + 1) % len(poly)]
-        if (ay > py) != (by > py) and px < ax + (py - ay) * (bx - ax) / (by - ay):
-            inside = not inside
-    return inside
 
 
 def _mask_image(poly, x0, y0, w, h):
@@ -209,7 +200,7 @@ def _material(img, x0, y0, w, h):
 
 def build(kit, mats, rng):
     root = kit.group("ground_mist")
-    poly = [tuple(p) for p in json.loads(PLAN.read_text())["platform"]["polygon"]]
+    poly = [tuple(p) for p in location.plan()["platform"]["polygon"]]
     xs, ys = [p[0] for p in poly], [p[1] for p in poly]
     x0, x1, y0, y1 = min(xs) - 0.5, max(xs) + 0.5, min(ys) - 0.5, max(ys) + 0.5
     w, h = x1 - x0, y1 - y0

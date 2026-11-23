@@ -13,7 +13,7 @@ import math
 
 from mathutils import Vector
 
-from ._sweep import blade, curve, ribbons, sweep
+from ._sweep import blade, ribbons, sweep
 from .crow import head_and_beak, make_tf, tag_vane, tail_fan
 
 LIGHTS = []

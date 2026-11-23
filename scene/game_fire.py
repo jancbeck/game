@@ -1,16 +1,16 @@
 """Fire flipbooks from Mantaflow fire simulations, rendered in EEVEE at the game camera.
 
     /Applications/Blender.app/Contents/MacOS/Blender --background --python scene/game_fire.py -- \
-        [--only fire_basket,...] [--out game] [--frames 72] [--quick] [--bake-only] [--reuse]
+        [--location courtyard] [--only fire_basket,...] [--out game] [--frames 72] [--quick] [--bake-only] [--reuse]
 
 --bake-only runs the simulations without touching the GPU; --reuse renders from earlier bakes whose
 settings match (build/fire/cache_<fire>/stamp.json), so a look change costs about 2 minutes.
 
-Builds the static scene of game_frame.py once. For every open fire in FIRES it bakes a gas
+Builds the static scene of game_frame.py once. For every open fire in location.json `fires` it bakes a gas
 simulation (fuel and smoke) whose emitter is the fire's own fuel (coals, logs, torch head, oven
 coal bed), with a light wind that gusts like anim.gust() and, for the oven, the chamber walls
 and roof as colliders. Then it renders the baked grids (the cache's VDB files as a Volume object) in EEVEE at twice the game frame's pixel density, with every
-static object as a holdout, and writes two flipbooks per fire in the round-19 format:
+static object as a holdout, and writes two flipbooks per fire in the flipbook format of docs/pipeline.md:
 
   assets/flipbooks/<fire>_flame.png      main frame density (the 2x render, averaged 2 x 2)
   assets/flipbooks/<fire>_flame@2.png    2x density, for the zoom tiles
@@ -48,6 +48,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scene"))
 
 import anim  # noqa: E402
+import location  # noqa: E402
 
 FPS = 24
 WARMUP = 30            # frames before the fire has reached its height and the first smoke has left
@@ -56,23 +57,6 @@ EMIT_POW = 2.0
 SMOKE_DENSITY = 150.0   # absorption per metre per unit of the simulation's smoke density
 EDGE = (0.06, 0.22)      # flame values over which a tongue's rim goes from clear to lit
 CELL_RATE_S = 2.8e-6   # measured bake seconds per cell per frame (M1 Pro, gas with fire)
-
-# Per fire: the domain around the fuel's bounding box (pad -x, +x, -y, +y, below, height above the
-# fuel top), the voxel size, the wind (Blender force-field strength; toward anim.WIND_YAW), the
-# fuel settings, and the brightness of the brightest flame pixels (luminance, before the exposure).
-# `chamber`: the fire burns in an oven chamber of that height over its coal bed, open to the front
-# (-y): walls, back and roof are colliders.
-FIRES = {
-    "fire_basket": dict(pad=(0.15, 0.35, 0.20, 0.20), below=0.10, height=1.15, voxel=0.0140, wind=0.10,
-                        fuel=2.2, burn=0.42, beta=3.0, vort=0.20, flame_vort=1.2, noise=0.20, smoke=0.55,
-                        peak=1.0, emit_from=0.84),
-    "passage_torch": dict(pad=(0.16, 0.20, 0.17, 0.17), below=0.03, height=0.70, voxel=0.0100, wind=0.02,
-                          fuel=3.0, burn=0.40, beta=3.5, vort=0.30, flame_vort=1.5, noise=0.30, smoke=0.6,
-                          peak=1.8, emit_from=None, surf=0.035, temp=(1500.0, 2700.0)),
-    "cookhouse_oven": dict(pad=(0.12, 0.12, 0.30, 0.05), below=0.01, height=0.62, voxel=0.0100, wind=0.0,
-                           fuel=1.6, burn=0.50, beta=2.6, vort=0.20, flame_vort=1.2, noise=0.30, smoke=0.5,
-                           peak=1.4, emit_from=None, chamber=0.34),
-}
 
 
 # ---------- simulation ----------
@@ -354,27 +338,6 @@ def fire_material(name, size, temp_k=TEMP_K):
 
 # ---------- rendering ----------
 
-def holdout_static(keep):
-    """Every visible static mesh becomes a plain holdout (see game_flipbooks.Stage)."""
-    hold = bpy.data.materials.new("fire_holdout")
-    hold.use_nodes = True
-    nt = hold.node_tree
-    nt.nodes.clear()
-    h = nt.nodes.new("ShaderNodeHoldout")
-    o = nt.nodes.new("ShaderNodeOutputMaterial")
-    nt.links.new(h.outputs[0], o.inputs["Surface"])
-    for ob in bpy.data.objects:
-        if ob.type in ("MESH", "CURVE") and not ob.hide_render and ob.visible_camera and ob not in keep:
-            if not ob.material_slots:
-                ob.data.materials.append(hold)
-            for slot in ob.material_slots:
-                slot.link = "OBJECT"
-                slot.material = hold
-    for ob in bpy.data.objects:
-        if ob.type == "LIGHT":
-            ob.hide_render = True
-
-
 def setup_eevee(sc, res2):
     sc.render.engine = "BLENDER_EEVEE"
     sc.render.film_transparent = True
@@ -498,7 +461,8 @@ def half(f):
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     ap = argparse.ArgumentParser()
-    ap.add_argument("--layout", default=str(ROOT / "scene" / "layout.json"))
+    location.add_argument(ap)
+    ap.add_argument("--layout", default=None, help="default: the location's layout.json")
     ap.add_argument("--only", default=None)
     ap.add_argument("--frames", type=int, default=72, help="loop length in frames (24 fps)")
     ap.add_argument("--fade", type=int, default=18)
@@ -506,13 +470,14 @@ def main():
     ap.add_argument("--quick", action="store_true", help="coarser voxels and a short loop, for tests")
     ap.add_argument("--bake-only", action="store_true", help="stop after the simulations (no GPU use)")
     ap.add_argument("--reuse", action="store_true", help="render from earlier bakes with the same settings")
-    ap.add_argument("--out", default=str(ROOT / "game"))
+    ap.add_argument("--out", default=None, help="game folder to write (default: location.game_dir())")
     args = ap.parse_args(argv)
+    location.use(args.location)
     import game_flipbooks as fb
     import game_frame as gf
-    import game_layers as gl
 
-    out = Path(args.out)
+    out = Path(args.out) if args.out else location.game_dir()
+    FIRES = {k: v for k, v in location.table("fires").items() if not k.startswith("_")}
     tmp = out / "build" / "fire"
     for d in ("assets/flipbooks", "build/fire"):
         (out / d).mkdir(parents=True, exist_ok=True)
@@ -581,7 +546,10 @@ def main():
     for name in ("haze",):
         if bpy.data.objects.get(name):
             bpy.data.objects[name].hide_render = True
-    holdout_static({v[0] for v in doms.values()})
+    fb.holdout_static({v[0] for v in doms.values()}, "fire_holdout")
+    for ob in bpy.data.objects:
+        if ob.type == "LIGHT":
+            ob.hide_render = True
     setup_eevee(sc, res2)
     meta_path = out / "build" / "fire_flipbooks.json"
     meta = json.loads(meta_path.read_text()) if meta_path.exists() and args.only else {}
@@ -633,11 +601,7 @@ def main():
         for suffix, fr in (("", [half(f) for f in loop2]), ("@2", loop2)):
             eid = f"{fid}_flame{suffix}"
             img, cols, rows, cw, ch = fb.atlas(fr)
-            lit_px = img[:, :, 3] > 0.01
-            peak = float(np.percentile(img[:, :, :3][lit_px], 99.9)) if lit_px.any() else 1.0
-            scale = max(1.0, math.ceil(peak * 4) / 4)
-            png = np.concatenate([fb.srgb_encode(img[:, :, :3] / scale), np.clip(img[:, :, 3:4], 0, 1)], axis=2)
-            gl.write_png(out / "assets" / "flipbooks" / f"{eid}.png", (png * 255 + 0.5).astype(np.uint8))
+            scale = fb.write_atlas(out / "assets" / "flipbooks" / f"{eid}.png", img)
             meta[eid] = {"id": eid, "atlas": f"assets/flipbooks/{eid}.png", "cols": cols, "rows": rows,
                          "frames": n, "fps": float(FPS), "loop": True, "rect": main_rect, "cell": [cw, ch],
                          "blend": "premul", "encoding": "srgb", "scale": scale, "depth": None,

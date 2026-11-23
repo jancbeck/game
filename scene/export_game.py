@@ -1,44 +1,34 @@
-"""Export the courtyard for the real-time game in game/: camera, layers, flipbooks, walkable space.
+"""Export a location for the real-time game: camera, layers, flipbooks, walkable space.
 
-Three steps, each its own Blender run (the two renders take long and use the GPU):
+    /Applications/Blender.app/Contents/MacOS/Blender --background --python scene/export_game.py -- \
+        [--location courtyard] [--out game]
 
-    B=/Applications/Blender.app/Contents/MacOS/Blender
-    $B --background --python scene/game_layers.py       # Cycles frame, light groups, depth, masks
-    $B --background --python scene/game_flipbooks.py    # flames, smoke, embers, ground mist
-    $B --background --python scene/game_views.py -- --view ids|wide|tiles   # zoom views, hotspot ids
-    $B --background --python scene/export_game.py       # data; merges the steps above
-
-The first steps write their file lists to game/build/layers.json, flipbooks.json and
-view_<view>.json; the fire flipbooks of game/build/fire_flipbooks.json replace entries by id.
+The last step of the game export (scripts/game.py final runs them all; docs/pipeline.md). The
+render steps write their file lists to <out>/build/layers.json, flipbooks.json and
+view_<view>.json; the fire flipbooks of <out>/build/fire_flipbooks.json replace entries by id.
 This script builds the scene with the game camera (scene/game_frame.py) and writes:
 
-  game/assets/proxy.glb        invisible proxy geometry: walls (the gate passage open), prop obstacles,
-                               the floor
-  game/assets/walk.glb         walkable surfaces only, one material per surface type (scene/game_walk.py)
-  game/assets/crow.glb         one crow with body, head, tail, wing_l and wing_r nodes
-  game/data/scene.json         camera, depth, layers, masks, views, flipbooks, crows, walk, lights
-  game/data/hotspots.json      interactable objects: name, look text, click volume, stand point
+  <out>/assets/proxy.glb        invisible proxy geometry: walls (the gate passage open), prop obstacles,
+                                the floor
+  <out>/assets/walk.glb         walkable surfaces only, one material per surface type (scene/game_walk.py)
+  <out>/assets/crow.glb         one crow with body, head, tail, wing_l and wing_r nodes
+  <out>/data/scene.json         camera, depth, layers, masks, views, flipbooks, crows, walk, lights
+  <out>/data/hotspots.json      interactable objects: name, look text, click volume, stand point
 
-Coordinates. plan.json and Blender are Z-up: X east, Y north, Z up. Godot is Y-up with -Z
-forward. Every point and direction goes through the same rotation as the glTF exporter uses:
-
-    godot (x, y, z) = blender (x, z, -y)
-
-so north is Godot -Z, and the glTF files, the camera, the lights and the hotspots share one frame.
+Points and directions are in Godot axes (game_frame.g).
 """
 
 import argparse
 import json
 import math
 import shutil
-import struct
 import sys
 import time
 from pathlib import Path
 
 import bpy
 import numpy as np
-from mathutils import Euler, Matrix, Vector
+from mathutils import Euler, Vector
 from mathutils.geometry import tessellate_polygon
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -48,17 +38,9 @@ import anim_crows  # noqa: E402
 import build_scene as bs  # noqa: E402
 import game_frame as gf  # noqa: E402
 import game_walk  # noqa: E402
-
-GAME = ROOT / "game"
-
-# Blender Z-up -> Godot Y-up, the same rotation the glTF exporter applies (+Y up, -Z forward)
-TO_GODOT = Matrix(((1, 0, 0), (0, 0, 1), (0, -1, 0)))
-
-
-def g(v):
-    """Blender point or direction -> Godot [x, y, z]."""
-    return [round(c, 5) for c in TO_GODOT @ Vector(v)]
-
+import location  # noqa: E402
+from game_frame import g, prop_parts, world_verts  # noqa: E402
+from planlib import entries, height, inside_polygon, resolve_block  # noqa: E402
 
 # body band for obstacles: anything with geometry between these heights blocks walking
 BAND = (0.25, 1.8)
@@ -66,36 +48,6 @@ BAND = (0.25, 1.8)
 NOT_OBSTACLES = {"grate", "drips", "ground_mist", "ground_dressing", "age_dressing", "road", "debris",
                  "straw_pile", "base_dressing", "gate_door", "palas", "west_ditch", "treeline", "tree",
                  "dead_bush", "grass_tuft", "drip_bucket_well", "ladder"}
-# materials of effects: no collision, no depth, no click volume
-EFFECT_MATS = ("smoke", "fire", "flame", "ember", "spark", "mist", "haze", "steam", "drip", "plume", "rain_")
-EFFECT_EXACT = {"rain", "glow"}
-
-
-def volume_only(mat):
-    """A material that is a volume (smoke, fog) with no surface: invisible as a solid."""
-    if not mat.use_nodes or not mat.node_tree:
-        return False
-    outs = [n for n in mat.node_tree.nodes if n.type == "OUTPUT_MATERIAL"]
-    return bool(outs) and all(not o.inputs["Surface"].is_linked and o.inputs["Volume"].is_linked for o in outs)
-
-
-def is_effect(ob):
-    mats = [m for m in ob.data.materials if m] if ob.type == "MESH" else []
-    if not mats:
-        return False
-    return all(volume_only(m) or m.name.lower() in EFFECT_EXACT
-               or any(e in m.name.lower() for e in EFFECT_MATS) and m.name.lower() != "rainwater" for m in mats)
-
-
-def world_verts(ob):
-    me = ob.data
-    co = np.empty(len(me.vertices) * 3, dtype=np.float64)
-    me.vertices.foreach_get("co", co)
-    co = co.reshape(-1, 3)
-    m = np.array(ob.matrix_world)
-    return co @ m[:3, :3].T + m[:3, 3]
-
-
 def hull2d(pts):
     """Convex hull (counter-clockwise) of 2D points, monotone chain."""
     pts = sorted(set((round(float(x), 4), round(float(y), 4)) for x, y in pts))
@@ -117,47 +69,7 @@ def hull2d(pts):
 
 
 def inside(x, y, poly):
-    return bs._inside(x, y, [Vector((px, py, 0)) for px, py in poly])
-
-
-# ---------- build ----------
-
-def prop_parts(key):
-    root = bpy.data.objects.get(f"prop_{key}")
-    if root is None:
-        return None, []
-    return root, [o for o in root.children_recursive if o.type == "MESH" and not is_effect(o)]
-
-
-# ---------- camera ----------
-
-def export_camera(cam, trace, res=gf.RES, width_m=gf.WIDTH_M):
-    mw = cam.matrix_world
-    rot = mw.to_3x3().normalized()
-    spec = trace["camera"]
-    info = gf.camera_info(spec, res, width_m)
-    return {
-        "_doc": "Orthographic game camera. basis columns are the camera's local +X (right), +Y (up), "
-                "+Z (back; it looks along -Z), already in Godot axes. size is the frame width in meters "
-                "(Godot keep_aspect = KEEP_WIDTH). The image-centre shift is baked into origin.",
-        "origin": g(mw.translation),
-        "basis_x": g(rot.col[0]), "basis_y": g(rot.col[1]), "basis_z": g(rot.col[2]),
-        "ortho_width_m": width_m, "ortho_height_m": round(info["height_m"], 5),
-        "px_per_m": round(info["px_per_m"], 5),
-        "resolution": list(res),
-        "near": 1.0, "far": 200.0,
-        "blender": {"location": list(mw.translation), "rotation_euler_xyz": list(cam.rotation_euler),
-                    "ortho_scale": width_m, "elevation_deg": spec["elevation_deg"],
-                    "yaw_deg": spec["yaw_deg"], "px_per_m": info["px_per_m"],
-                    "world_origin_px": [round(c, 2) for c in info["center_px"]]},
-    }
-
-
-def to_px(cam, p):
-    """Blender world point -> [x, y] pixel of the game frame (row 0 at the top)."""
-    from bpy_extras.object_utils import world_to_camera_view
-    v = world_to_camera_view(bpy.context.scene, cam, Vector(p))
-    return [round(v.x * gf.RES[0], 1), round((1 - v.y) * gf.RES[1], 1)]
+    return inside_polygon(x, y, [Vector((px, py)) for px, py in poly])
 
 
 # ---------- proxy geometry ----------
@@ -167,12 +79,9 @@ def block_boxes(plan):
     out = []
     heights = plan["heights"]
     base = heights["lower_ward"]
-    for name, b in bs.entries(plan["blocks"]):
-        h = bs.height(b["h"], heights) + b.get("h_offset", 0.0)
-        if "from" in b:
-            a, c = Vector((*b["from"], 0)), Vector((*b["to"], 0))
-            b = dict(b, center=list((a + c) / 2)[:2], size=[(c - a).length + b["t"] * 0.5, b["t"]],
-                     rot_z=math.degrees(math.atan2(c.y - a.y, c.x - a.x)))
+    for name, b in entries(plan["blocks"]):
+        h = height(b["h"], heights) + b.get("h_offset", 0.0)
+        b = resolve_block(b)
         out.append((name, b["center"], (b["size"][0] / 2, b["size"][1] / 2), math.radians(b.get("rot_z", 0)),
                     base, h))
     return out
@@ -202,7 +111,7 @@ def obstacle_hulls(plan):
     stays its own collider and a cart stays one."""
     platform = plan["platform"]["polygon"]
     out = []
-    for key, p in bs.entries(plan["props"]):
+    for key, p in entries(plan["props"]):
         if key.split("#")[0] in NOT_OBSTACLES or not inside(*p["pos"], platform):
             continue
         _, parts = prop_parts(key)
@@ -262,7 +171,7 @@ def bs_vault_top():
     return GD.SPRING + GD.HALF
 
 
-def export_proxies(plan):
+def export_proxies(plan, out):
     coll = bpy.data.collections.new("proxies")
     bpy.context.scene.collection.children.link(coll)
     objs = []
@@ -290,7 +199,7 @@ def export_proxies(plan):
         if f.normal.z < 0:
             f.flip()
     objs.append(floor)
-    export_glb(objs, GAME / "assets" / "proxy.glb")
+    export_glb(objs, out / "assets" / "proxy.glb")
     return {"walls": len(walls), "prop_obstacles": len(hulls)}, hulls
 
 
@@ -308,7 +217,7 @@ def export_glb(objs, path, materials="NONE"):
 def walk_obstacles(plan, z):
     """Footprints of prop parts that stand in the body band above a walk at height z."""
     out = []
-    items = bs.entries(plan["props"]) + bs.entries(plan["mounted"])
+    items = entries(plan["props"]) + entries(plan["mounted"])
     for key, _ in items:
         if key.split("#")[0] in NOT_OBSTACLES or key.startswith("lit_door"):
             continue
@@ -323,7 +232,7 @@ def walk_obstacles(plan, z):
     return out
 
 
-def export_walk(plan, hulls):
+def export_walk(plan, hulls, out):
     coll = bpy.data.collections.new("walk")
     bpy.context.scene.collection.children.link(coll)
     boxes = block_boxes(plan)
@@ -334,7 +243,7 @@ def export_walk(plan, hulls):
     walks, walk_info = game_walk.wall_walks(plan, boxes, coll, walk_obstacles(plan, game_walk.WALK_TOP))
     obs = [floor, stairs] + ([walks] if walks else [])
     renamed = game_walk.surface_materials(obs)
-    export_glb(obs, GAME / "assets" / "walk.glb", materials="EXPORT")
+    export_glb(obs, out / "assets" / "walk.glb", materials="EXPORT")
     for ob in obs:
         for f in ob.data.polygons:
             name = game_walk.SURFACES[f.material_index]
@@ -364,14 +273,9 @@ def export_walk(plan, hulls):
 
 # ---------- crows ----------
 
-PERCH_NAMES = {0: "south_parapet_merlon", 1: "gallows_beam", 2: "cart", 3: "well_roof", 4: "trough",
-               5: "forge_roof", 6: "gatehouse_merlon_w", 7: "ground_brazier", 8: "gatehouse_merlon_e",
-               9: "ground_cart", 10: "gallows_beam_e", 11: "west_curtain_merlon_s", 12: "west_curtain_merlon_n",
-               13: "east_chamfer_merlon", 14: "south_parapet_w", 15: "nw_tower_merlon", 16: "cookhouse_roof"}
-
-
-def export_crows(plan):
-    """crow.glb (one perched crow, folded wings, pivots at the joints) and the perch list."""
+def export_crows(plan, out):
+    """crow.glb (one perched crow, folded wings, pivots at the joints) and the perch list, with the
+    plan's crow points named by location.json `perch_names`."""
     import random
     from assets import crow as crow_asset
     mats = bs.Materials()
@@ -416,12 +320,13 @@ def export_crows(plan):
         if ob.type == "MESH":
             ob.data.materials.clear()
             ob.data.materials.append(mat)
-    export_glb(objs, GAME / "assets" / "crow.glb", materials="EXPORT")
+    export_glb(objs, out / "assets" / "crow.glb", materials="EXPORT")
     head_h = names and perched.head.matrix_world.translation.z
 
+    names = location.table("perch_names")
     perches = []
     for i, (x, y, z, rot) in enumerate(plan["crows"]["points"]):
-        perches.append({"id": PERCH_NAMES.get(i, f"plan_{i}"), "pos": g((x, y, z)), "yaw": float(rot),
+        perches.append({"id": names[i] if i < len(names) else f"plan_{i}", "pos": g((x, y, z)), "yaw": float(rot),
                         "kind": "ground" if z < 0.1 else "prop"})
     taken = [Vector(p[:3]) for p in plan["crows"]["points"]]
     k = 0
@@ -436,7 +341,7 @@ def export_crows(plan):
                 "pivots sit at the neck, the tail base and the shoulders.",
         "model": "assets/crow.glb", "head_height_m": round(float(head_h), 3),
         "perches": perches,
-        "start": [PERCH_NAMES[i] for i in range(len(plan["crows"]["points"])) if i in PERCH_NAMES],
+        "start": [names[i] for i in range(len(plan["crows"]["points"])) if i < len(names)],
     }
 
 
@@ -469,121 +374,7 @@ def export_lights(plan):
     return out
 
 
-# ---------- hotspots ----------
-
-HOTSPOTS = [
-    dict(id="gate", name="Gate", anchor="gate_door", stand=(-1.15, 1.7),
-         # from the arch ring back to the barred leaves, which hang 1.3-1.8 m into the passage
-         volume=dict(center=(-1.15, 3.85, 2.25), size=(3.4, 2.4, 4.5), rot=0),
-         text="Oak leaves, barred from inside since the bell for vespers. The portcullis has not come "
-              "down in eleven winters; the windlass pawl is rusted open and nobody has put in for a new "
-              "one. The porter's torch keeps the passage honest. Whatever comes up the road at night "
-              "knocks, and waits."),
-    dict(id="fire_basket", name="Fire basket", anchor="brazier", stand=(0.05, -0.2), min_h=1.5,
-         text="Iron basket on splayed legs, three logs of wet larch hissing in it. It is the only fire "
-              "the gate watch is allowed, and it is there so the man on watch can see a face before he "
-              "lifts the bar, not to warm him. The smoke goes where the wind says. Tonight that is into "
-              "the shelter."),
-    dict(id="bell", name="Gate bell", anchor="obj:bell", stand=(1.6, 1.05),
-         volume=dict(center=(1.85, 2.45, 2.45), size=(0.7, 0.7, 2.4), rot=0),
-         text="A bronze bell no bigger than a helmet, on a bracket above the watch shelter. The rope comes "
-              "down through the roof boards to a knot at shoulder height. Three strokes for riders, "
-              "continuous for fire. The knot is black and smooth: somebody pulls it every hour to prove "
-              "he is awake."),
-    dict(id="well", name="Well", anchor="well", stand=(-4.6, -8.15),
-         text="Rubble drum, windlass, a shingle roof missing a few shingles. Water stands half a metre "
-              "under the rim tonight; in August it is ten. The bucket rope was spliced twice this year. "
-              "Everything in this yard drinks from here, horses first, men after, the cook before both."),
-    dict(id="cart", name="Handcart", anchor="cart", stand=(-1.3, -3.0),
-         text="Two-wheeled handcart, tipped on its shafts, sacks and a rope coil left in the bed. The left "
-              "tyre is worn through to the felloe and the axle wants grease. It brought up the flour from "
-              "the village on Tuesday. Nobody has unloaded the last two sacks, and they are getting wet."),
-    dict(id="cookhouse", name="Cookhouse", anchor="shed", stand=(-6.3, -1.75),
-         text="A lean-to against the north-west tower: oven in front, hearth at the back under a stone "
-              "hood. Bread, pease pottage, salt pork on feast days. The cook keeps the store door key on a "
-              "string round his neck and counts the onions. The roof leaks over the table, so the table "
-              "has moved."),
-    dict(id="forge", name="Forge", anchor="forge", stand=(2.9, -9.0),
-         text="The hearth is banked for the night: grey ash, a few coals breathing under it. Anvil on an "
-              "oak stump, quench tub, horseshoes on the shelf. The smith shoes the garrison's four horses "
-              "and mends hinges, pot hooks and spear heads. He has not made a new blade here in years. "
-              "Iron costs money."),
-    dict(id="gallows", name="Gallows", anchor="gallows", stand=(4.3, -3.15),
-         text="Boarded scaffold, two posts, a beam, a rope left hanging. It stands where the whole yard has "
-              "to walk past it. It has been used twice in living memory, both times for deserters. The "
-              "trapdoor bolt is oiled more often than the gate hinges."),
-    dict(id="stable", name="Stable door", anchor="stable", stand=(7.8, -6.3),
-         # the open front and hitching rail only: the box around the whole stable reaches the
-         # east curtain, whose inner face shows above the south-east curtain
-         volume=dict(center=(8.4, -6.3, 1.4), size=(1.6, 3.8, 2.8), rot=0),
-         text="Two stalls under a lean-to against the east wall, hay in the loft over the mangers, oat bin "
-              "with a stone on the lid against rats. One horse in, head down. The other went out with the "
-              "dispatch rider at noon and is not back."),
-    dict(id="tool_rack", name="Tool rack", anchor="tool_rack", stand=(-4.0, 1.45),
-         text="Spade, shovel, hay fork, mattock, rake and a besom, under their own small roof. Every iron "
-              "edge is rusted and every handle is worn dark where hands go. The besom is the newest thing "
-              "in the rack. Somebody sweeps the gate passage every morning, whether or not anyone comes."),
-    dict(id="trough", name="Trough", anchor="trough", stand=(-7.2, -8.6),
-         text="Plank trough on two stones, full to a hand below the rim with rain. Leaves, a scrap of board, "
-              "green scum at the waterline. The horses drink from it and the men wash in it, in that "
-              "order, which is why the men wash quickly."),
-    dict(id="guardroom", name="Guardroom door", anchor="lit_door", stand=(3.55, 1.0),
-         text="Lit from inside: the guardroom hearth. Off-watch men sleep in there in their boots. The door "
-              "sticks in wet weather and has to be shouldered, so it is left a hand open, and the yard "
-              "can hear the dice."),
-]
-
-
-def obb_of(parts, rot):
-    """Box around the parts in a frame turned by rot about Z: (center xyz, size xyz)."""
-    v = np.concatenate([world_verts(o) for o in parts])
-    c, s = math.cos(-rot), math.sin(-rot)
-    lx = v[:, 0] * c - v[:, 1] * s
-    ly = v[:, 0] * s + v[:, 1] * c
-    lo = np.array([lx.min(), ly.min(), v[:, 2].min()])
-    hi = np.array([lx.max(), ly.max(), v[:, 2].max()])
-    mid = (lo + hi) / 2
-    cx = mid[0] * math.cos(rot) - mid[1] * math.sin(rot)
-    cy = mid[0] * math.sin(rot) + mid[1] * math.cos(rot)
-    return (cx, cy, mid[2]), tuple(hi - lo)
-
-
-def export_hotspots(plan):
-    out = []
-    for h in HOTSPOTS:
-        anchor = h["anchor"]
-        if "volume" in h:
-            v = h["volume"]
-            center, size, rot = v["center"], v["size"], math.radians(v["rot"])
-        else:
-            root, parts = prop_parts(anchor)
-            rot = root.rotation_euler.z
-            parts = [o for o in parts if not o.name.startswith(("cut_", "hole_"))]
-            center, size = obb_of(parts, rot)
-            # cap tall props: smoke stacks and roofs need not be clickable sky
-            if size[2] > 4.5:
-                center = (center[0], center[1], 2.25)
-                size = (size[0], size[1], 4.5)
-            # low props with flames above them: the flames are clickable too
-            if size[2] < h.get("min_h", 0):
-                z0 = center[2] - size[2] / 2
-                center = (center[0], center[1], z0 + h["min_h"] / 2)
-                size = (size[0], size[1], h["min_h"])
-        if anchor.startswith("obj:"):
-            pos = bpy.data.objects[anchor[4:]].matrix_world.translation
-        else:
-            pos = bpy.data.objects[f"prop_{anchor}"].matrix_world.translation
-        sx, sy = h["stand"]
-        out.append({
-            "id": h["id"], "name": h["name"], "text": h["text"],
-            "position": g(pos),
-            # the box is turned about the vertical axis; Godot's yaw is the same angle (Z-up -> Y-up)
-            "volume": {"center": g(center), "size": [size[0], size[2], size[1]], "yaw_rad": rot},
-            "stand": g((sx, sy, 0.0)),
-            "plan": {"stand_xy": [sx, sy]},
-        })
-    return out
-
+# ---------- zoom views ----------
 
 def export_views(build):
     """The zoom views written by game_views.py: wide intro view and the 2x tiles."""
@@ -613,32 +404,36 @@ def export_views(build):
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     ap = argparse.ArgumentParser()
-    ap.add_argument("--layout", default=str(ROOT / "scene" / "layout.json"))
+    location.add_argument(ap)
+    ap.add_argument("--layout", default=None, help="default: the location's layout.json")
+    ap.add_argument("--out", default=None, help="game folder to write (default: location.game_dir())")
     args = ap.parse_args(argv)
+    location.use(args.location)
+    out = Path(args.out) if args.out else location.game_dir()
 
     t0 = time.time()
     for d in ("assets", "data", "build"):
-        (GAME / d).mkdir(parents=True, exist_ok=True)
+        (out / d).mkdir(parents=True, exist_ok=True)
     plan, trace, layout, cam = gf.build(args.layout)
     print(f"EXPORT built scene in {time.time() - t0:.0f}s")
 
-    cam_spec = export_camera(cam, trace)
-    hotspots = export_hotspots(plan)
+    cam_spec = gf.camera_block(cam, trace)
+    hotspots = gf.hotspots()
     for h in hotspots:
-        h["screen_px"] = to_px(cam, (h["plan"]["stand_xy"][0], h["plan"]["stand_xy"][1], 0.0))
-    counts, hulls = export_proxies(plan)
-    walk = export_walk(plan, hulls)
-    crows = export_crows(plan)
+        h["screen_px"] = gf.to_px(cam, (h["plan"]["stand_xy"][0], h["plan"]["stand_xy"][1], 0.0))
+    counts, hulls = export_proxies(plan, out)
+    walk = export_walk(plan, hulls, out)
+    crows = export_crows(plan, out)
     srcs, _ = gf.sources()
     lights = export_lights(plan)
     owner = {li.name: d["id"] for d in srcs for li in d["lights"]}
     for li in lights:
         li["group"] = owner.get(li["name"], "base")
 
-    build = GAME / "build"
+    build = out / "build"
     layers = json.loads((build / "layers.json").read_text())
     flip = json.loads((build / "flipbooks.json").read_text()) if (build / "flipbooks.json").exists() else {}
-    # the fire agent's flipbooks (fire flames, embers, smoke and their "@2" zoom versions) replace by id
+    # the fire flipbooks of game_fire.py (flames and their "@2" zoom versions) replace entries by id
     fire = build / "fire_flipbooks.json"
     if fire.exists():
         extra = json.loads(fire.read_text())
@@ -654,11 +449,8 @@ def main():
         f.pop("seconds", None)
     # runtime-loaded raw files: keep the Godot editor from importing them
     for d in ("assets", "build"):
-        (GAME / d / ".gdignore").write_text("")
-    old = GAME / "assets" / "background.png"
-    if old.exists():
-        old.unlink()
-    audio = GAME / "assets" / "audio"
+        (out / d / ".gdignore").write_text("")
+    audio = out / "assets" / "audio"
     audio.mkdir(exist_ok=True)
     for name in ("rain_bed_t1_loop", "brazier_t1_loop"):
         src = ROOT / "audio" / "sfx" / "stable-audio-3" / "norm" / f"{name}.wav"
@@ -677,7 +469,7 @@ def main():
     scene = {
         "_doc": "Written by scene/export_game.py. Godot axes: godot (x, y, z) = blender (x, z, -y). Pixels: "
                 "the 2560 x 1440 game frame, row 0 at the top.",
-        "conversion": {"godot_from_blender": [list(r) for r in TO_GODOT], "meters": 1.0},
+        "conversion": {"godot_from_blender": [list(r) for r in gf.TO_GODOT], "meters": 1.0},
         "camera": cam_spec,
         "depth": layers["depth"],
         "background": layers["reference"],
@@ -696,8 +488,8 @@ def main():
         "checks": {"layers": layers["checks"], "mask_stats": layers["mask_stats"], "render": layers["render"],
                    "views": view_checks},
     }
-    (GAME / "data" / "scene.json").write_text(json.dumps(scene, indent=1))
-    (GAME / "data" / "hotspots.json").write_text(json.dumps(hotspots, indent=1, ensure_ascii=False))
+    (out / "data" / "scene.json").write_text(json.dumps(scene, indent=1))
+    (out / "data" / "hotspots.json").write_text(json.dumps(hotspots, indent=1, ensure_ascii=False))
     print(f"EXPORT done in {time.time() - t0:.0f}s: {counts}, {len(lights)} lights, {len(hotspots)} hotspots, "
           f"walk {walk['area_m2']} m2, {len(crows['perches'])} perches, {len(flipbooks)} flipbooks")
 

@@ -15,7 +15,7 @@ open side for drawing water is -Y; place it with rot_z 0 so the roof slope faces
 import math
 
 import bpy
-from mathutils import Euler, Matrix, Vector
+from mathutils import Euler, Vector
 
 from . import _sweep
 from . import bucket as bucket_mod

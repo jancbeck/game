@@ -1,5 +1,5 @@
 {
-  "_doc": "Look settings: render, world light, prop light, post-processing. The castle is in scene/plan.json, the camera in scene/trace.json.",
+  "_doc": "Look settings: render, world light, prop light, post-processing. The castle is in plan.json, the camera in trace.json.",
   "render": {
     "resolution": [
       1536,

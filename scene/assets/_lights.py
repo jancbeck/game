@@ -17,21 +17,19 @@ and turns with the prop. Lights cast shadows, and the scene's shadow budget is t
 LIGHTS entries.
 """
 
-import json
-from pathlib import Path
-
 import bpy
 
-_LAYOUT = Path(__file__).resolve().parent.parent / "layout.json"
+import location
+
 _scale = None
 
 
 def light_scale():
-    """`prop_light_scale` from layout.json (1.0 when it is missing)."""
+    """`prop_light_scale` from the location's layout.json (1.0 when it is missing)."""
     global _scale
     if _scale is None:
         try:
-            _scale = float(json.loads(_LAYOUT.read_text()).get("prop_light_scale", 1.0))
+            _scale = float(location.load("layout.json").get("prop_light_scale", 1.0))
         except (OSError, ValueError):
             _scale = 1.0
     return _scale

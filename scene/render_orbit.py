@@ -8,7 +8,7 @@ frames in the same Blender process.
 
 Camera: the `ref` camera (orthographic, 38 deg elevation, trace.json) at the
 main render's resolution turns 360 deg counter-clockwise around a vertical
-axis through the courtyard centre PIVOT, keeping elevation and distance. The
+axis through the courtyard centre PIVOT (location.json views.centre), keeping elevation and distance. The
 first and last frame are the main render's framing. The yaw follows a
 smootherstep curve: it starts and lands at rest, with no step in speed or
 acceleration. Mid-turn the frame eases (weight sin^2(pi t)) to centre on the
@@ -40,7 +40,7 @@ Options:
   --res W H            resolution (default: layout.json, the main render's size);
                        a different aspect changes the framing
   --only i,j,..        render only these frame indices
-  --layout PATH        render layout (default: scene/layout_preview.json, the EEVEE look;
+  --layout PATH        render layout (default: the location's layout_preview.json, the EEVEE look;
                        Cycles per frame is too slow for a video)
   --samples N          EEVEE render samples (default 32, half of layout.json: the
                        per-frame rain draw and the Kuwahara pass hide the extra noise)
@@ -52,7 +52,6 @@ Options:
 """
 
 import argparse
-import json
 import math
 import sys
 import time
@@ -64,9 +63,11 @@ import numpy as np
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scene"))
 
+import location  # noqa: E402
 import orbit_audio  # noqa: E402
+from descent import smootherstep  # noqa: E402
 
-PIVOT = (0.5, -3.0)     # courtyard centre, scene/plan.json
+PIVOT = tuple(location.table("views")["centre"])
 CAM_DIST = 45.0         # camera_ref's distance along the view axis
 DRIFT_POS = 0.05        # m, peak camera drift
 DRIFT_TILT = 0.25       # deg, peak camera tilt drift
@@ -76,10 +77,6 @@ NEAR_CLEAR = 1.5        # m: no rain streaks closer than this to the camera
 
 
 # ---------- camera move ----------
-
-def smootherstep(t):
-    return t * t * t * (t * (6 * t - 15) + 10)
-
 
 def yaw_deg(t):
     """Turn angle at time fraction t (0..1): at rest at both ends."""
@@ -121,7 +118,8 @@ def parse_args():
     ap.add_argument("--res", type=int, nargs=2, default=None)
     ap.add_argument("--even-yaw", action="store_true")
     ap.add_argument("--only", default=None)
-    ap.add_argument("--layout", default=str(ROOT / "scene" / "layout_preview.json"))
+    location.add_argument(ap)
+    ap.add_argument("--layout", default=None)
     ap.add_argument("--samples", type=int, default=32)
     ap.add_argument("--volume-samples", type=int, default=None)
     ap.add_argument("--no-raytracing", action="store_true")
@@ -129,6 +127,8 @@ def parse_args():
     ap.add_argument("--audio-only", action="store_true")
     ap.add_argument("--no-anim", action="store_true")
     args = ap.parse_args(argv)
+    location.use(args.location)
+    args.layout = args.layout or str(location.path("layout_preview.json"))
     defaults = {"orbit": ("orbit", 480, 20.0), "descent": ("descent", 384, 16.0)}[args.move]
     args.out_dir = args.out_dir or str(ROOT / "renders" / defaults[0])
     args.frames = args.frames or defaults[1]
@@ -171,7 +171,8 @@ def build(args):
             bs.bpy = bpy
 
     bs.build_rain, bs.render = capture_rain, settings_only
-    sys.argv = [sys.argv[0], "--", "--out", str(Path(args.out_dir) / "_unused.png"), "--layout", args.layout]
+    sys.argv = [sys.argv[0], "--", "--out", str(Path(args.out_dir) / "_unused.png"), "--layout", args.layout,
+                "--location", location.name()]
     bs.main()
     bs.build_rain, bs.render = build_rain, render
     return captured

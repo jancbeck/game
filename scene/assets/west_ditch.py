@@ -34,7 +34,6 @@ y = -17 and 15. To keep a plan entry on the skin, give it `"z": ground(x, y)` fr
 `PATROL_LANTERN = False` leaves out the lantern and its light.
 """
 
-from . import _ditch_field as F
 from . import _ditch_fog
 from . import _ditch_ground as G
 from . import _ditch_plants

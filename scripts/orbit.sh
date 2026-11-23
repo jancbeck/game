@@ -10,7 +10,8 @@
 #
 # Frames already in the output folder are skipped, so an interrupted run resumes
 # where it stopped. Delete the folder (or pass --overwrite) after changing the scene.
-# Writes <out-dir>/frame_NNNN.png, <out-dir>/orbit.wav and <out-dir>.mp4.
+# Writes <out-dir>/frame_NNNN.png, <out-dir>/orbit.wav and <out-dir>.mp4. The render goes through
+# the GPU queue (scripts/gpu.py).
 set -e
 cd "$(dirname "$0")/.."
 
@@ -33,8 +34,9 @@ for (( i = 1; i <= $#args; i++ )); do
 done
 
 blender=/Applications/Blender.app/Contents/MacOS/Blender
-$blender --background --python-exit-code 1 --python scene/render_orbit.py -- "$@" 2>&1 \
-  | grep --line-buffered -E "^ORBIT|Traceback|Error:" | grep --line-buffered -v "Not freed memory"
+python3 scripts/gpu.py run --name "${GAME_LOCATION:-courtyard}/video/${move}" -- \
+  $blender --background --python-exit-code 1 --python scene/render_orbit.py -- "$@" 2>&1 \
+  | grep --line-buffered -E "^ORBIT|^GPU|Traceback|Error:" | grep --line-buffered -v "Not freed memory"
 echo "render,${move} ${frames} frames,,${SECONDS},$(date +%Y-%m-%dT%H:%M:%S)" >> timings.csv
 
 # the rendered rate is frames / duration; the output is always 24 fps, so a

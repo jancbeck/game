@@ -1,4 +1,4 @@
-"""Where water leaves the buildings: the drip points of assets/drips.py, read from scene/plan.json.
+"""Where water leaves the buildings: the drip points of assets/drips.py, read from the location's plan.json.
 
 Nothing is typed in twice. Every prop that sheds water is found in the plan by name, placed with its
 own position and rotation, and its eave line is taken from the prop's own module (the shed's

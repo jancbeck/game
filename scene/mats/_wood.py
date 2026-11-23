@@ -4,8 +4,8 @@ Rain is falling, so every material built on this file shares one idea of "wet":
 
 - Soak: wood out in the rain is darker, browner and more saturated than dry wood. Wood under a
   roof or the gate vault stays drier. "Under cover" is read from the same boxes that stop rain
-  streaks (`rain.sheltered` in layout.json) plus the small roofs of the weapon rack and the well
-  (scene/plan.json), so there is one definition of shelter.
+  streaks (`rain.sheltered` in layout.json) plus the small roof of the well (plan.json), so
+  there is one definition of shelter.
 - Ground wetness: world height near the floor, with a ragged top edge (splash line).
 - Rain runoff: vertical streaks in world space, so they run down on every part, rotated or not.
 - Film on top: up-facing surfaces carry a glossy film of water (a clear coat), nearly closed in
@@ -37,16 +37,13 @@ edges (`edge_amount` above zero). Merged meshes share one bounding box, so there
 grain follows the longest edge of the whole mesh and the edge wear sits on the outer corners only.
 """
 
-import json
-from pathlib import Path
-
 import bpy
 
 import _scan
+import location
 
-_SCENE = Path(__file__).resolve().parent.parent
-# half extents (x, y, z) of the small roofs that are not in layout.json: weapon rack, well
-_SMALL_ROOFS = {"weapon_rack": (0.95, 0.75, 2.1), "well": (1.25, 1.0, 2.0)}
+# half extents (x, y, z) of the small roofs that are not in layout.json
+_SMALL_ROOFS = {"well": (1.25, 1.0, 2.0)}
 # the roofs themselves are in the rain: boxes under a lean-to are cut off below the eaves
 # (the lowest is the stable's, at 2.2 m); a box taller than a lean-to is a vault and keeps its height
 UNDER_EAVE = 2.1
@@ -228,13 +225,13 @@ def shelters():
     """Boxes ((x0, x1), (y0, y1), (z0, z1)) in world meters where rain does not fall."""
     boxes = []
     try:
-        for b in json.loads((_SCENE / "layout.json").read_text())["rain"]["sheltered"]:
+        for b in location.load("layout.json")["rain"]["sheltered"]:
             (x0, x1), (y0, y1), (z0, z1) = b
             boxes.append(((x0, x1), (y0, y1), (z0, z1 if z1 > VAULT_HEIGHT else min(z1, UNDER_EAVE))))
     except (OSError, KeyError, ValueError):
         pass
     try:
-        props = json.loads((_SCENE / "plan.json").read_text())["props"]
+        props = location.plan()["props"]
         for key, p in props.items():
             half = _SMALL_ROOFS.get(key.split("#")[0])
             if half and not key.startswith("_"):

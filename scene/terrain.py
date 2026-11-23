@@ -4,7 +4,7 @@ The castle stands on a low natural mound. Far out, the ground is the rolling mud
 (z = -3) and the country around it. Close to the north, east and south-east walls it rises in a
 concave talus to 1.0-1.7 m above the lower ward at the wall foot, so the battered plinths of the
 walls and towers stand in a slope that follows their outline. The distance is measured to the
-footprints of the tall blocks in plan.json, so the slope follows any change of the walls.
+footprints of the tall blocks in the location's plan.json, so the slope follows any change of the walls.
 
 The mound is left out in two places:
 
@@ -23,14 +23,13 @@ west beyond the west ditch. This is why the south side needs only a breast-high 
 terrain shows bare rock instead of mud.
 """
 
-import json
 import math
 import random
-from pathlib import Path
 
 from mathutils import Vector, noise
 
-PLAN_PATH = Path(__file__).resolve().parent / "plan.json"
+import location
+from planlib import entries, height
 
 FOOT = 1.35        # mean height of the mound at the wall foot above the plain ground, meters
 FOOT_VAR = 0.35    # its variation along the walls
@@ -63,23 +62,20 @@ def _off():
     return _CACHE["off"]
 
 
-def use_plan(plan):
-    """Measure the mound from this plan instead of scene/plan.json (build_scene's --plan)."""
+def reset():
+    """Forget the measured walls, so the next call reads the location's plan again."""
     _CACHE.pop("rects", None)
-    _CACHE["plan"] = plan
 
 
 def _rects():
     """Footprints of the tall blocks: (cx, cy, half w, half d, cos, sin)."""
     if "rects" not in _CACHE:
-        plan = _CACHE.get("plan") or json.loads(PLAN_PATH.read_text())
+        plan = location.plan()
         heights = plan["heights"]
         lw = heights["lower_ward"]
         out = []
-        for name, b in plan["blocks"].items():
-            if name.startswith("_"):
-                continue
-            h = heights[b["h"]] if isinstance(b["h"], str) else b["h"]
+        for name, b in entries(plan["blocks"]):
+            h = height(b["h"], heights)
             if h - lw <= MIN_BLOCK:
                 continue
             if "from" in b:

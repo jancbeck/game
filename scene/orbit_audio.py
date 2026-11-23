@@ -13,7 +13,7 @@ Rain bed: four decorrelated layers of the rain loops (time offsets, swapped chan
 the drop transients flattened, a low-pass at 3.8 kHz plus a high-shelf cut, a wash through the
 courtyard reverb and a widened side channel. It is heard from far above, not from the ground.
 
-Point sources (`SOURCES`, positions from scene/plan.json): fire basket, forge hearth and
+Point sources (`SOURCES`, positions from the courtyard's plan.json): fire basket, forge hearth and
 hammer, gatehouse spouts, roof rain on the stable, shed and watch shelter, and one-shots
 (`CUES`) for the horse and the crows on the gallows and the battlements. Each one is heard
 from the camera with:
@@ -41,7 +41,6 @@ API:
 """
 
 import argparse
-import json
 import math
 import sys
 import wave
@@ -51,6 +50,8 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scene"))
+
+import location  # noqa: E402
 
 SFX = ROOT / "audio" / "sfx" / "stable-audio-3" / "norm"
 RATE = 44100
@@ -184,9 +185,9 @@ def listener(n, frames=480, duration=20.0, res=None, move="orbit"):
     descent.pose (the descent).
     """
     import render_orbit as ro
-    trace = json.loads((ROOT / "scene" / "trace.json").read_text())["camera"]
+    trace = location.load("trace.json")["camera"]
     if res is None:
-        res = json.loads((ROOT / "scene" / "layout_preview.json").read_text())["render"]["resolution"]
+        res = location.load("layout_preview.json")["render"]["resolution"]
     if move == "descent":
         return _descent_listener(n, frames, duration, res)
     th, ps, s = math.radians(trace["elevation_deg"]), math.radians(trace["yaw_deg"]), trace["px_per_m"]
@@ -220,7 +221,7 @@ def listener(n, frames=480, duration=20.0, res=None, move="orbit"):
 
 def _descent_listener(n, frames, duration, res):
     import descent
-    width0 = res[0] / json.loads((ROOT / "scene" / "trace.json").read_text())["camera"]["px_per_m"]
+    width0 = res[0] / location.load("trace.json")["camera"]["px_per_m"]
     # the point the camera looks at, where its view meets the descent's focus path (z of the ground)
     focus = lambda loc, view: loc + view * (-loc[2] / view[2]) if view[2] < -0.2 else loc + view * 12.0
     secs = np.linspace(0, n / RATE, max(2, int(n / RATE * 200)))

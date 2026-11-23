@@ -23,13 +23,16 @@ at rest. pose(t) is pure numpy so the soundtrack (orbit_audio.py) can follow
 the same path without Blender.
 """
 
-import json
 import math
+import sys
 from pathlib import Path
 
 import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scene"))
+
+import location  # noqa: E402
 
 D_START = 400.0          # m: far enough that the long lens looks nearly orthographic
 SENSOR = 36.0            # mm, Blender's default sensor width (fit to the image width)
@@ -37,9 +40,10 @@ PITCH_LATE = 0.85        # fraction of the move before the pitch levels out: the
 FOCUS_Z = 3.0            # m: height of the plane where the start matches the main frame (wall middles)
 MIST_GAIN_TOP = 4.0     # assets/ground_mist.ORTHO_GAIN: the mist gain of the main view
 VOLUME_DEPTH = (60.0, 80.0)   # m in front of and behind the focus point where EEVEE computes the haze
-EYE_POS = (-2.0, -9.0, 1.65)      # build_scene.camera_eye
-EYE_TARGET = (-0.5, 3.0, 2.6)
-EYE_LENS = 24.0
+_EYE = location.table("views")["eye"]      # build_scene.camera_eye
+EYE_POS = tuple(_EYE["location"])
+EYE_TARGET = tuple(_EYE["target"])
+EYE_LENS = float(_EYE["lens"])
 
 
 def smootherstep(t):
@@ -53,7 +57,7 @@ def _direction(yaw, pitch):
 
 
 def _ends(res):
-    trace = json.loads((ROOT / "scene" / "trace.json").read_text())["camera"]
+    trace = location.load("trace.json")["camera"]
     th, ps, s = math.radians(trace["elevation_deg"]), math.radians(trace["yaw_deg"]), trace["px_per_m"]
     view = _direction(ps, -th)
     right = np.array([math.cos(ps), -math.sin(ps), 0.0])
@@ -121,7 +125,7 @@ class Descent:
 
 
 if __name__ == "__main__":
-    res = json.loads((ROOT / "scene" / "layout_preview.json").read_text())["render"]["resolution"]
+    res = location.load("layout_preview.json")["render"]["resolution"]
     for t in np.linspace(0, 1, 21):
         loc, view, lens = pose(t, res)
         pitch = math.degrees(math.asin(view[2]))
