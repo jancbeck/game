@@ -187,33 +187,120 @@ material is developed in its own file (see
 
 ## Game (Godot)
 
-`game/` is a Godot 4.7 project: the first playable slice on top of the
-pre-rendered still. [scene/export_game.py](scene/export_game.py) builds the
-scene in Blender and writes `game/assets/` and `game/data/`:
-
-- the main camera, converted to Godot axes: Godot (x, y, z) = Blender (x, z, -y);
-- the background still and a float32 depth image (`depth.f32`, metres along
-  the camera axis);
-- `proxy.glb`: wall and tower boxes, prop footprint hulls and the walkable floor;
-- the static lights, and the hotspots (`hotspots.json`: name, look text,
-  click box, stand point).
+`game/` is a Godot 4.7 project on top of a pre-rendered frame. The frame is
+2560 × 1440 at the main camera (trace.json: elevation 38°, yaw 11°), with the
+still's image centre and vertical coverage (19.69 m) and a wider view
+(35.0 m, 73.1 px/m). [scene/game_frame.py](scene/game_frame.py) builds the
+camera and the static scene. Three Blender runs write `game/assets/` and
+`game/data/`; the data contract is in `game/data/scene.json` and its `_doc`
+keys.
 
 ```bash
-/Applications/Blender.app/Contents/MacOS/Blender --background --python scene/export_game.py -- --background renders/iter_017.png
+B=/Applications/Blender.app/Contents/MacOS/Blender
+$B --background --python scene/game_layers.py      # Cycles frame, about 35 min
+$B --background --python scene/game_flipbooks.py   # moving parts in EEVEE, about 3 min
+$B --background --python scene/export_game.py      # data; merges the two above
 /Applications/Godot.app/Contents/MacOS/Godot --path game
 ```
 
-Without `--passes <exr>` the export renders its own depth pass, with rain,
-haze, smoke and flames hidden. In the game a full-screen quad draws the still
-and writes its depth, so the 1.8 m figure is hidden behind the cart, posts
-and walls. Left click walks on a navmesh baked at start, or walks to a
-hotspot and opens its text in the panel on the right. F1 shows the proxy
-edges, F2 toggles rain. `Godot --path game -- --capture` saves check
-screenshots to `game/shots/` (needs a window).
+**Layers** ([scene/game_layers.py](scene/game_layers.py)). One Cycles render
+of the static frame with one light group per flickering source of
+[scene/anim.py](scene/anim.py): each open fire, each lit window and door and
+the banked forge. Every group is denoised on its own and written as a
+half-float EXR (`assets/layers/lg_<id>.exr`); `base.exr` holds the sky and
+the moon. The EXRs are scene-linear with the exposure multiplied in, so
+`base + Σ group × intensity(t)` through AgX with the "AgX - Punchy" look is
+the picture. `reference.png` is that sum at intensity 1 through Blender's own
+view transform, for calibrating the runtime; `reference_post.png` adds the
+compositor post (bloom, grade, vignette). The script checks the sum against
+Cycles' combined pass and writes the numbers to `game/build/layers.json`.
 
-Rough parts: the gate passage, stairs and wall-walks are not walkable; the
-cookhouse and the watch shelter are one obstacle each; the stable door is
-almost hidden from this camera.
+What is not in the frame: rain, splashes, drip strands, smoke, flying embers,
+the ground mist and the crows. Open-fire flames are hidden from camera rays
+only: they still light the scene and show in reflections, so their
+reflections in puddles land in their light group. Coals, interior lamps and
+the room glow stay in the frame, in their group. The haze box is static and
+stays in the frame; the firelight it scatters is in each fire's group.
+
+The same render gives `depth.f32` (Cycles' Z, metres along the camera axis)
+and the masks: `puddle.png` and `wet.png` come from the shading roughness
+(a shader AOV) and the normal, `normal.png` is the camera-space normal.
+Cycles writes no depth for a pixel whose sample scattered in the haze; those
+pixels are filled from their neighbours.
+
+**Flipbooks** ([scene/game_flipbooks.py](scene/game_flipbooks.py)). The
+flames, smoke and embers of each open fire and the chimney and forge smoke,
+rendered in EEVEE at the game camera with every static object a holdout, so
+whatever stands in front of an element is already cut out. The motion is
+anim.py's. The scene is built once; each kind is one animation render of a
+region that covers all its elements, cropped per element afterwards. Embers
+loop exactly; flames and smoke cross-fade their last frames into the first
+ones. Flames and embers only emit and carry the Cycles exposure, so they sit
+in the base layer's units; smoke is lit with the EEVEE balance of
+`layout_preview.json`, as in the videos. Atlases are premultiplied PNGs,
+sRGB-encoded after dividing by `scale`. The whole pass takes about 3 minutes
+(about 1 minute of it is the scene build).
+
+**Data** ([scene/export_game.py](scene/export_game.py)):
+
+- `proxy.glb`: wall and tower boxes with the gate passage open up to the
+  barred leaves, prop footprint hulls and the floor;
+- `walk.glb` ([scene/game_walk.py](scene/game_walk.py)): only the surfaces a
+  person stands on, from the asset geometry: the courtyard floor without
+  obstacles, the gate passage, the 24 treads and landing of the wall stair,
+  the wall-walk to the NW tower door, the gallows stair and deck; plus
+  stair links and the exits (gate, guardroom, cookhouse, NW tower, stable);
+- `crow.glb`: one perched crow with `body`, `head`, `tail`, `wing_l` and
+  `wing_r` nodes pivoting at the joints, and the perch list (the plan's crow
+  points and the merlon tops);
+- the lights, each tagged with its light group, and the hotspots.
+
+`scripts/game_overlay.py` projects the walk mesh, exits and perches onto
+`reference.png` (`game/build/overlay_walk.png`) to check that they match the
+picture.
+
+### Runtime
+
+`game/config.json` names the scene.json to load: `data/scene.json` is the
+Blender export; `assets_stub/data/scene.json` is stand-in data from
+[scene/make_game_stub.py](scene/make_game_stub.py) for working on the runtime
+without a fresh export.
+
+```bash
+/Applications/Godot.app/Contents/MacOS/Godot --path game --resolution 2560x1440 -- --capture
+/Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --python scene/bake_view_lut.py -- --look "AgX - Punchy"
+```
+
+How the frame is drawn:
+
+- The 3D world renders into a linear HDR SubViewport at the window's own pixel size; the
+  16:9 frame is fitted and letterboxed when the window aspect differs.
+- [compositor.gd](game/scripts/compositor.gd) draws base + sum(group x intensity) on a
+  full-screen quad and writes the frame's depth, so the figure and the crows hide behind walls.
+  Each group's intensity is level^1.3 of its curve in [curves.gd](game/scripts/curves.gd), a
+  port of scene/anim.py with the same hashes and seeds.
+- [view.gd](game/scripts/view.gd) applies Blender's view transform and look through a 3D LUT
+  baked from Blender's own OCIO config by [scene/bake_view_lut.py](scene/bake_view_lut.py)
+  (`game/luts/<view>__<look>.f32`). A look without a LUT falls back to plain sRGB with a warning.
+- The still's compositor post runs in the game too ([view.gd](game/scripts/view.gd)): saturation,
+  bloom, lift/gamma/gain and the vignette of `setup_post()` in build_scene.py, in linear light
+  before the view transform. The layers carry the exposure and Blender grades before it, so the
+  post divides by 2^`exposure_applied_ev` first and multiplies back after. `"post": false` in
+  `config.json` turns it off.
+- Real-time lights follow their group ([lights.gd](game/scripts/lights.gd)); flipbooks play in
+  their pixel rect at their depth ([flipbooks.gd](game/scripts/flipbooks.gd)).
+- Rain: 3D streaks depth-tested against the frame ([rain.gd](game/scripts/rain.gd)); ripple
+  rings bend the reflections in the puddle mask, and splashes fall on wet upward faces
+  (background.gdshader).
+- Crows ([crows.gd](game/scripts/crows.gd), [crow.gd](game/scripts/crow.gd)) idle on perches
+  like scene/anim_crows.py, take off when the figure comes within 3 m, and fly to a free perch.
+- [navigation.gd](game/scripts/navigation.gd) bakes a navmesh from walk.glb (stairs, landing,
+  gallows deck, gate passage) plus links; walking into an exit shows a title card.
+
+Left click walks or opens a hotspot; exits answer to their doorway. F1 shows the proxy edges,
+the walk mesh, stand points and exits; F2 toggles rain. `--capture` measures the view
+transform against `reference.png` and the frame time, and saves check frames to `game/shots/`
+(needs a window). `--off=rain,flipbooks,crows,background` hides parts for debugging.
 
 ## Known issues
 

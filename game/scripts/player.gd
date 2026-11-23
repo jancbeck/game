@@ -1,13 +1,16 @@
-## Placeholder garrison man: a 1.8 m low-poly figure that walks a baked navmesh at 1.4 m/s.
+## Placeholder garrison man: a 1.8 m low-poly figure that walks the navmesh at 1.4 m/s, on any level.
 extends Node3D
 
 signal arrived
 
-const SPEED := 1.4
+const SPEED := 1.4          # m/s along the ground
+const CLIMB := 0.6          # m/s on a ladder (a link with little horizontal run)
 const TURN_RATE := 10.0
 
-var agent: NavigationAgent3D
+var nav                     # navigation.gd
 var walking := false
+var _path := PackedVector3Array()
+var _next := 0
 var _phase := 0.0
 var _legs: Array[Node3D] = []
 var _arms: Array[Node3D] = []
@@ -15,13 +18,6 @@ var _arms: Array[Node3D] = []
 
 func _ready() -> void:
 	_build_body()
-	agent = NavigationAgent3D.new()
-	agent.radius = 0.3
-	agent.height = 1.8
-	agent.path_desired_distance = 0.12
-	agent.target_desired_distance = 0.1
-	agent.avoidance_enabled = false
-	add_child(agent)
 	var blob := MeshInstance3D.new()
 	var quad := QuadMesh.new()
 	quad.size = Vector2(0.9, 0.9)
@@ -35,14 +31,17 @@ func _ready() -> void:
 	add_child(blob)
 
 
-func walk_to(target: Vector3) -> void:
-	agent.target_position = target
-	walking = true
+## Walk the navmesh path to target; returns false when there is no path.
+func walk_to(target: Vector3) -> bool:
+	_path = nav.path(global_position, target)
+	_next = 1
+	walking = _path.size() >= 2
+	return walking
 
 
 func stop() -> void:
 	walking = false
-	agent.target_position = global_position
+	_path = PackedVector3Array()
 
 
 func face(point: Vector3) -> void:
@@ -52,25 +51,34 @@ func face(point: Vector3) -> void:
 		rotation.y = atan2(-d.x, -d.z)
 
 
+## Follows the path polyline in 3D, so the feet go up stairs and ramps with the path's heights.
 func _physics_process(delta: float) -> void:
 	if not walking:
 		_animate(delta, false)
 		return
-	if agent.is_navigation_finished():
+	var budget := SPEED * delta
+	var moved := false
+	while budget > 0.0 and _next < _path.size():
+		var target := _path[_next]
+		var d := target - global_position
+		var run := Vector2(d.x, d.z).length()
+		if run > 0.001:
+			var dir := Vector3(d.x, 0.0, d.z) / run
+			rotation.y = lerp_angle(rotation.y, atan2(-dir.x, -dir.z), minf(1.0, delta * TURN_RATE))
+		# horizontal speed on the ground; a near-vertical step (ladder) climbs at CLIMB
+		var cost := run if run > absf(d.y) * 0.3 else absf(d.y) * SPEED / CLIMB
+		if cost <= budget:
+			global_position = target
+			budget -= cost
+			_next += 1
+		else:
+			global_position += d * (budget / cost)
+			budget = 0.0
+		moved = true
+	_animate(delta, moved)
+	if _next >= _path.size():
 		walking = false
-		_animate(delta, false)
 		arrived.emit()
-		return
-	# the figure stays on the floor; navmesh polygons sit a cell above it (path_height_offset)
-	var next := agent.get_next_path_position()
-	var flat := Vector3(next.x - global_position.x, 0.0, next.z - global_position.z)
-	if flat.length() > 0.001:
-		var dir := flat.normalized()
-		global_position += dir * min(SPEED * delta, flat.length())
-		# the model faces -Z
-		var yaw := atan2(-dir.x, -dir.z)
-		rotation.y = lerp_angle(rotation.y, yaw, min(1.0, delta * TURN_RATE))
-	_animate(delta, true)
 
 
 func _animate(delta: float, moving: bool) -> void:
@@ -85,10 +93,14 @@ func _animate(delta: float, moving: bool) -> void:
 		_arms[i].rotation.x = -swing * 0.7 * (1.0 if i == 0 else -1.0)
 
 
+## Cloth and leather with a rim from lights behind the figure, so the fire it faces outlines it.
 func _mat(color: Color, rough := 0.85) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = color
 	m.roughness = rough
+	m.rim_enabled = true
+	m.rim = 0.3
+	m.rim_tint = 0.3
 	return m
 
 

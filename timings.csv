@@ -66,3 +66,7 @@ render,iter_017 (4 views),,1456,2026-11-23T12:19:43
 render,iter_017 (4 views),,,2026-11-23T12:23:20
 round,round18-game-prep-start,10800,,2026-11-23T12:26:13
 iteration,round18-game-slice,10800,,2026-11-23T12:56:56
+round,round19-game-layers-start,14400,,2026-11-23T13:05:55
+render,round19-game-layers-cycles-2560x1440,3600,2076,2026-11-23T13:51:00
+render,round19-game-flipbooks-eevee,600,169,2026-11-23T15:15:00
+iteration,round19-game-layers,14400,,2026-11-23T15:31:23

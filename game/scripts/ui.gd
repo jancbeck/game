@@ -14,6 +14,9 @@ var panel: PanelContainer
 var log_text: RichTextLabel
 var option: RichTextLabel
 var history: Array[String] = []
+var fade: ColorRect
+var card: Label
+var busy := false
 
 
 func _ready() -> void:
@@ -24,10 +27,10 @@ func _ready() -> void:
 
 	hover = Label.new()
 	hover.add_theme_font_override("font", font)
-	hover.add_theme_font_size_override("font_size", 20)
+	hover.add_theme_font_size_override("font_size", 28)
 	hover.add_theme_color_override("font_color", INK)
 	hover.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
-	hover.add_theme_constant_override("outline_size", 6)
+	hover.add_theme_constant_override("outline_size", 8)
 	hover.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hover.visible = false
 	add_child(hover)
@@ -37,10 +40,10 @@ func _ready() -> void:
 	panel.anchor_right = 1.0
 	panel.anchor_top = 0.0
 	panel.anchor_bottom = 1.0
-	panel.offset_left = -470
-	panel.offset_right = -28
-	panel.offset_top = 28
-	panel.offset_bottom = -28
+	panel.offset_left = -680
+	panel.offset_right = -40
+	panel.offset_top = 40
+	panel.offset_bottom = -40
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.035, 0.035, 0.04, 0.88)
 	sb.border_color = Color(0.55, 0.45, 0.3, 0.5)
@@ -56,7 +59,7 @@ func _ready() -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 22)
 	panel.add_child(box)
-	log_text = _rich(19)
+	log_text = _rich(27)
 	log_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	log_text.scroll_following = true
 	box.add_child(log_text)
@@ -64,13 +67,30 @@ func _ready() -> void:
 	rule.color = Color(0.55, 0.45, 0.3, 0.35)
 	rule.custom_minimum_size = Vector2(0, 1)
 	box.add_child(rule)
-	option = _rich(19)
+	option = _rich(27)
 	option.fit_content = true
 	option.mouse_filter = Control.MOUSE_FILTER_STOP
 	option.gui_input.connect(_on_option_input)
 	option.mouse_entered.connect(func(): _draw_option(true))
 	option.mouse_exited.connect(func(): _draw_option(false))
 	box.add_child(option)
+
+	fade = ColorRect.new()
+	fade.color = Color.BLACK
+	fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fade.modulate.a = 0.0
+	add_child(fade)
+	card = Label.new()
+	card.set_anchors_preset(Control.PRESET_FULL_RECT)
+	card.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	card.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	card.add_theme_font_override("font", font)
+	card.add_theme_font_size_override("font_size", 60)
+	card.add_theme_color_override("font_color", INK)
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.modulate.a = 0.0
+	add_child(card)
 
 
 func _rich(size: int) -> RichTextLabel:
@@ -132,3 +152,20 @@ func close() -> void:
 	if panel.visible:
 		panel.visible = false
 		closed.emit()
+
+
+## Fade to black, show a title card, fade back. `midway` runs while the screen is black.
+func title_card(text: String, midway: Callable = Callable()) -> void:
+	busy = true
+	hover.visible = false
+	card.text = text
+	var tw := create_tween()
+	tw.tween_property(fade, "modulate:a", 1.0, 0.6)
+	tw.tween_property(card, "modulate:a", 1.0, 0.4)
+	tw.tween_interval(1.6)
+	tw.tween_property(card, "modulate:a", 0.0, 0.4)
+	if midway.is_valid():
+		tw.tween_callback(midway)
+	tw.tween_property(fade, "modulate:a", 0.0, 0.7)
+	await tw.finished
+	busy = false

@@ -11,15 +11,18 @@ config/features=PackedStringArray("4.7", "Forward Plus")
 
 [display]
 
-window/size/viewport_width=1536
-window/size/viewport_height=1024
-window/stretch/mode="viewport"
+window/size/viewport_width=2560
+window/size/viewport_height=1440
+window/size/window_width_override=1920
+window/size/window_height_override=1080
+window/stretch/mode="canvas_items"
 window/stretch/aspect="keep"
+window/vsync/vsync_mode=1
 
 [navigation]
 
 3d/default_cell_size=0.1
-3d/default_cell_height=0.1
+3d/default_cell_height=0.05
 
 [rendering]
 

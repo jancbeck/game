@@ -108,9 +108,12 @@ this function as well as against the 1.8 m scale figures.
   and trees move; the soundtrack places each source in the world.
 - **Open issues:** the stable and garderobe are hidden from the main camera;
   the cliff reads poorly in the haze.
-- **Game:** a Godot 4.7 slice in `game/` (README, "Game"): the still with its
-  depth as background, proxy colliders, a navmesh, a 1.8 m placeholder
-  figure, exported lights, and 12 hotspots with look texts.
+- **Game:** a Godot 4.7 location in `game/` (README, "Game (Godot)"): a
+  2560×1440 Cycles frame split into a base and one light group per flickering
+  source, composited live with the videos' flicker curves and the still's
+  post; flipbooks for flames, smoke and embers; live rain, puddle ripples and
+  crows; a multi-level navmesh over the stairs, the gallows deck and the gate
+  passage; exits to locations not built yet; 12 hotspots with look texts.
 
 ## Consistency rules
 

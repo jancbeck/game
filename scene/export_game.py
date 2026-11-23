@@ -1,27 +1,28 @@
-"""Export the courtyard for the real-time game in game/.
+"""Export the courtyard for the real-time game in game/: camera, layers, flipbooks, walkable space.
 
-    /Applications/Blender.app/Contents/MacOS/Blender --background --python scene/export_game.py -- \
-        [--background renders/iter_017.png] [--passes renders/iter_017.passes.exr]
+Three steps, each its own Blender run (the two renders take long and use the GPU):
 
-Builds the scene the way build_scene.py does, without rendering the beauty pass, and writes:
+    B=/Applications/Blender.app/Contents/MacOS/Blender
+    $B --background --python scene/game_layers.py       # Cycles frame, light groups, depth, masks
+    $B --background --python scene/game_flipbooks.py    # flames, smoke, embers, ground mist
+    $B --background --python scene/export_game.py       # data; merges the two steps above
 
-  game/assets/background.png   the still at the main camera
-  game/assets/depth.f32        linear depth along the camera axis, float32, row 0 = top
-  game/assets/depth_preview.png the same depth as a grey image, for people
-  game/assets/proxy.glb        invisible proxy geometry: walls, prop obstacles, walkable floor
-  game/data/scene.json         camera, depth range, lights, coordinate conversion
+The first two write their file lists to game/build/layers.json and game/build/flipbooks.json.
+This script builds the scene with the game camera (scene/game_frame.py) and writes:
+
+  game/assets/proxy.glb        invisible proxy geometry: walls (the gate passage open), prop obstacles,
+                               the floor
+  game/assets/walk.glb         walkable surfaces only (scene/game_walk.py)
+  game/assets/crow.glb         one crow with body, head, tail, wing_l and wing_r nodes
+  game/data/scene.json         camera, depth, layers, masks, flipbooks, crows, walk, lights
   game/data/hotspots.json      interactable objects: name, look text, click volume, stand point
-
-The background and the passes EXR must come from the same camera and resolution. Without
---passes the script renders a depth-only EEVEE pass itself (one sample, no rain, haze or smoke),
-so the depth always matches the scene as it is built now.
 
 Coordinates. plan.json and Blender are Z-up: X east, Y north, Z up. Godot is Y-up with -Z
 forward. Every point and direction goes through the same rotation as the glTF exporter uses:
 
     godot (x, y, z) = blender (x, z, -y)
 
-so north is Godot -Z, and the proxy glTF, the camera, the lights and the hotspots share one frame.
+so north is Godot -Z, and the glTF files, the camera, the lights and the hotspots share one frame.
 """
 
 import argparse
@@ -41,7 +42,10 @@ from mathutils.geometry import tessellate_polygon
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scene"))
 
+import anim_crows  # noqa: E402
 import build_scene as bs  # noqa: E402
+import game_frame as gf  # noqa: E402
+import game_walk  # noqa: E402
 
 GAME = ROOT / "game"
 
@@ -116,26 +120,6 @@ def inside(x, y, poly):
 
 # ---------- build ----------
 
-def build(plan_path, trace_path, layout_path):
-    plan = json.loads(Path(plan_path).read_text())
-    bs.terrain.use_plan(plan)
-    trace = json.loads(Path(trace_path).read_text())
-    layout = json.loads(Path(layout_path).read_text())
-    bs.LIGHT_SCALE = layout.get("prop_light_scale", 1.0)
-    res = layout["render"]["resolution"]
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    mats = bs.Materials()
-    bs.build_environment(layout["environment"])
-    for name, b in bs.entries(plan["blocks"]):
-        bs.build_block(name, b, mats, plan["heights"], plan["merlon"])
-    holes = bs.build_props(plan, mats, False)
-    bs.build_ground(mats, plan, holes)
-    cam = bs.camera_ref(trace["camera"], res)
-    bs.install_camera(cam, res)
-    bpy.context.view_layer.update()
-    return plan, trace, layout, cam, res
-
-
 def prop_parts(key):
     root = bpy.data.objects.get(f"prop_{key}")
     if root is None:
@@ -145,82 +129,33 @@ def prop_parts(key):
 
 # ---------- camera ----------
 
-def export_camera(cam, res, trace):
+def export_camera(cam, trace):
     mw = cam.matrix_world
     rot = mw.to_3x3().normalized()
     spec = trace["camera"]
+    info = gf.camera_info(spec)
     return {
-        "_doc": "Orthographic main camera. basis columns are the camera's local +X (right), +Y (up), "
+        "_doc": "Orthographic game camera. basis columns are the camera's local +X (right), +Y (up), "
                 "+Z (back; it looks along -Z), already in Godot axes. size is the frame width in meters "
                 "(Godot keep_aspect = KEEP_WIDTH). The image-centre shift is baked into origin.",
         "origin": g(mw.translation),
         "basis_x": g(rot.col[0]), "basis_y": g(rot.col[1]), "basis_z": g(rot.col[2]),
-        "ortho_width_m": cam.data.ortho_scale,
-        "resolution": list(res),
+        "ortho_width_m": cam.data.ortho_scale, "ortho_height_m": round(info["height_m"], 5),
+        "px_per_m": round(info["px_per_m"], 5),
+        "resolution": list(gf.RES),
         "near": 1.0, "far": 200.0,
         "blender": {"location": list(mw.translation), "rotation_euler_xyz": list(cam.rotation_euler),
                     "ortho_scale": cam.data.ortho_scale, "elevation_deg": spec["elevation_deg"],
-                    "yaw_deg": spec["yaw_deg"], "px_per_m": spec["px_per_m"], "center_px": spec["center_px"]},
+                    "yaw_deg": spec["yaw_deg"], "px_per_m": info["px_per_m"],
+                    "world_origin_px": [round(c, 2) for c in info["center_px"]]},
     }
 
 
-# ---------- depth ----------
-
-def render_depth(res, out_dir):
-    """Depth-only EEVEE render at the main camera: one sample, effects hidden."""
-    hidden = []
-    for ob in bpy.data.objects:
-        if ob.type == "MESH" and is_effect(ob):
-            ob.hide_render = True
-            hidden.append(ob.name)
-    print("EXPORT depth render hides", len(hidden), "effect meshes:", sorted(set(h.split(".")[0] for h in hidden)))
-    for key in ("ground_mist", "drips"):
-        root = bpy.data.objects.get(f"prop_{key}")
-        if root:
-            for o in [root, *root.children_recursive]:
-                o.hide_render = True
-    out = out_dir / "depth_render.png"
-    bs.render(out, {"engine": "BLENDER_EEVEE", "samples": 1, "resolution": res}, passes=True)
-    return out.with_suffix(".passes.exr")
-
-
-def read_depth(exr):
-    import OpenImageIO as oiio
-    inp = oiio.ImageInput.open(str(exr))
-    if inp is None:
-        raise SystemExit(f"cannot open {exr}: {oiio.geterror()}")
-    # Blender writes a multi-part EXR: one part per pass (Combined, Depth, Mist, Normal)
-    k, seen = 0, []
-    while inp.seek_subimage(k, 0):
-        names = list(inp.spec().channelnames)
-        seen += names
-        zi = next((i for i, n in enumerate(names) if n.split(".")[-2:-1] == ["Depth"] or n == "Z"), None)
-        if zi is not None:
-            break
-        k += 1
-    else:
-        raise SystemExit(f"no depth channel in {exr}: {seen}")
-    w, h = inp.spec().width, inp.spec().height
-    px = inp.read_image(k, 0, zi, zi + 1, "float")
-    inp.close()
-    return np.asarray(px, dtype=np.float32).reshape(h, w), w, h
-
-
-def export_depth(depth, w, h, cam_spec):
-    far = cam_spec["far"] * 0.98
-    sky = depth > 1e3
-    d = np.where(sky, far, np.clip(depth, cam_spec["near"], far)).astype("<f4")
-    (GAME / "assets" / "depth.f32").write_bytes(d.tobytes())
-    ground = d[~sky]
-    lo, hi = float(ground.min()), float(ground.max())
-    prev = np.clip((d - lo) / (hi - lo), 0, 1)
-    prev = np.ascontiguousarray(((1 - prev) * 255).astype(np.uint8)[:, :, None])
-    import OpenImageIO as oiio
-    oiio.ImageBuf(prev).write(str(GAME / "assets" / "depth_preview.png"))
-    return {"_doc": "depth.f32: float32 little-endian, width*height, row 0 = top. Meters along the camera "
-                    "axis from the camera origin (orthographic). Sky pixels hold sky_m.",
-            "file": "assets/depth.f32", "width": w, "height": h, "min_m": lo, "max_m": hi, "sky_m": far,
-            "sky_fraction": float(sky.mean())}
+def to_px(cam, p):
+    """Blender world point -> [x, y] pixel of the game frame (row 0 at the top)."""
+    from bpy_extras.object_utils import world_to_camera_view
+    v = world_to_camera_view(bpy.context.scene, cam, Vector(p))
+    return [round(v.x * gf.RES[0], 1), round((1 - v.y) * gf.RES[1], 1)]
 
 
 # ---------- proxy geometry ----------
@@ -301,12 +236,43 @@ def obstacle_hulls(plan):
     return out
 
 
+def wall_pieces(plan):
+    """Wall and tower boxes as (name, footprint, z0, z1), with the gate passage left open: the gatehouse
+    and the north curtain behind it are split either side of the passage and bridged above the vault."""
+    gx0, gx1 = game_walk.GATE_X
+    out = []
+    for name, c, hs, rot, z0, z1 in block_boxes(plan):
+        poly = box_poly(c, hs, rot)
+        if name in ("gatehouse", "north_curtain") and abs(rot) < 1e-6:
+            x0, x1, y0, y1 = c[0] - hs[0], c[0] + hs[0], c[1] - hs[1], c[1] + hs[1]
+            rect = lambda a, b: [(a, y0), (b, y0), (b, y1), (a, y1)]  # noqa: E731
+            out += [(f"{name}_w", rect(x0, gx0), z0, z1), (f"{name}_e", rect(gx1, x1), z0, z1),
+                    (f"{name}_vault", rect(gx0, gx1), 0.0 + bs_vault_top(), z1)]
+            if name == "gatehouse":
+                out.append(("gatehouse_below", rect(gx0, gx1), z0, 0.0))
+        else:
+            out.append((name, poly, z0, z1))
+    return out
+
+
+def bs_vault_top():
+    from assets import gate_door as GD
+    return GD.SPRING + GD.HALF
+
+
 def export_proxies(plan):
     coll = bpy.data.collections.new("proxies")
     bpy.context.scene.collection.children.link(coll)
     objs = []
-    for name, c, hs, rot, z0, z1 in block_boxes(plan):
-        objs.append(prism(f"wall_{name}", box_poly(c, hs, rot), z0, z1, coll))
+    walls = wall_pieces(plan)
+    for name, poly, z0, z1 in walls:
+        objs.append(prism(f"wall_{name}", poly, z0, z1, coll))
+    # the barred gate leaves close the passage
+    from assets import gate_door as GD
+    gx0, gx1 = game_walk.GATE_X
+    gy = 3.0 + GD.DOOR_Y
+    objs.append(prism("gate_leaves", [(gx0, gy), (gx1, gy), (gx1, gy + 0.15), (gx0, gy + 0.15)], 0.0,
+                      GD.SPRING + GD.DOOR_R - 0.2, coll))
     hulls = obstacle_hulls(plan)
     for name, hull, top in hulls:
         objs.append(prism(name, hull, 0.0, top, coll))
@@ -322,14 +288,115 @@ def export_proxies(plan):
         if f.normal.z < 0:
             f.flip()
     objs.append(floor)
+    export_glb(objs, GAME / "assets" / "proxy.glb")
+    return {"walls": len(walls), "prop_obstacles": len(hulls)}, hulls
+
+
+def export_glb(objs, path, materials="NONE"):
     bpy.ops.object.select_all(action="DESELECT")
     for ob in objs:
         ob.select_set(True)
     bpy.context.view_layer.objects.active = objs[0]
-    bpy.ops.export_scene.gltf(filepath=str(GAME / "assets" / "proxy.glb"), export_format="GLB",
-                              use_selection=True, export_yup=True, export_apply=False,
-                              export_materials="NONE", export_animations=False)
-    return {"walls": len(block_boxes(plan)), "prop_obstacles": len(hulls)}
+    bpy.ops.export_scene.gltf(filepath=str(path), export_format="GLB", use_selection=True, export_yup=True,
+                              export_apply=True, export_materials=materials, export_animations=False)
+
+
+# ---------- walkable space ----------
+
+def export_walk(plan, hulls):
+    coll = bpy.data.collections.new("walk")
+    bpy.context.scene.collection.children.link(coll)
+    walls = [(name, box_poly(c, hs, rot)) for name, c, hs, rot, z0, z1 in block_boxes(plan)]
+    floor, gate_y1 = game_walk.floor(plan, walls, hulls, coll)
+    stairs, links, spots = game_walk.stairs(plan, coll)
+    export_glb([floor, stairs], GAME / "assets" / "walk.glb")
+    area = sum(f.area for f in floor.data.polygons) + sum(f.area for f in stairs.data.polygons)
+    return {
+        "_doc": "walk.glb: walkable surfaces only, obstacle footprints cut out, no agent radius. Stairs are "
+                "treads (risers up to 0.25 m): bake with agent_max_climb >= 0.26. links join stair foot and top.",
+        "mesh": "assets/walk.glb", "area_m2": round(area, 1),
+        "links": [{"from": g(l["from"]), "to": g(l["to"]), "kind": l["kind"]} for l in links],
+        "exits": [{"id": e["id"], "pos": g(e["pos"]), "label": e["label"], "target": e["target"]}
+                  for e in game_walk.exits(plan, gate_y1, spots["nw_door"])],
+    }
+
+
+# ---------- crows ----------
+
+PERCH_NAMES = {0: "south_parapet_merlon", 1: "gallows_beam", 2: "cart", 3: "well_roof", 4: "trough",
+               5: "forge_roof", 6: "gatehouse_merlon_w", 7: "ground_brazier", 8: "gatehouse_merlon_e",
+               9: "ground_cart", 10: "gallows_beam_e", 11: "west_curtain_merlon_s", 12: "west_curtain_merlon_n",
+               13: "east_chamfer_merlon", 14: "south_parapet_w", 15: "nw_tower_merlon", 16: "cookhouse_roof"}
+
+
+def export_crows(plan):
+    """crow.glb (one perched crow, folded wings, pivots at the joints) and the perch list."""
+    import random
+    from assets import crow as crow_asset
+    mats = bs.Materials()
+    root = None
+    for seed in range(200):
+        root = crow_asset.build(bs.kit, mats, random.Random(seed))
+        if root["pose"] == "alert":
+            break
+        for ob in [root, *root.children_recursive]:
+            bpy.data.objects.remove(ob)
+    root.name = "crow_export"
+    for ob in bpy.data.objects:      # free the node names for this crow
+        if ob.name in ("crow", "body", "head", "tail", "wing_l", "wing_r") and ob not in root.children_recursive:
+            ob.name = ob.name + "_scene"
+    perched = anim_crows.Perched(root, 0)
+    names = {perched.head: "head", perched.tail: "tail"}
+    for piv, sx in perched.wings:
+        names[piv] = "wing_r" if sx > 0 else "wing_l"
+        # anim_crows pivots a wing where it comes closest to the body's midline, which for folded
+        # wings is the tips over the tail; a wingbeat turns about the shoulder, the wing's front end
+        kids = list(piv.children)
+        v = np.concatenate([anim_crows._local_verts(o) for o in kids]) + np.array(piv.location)
+        shoulder = Vector(v[np.argsort(v[:, 1])[:24]].mean(0))
+        bpy.context.view_layer.update()
+        mw = {o: o.matrix_world.copy() for o in kids}
+        piv.location = shoulder
+        bpy.context.view_layer.update()
+        for o in kids:
+            o.matrix_world = mw[o]
+    for ob, n in names.items():
+        ob.name = n
+    body = perched.body
+    body.name = "body"
+    root.name = "crow"
+    mat = bpy.data.materials.new("crow_feather")
+    mat.use_nodes = True
+    p = mat.node_tree.nodes["Principled BSDF"]
+    p.inputs["Base Color"].default_value = (0.012, 0.012, 0.014, 1)
+    p.inputs["Roughness"].default_value = 0.32
+    objs = [root, *root.children_recursive]
+    for ob in objs:
+        if ob.type == "MESH":
+            ob.data.materials.clear()
+            ob.data.materials.append(mat)
+    export_glb(objs, GAME / "assets" / "crow.glb", materials="EXPORT")
+    head_h = names and perched.head.matrix_world.translation.z
+
+    perches = []
+    for i, (x, y, z, rot) in enumerate(plan["crows"]["points"]):
+        perches.append({"id": PERCH_NAMES.get(i, f"plan_{i}"), "pos": g((x, y, z)), "yaw": float(rot),
+                        "kind": "ground" if z < 0.1 else "prop"})
+    taken = [Vector(p[:3]) for p in plan["crows"]["points"]]
+    k = 0
+    for x, y, z, rot in bs.PERCHES:
+        if bs._buried(x, y, z) or any((Vector((x, y, z)) - t).length < 0.5 for t in taken):
+            continue
+        perches.append({"id": f"merlon_{k}", "pos": g((x, y, z)), "yaw": float(rot), "kind": "merlon"})
+        k += 1
+    return {
+        "_doc": "crow.glb faces Godot +Z (Blender -Y) at yaw 0, feet at the origin. Perch yaw is degrees about "
+                "Godot +Y (the same angle as Blender rot_z). Nodes body, head, tail, wing_l, wing_r; the "
+                "pivots sit at the neck, the tail base and the shoulders.",
+        "model": "assets/crow.glb", "head_height_m": round(float(head_h), 3),
+        "perches": perches,
+        "start": [PERCH_NAMES[i] for i in range(len(plan["crows"]["points"])) if i in PERCH_NAMES],
+    }
 
 
 # ---------- lights ----------
@@ -480,34 +547,44 @@ def export_hotspots(plan):
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     ap = argparse.ArgumentParser()
-    ap.add_argument("--plan", default=str(ROOT / "scene" / "plan.json"))
-    ap.add_argument("--trace", default=str(ROOT / "scene" / "trace.json"))
-    ap.add_argument("--layout", default=str(ROOT / "scene" / "layout_preview.json"))
-    ap.add_argument("--background", default=str(ROOT / "renders" / "iter_017.png"))
-    ap.add_argument("--passes", default=None, help="passes EXR matching --background; rendered if missing")
+    ap.add_argument("--layout", default=str(ROOT / "scene" / "layout.json"))
     args = ap.parse_args(argv)
 
     t0 = time.time()
     for d in ("assets", "data", "build"):
         (GAME / d).mkdir(parents=True, exist_ok=True)
-    plan, trace, layout, cam, res = build(args.plan, args.trace, args.layout)
+    plan, trace, layout, cam = gf.build(args.layout)
     print(f"EXPORT built scene in {time.time() - t0:.0f}s")
 
-    cam_spec = export_camera(cam, res, trace)
+    cam_spec = export_camera(cam, trace)
     hotspots = export_hotspots(plan)
+    for h in hotspots:
+        h["screen_px"] = to_px(cam, (h["plan"]["stand_xy"][0], h["plan"]["stand_xy"][1], 0.0))
+    counts, hulls = export_proxies(plan)
+    walk = export_walk(plan, hulls)
+    crows = export_crows(plan)
+    srcs, _ = gf.sources()
     lights = export_lights(plan)
-    # render before the proxies exist, so they do not end up in the depth
-    exr = Path(args.passes) if args.passes else render_depth(res, GAME / "build")
-    counts = export_proxies(plan)
+    owner = {li.name: d["id"] for d in srcs for li in d["lights"]}
+    for li in lights:
+        li["group"] = owner.get(li["name"], "base")
 
-    depth, w, h = read_depth(exr)
-    if [w, h] != list(res):
-        raise SystemExit(f"passes are {w}x{h}, camera is {res}")
-    depth_meta = export_depth(depth, w, h, cam_spec)
-    shutil.copyfile(args.background, GAME / "assets" / "background.png")
+    build = GAME / "build"
+    layers = json.loads((build / "layers.json").read_text())
+    flip = json.loads((build / "flipbooks.json").read_text()) if (build / "flipbooks.json").exists() else {}
+    for grp in layers["groups"]:
+        grp["anchor"] = g(grp.pop("anchor_blender"))
+    order = {"mist": 0, "flame": 1, "smoke": 2, "embers": 3}
+    flipbooks = sorted(flip.values(), key=lambda f: (order.get(f["kind"], 9), f["id"]))
+    for f in flipbooks:
+        f.pop("samples", None)
+        f.pop("seconds", None)
     # runtime-loaded raw files: keep the Godot editor from importing them
     for d in ("assets", "build"):
         (GAME / d / ".gdignore").write_text("")
+    old = GAME / "assets" / "background.png"
+    if old.exists():
+        old.unlink()
     audio = GAME / "assets" / "audio"
     audio.mkdir(exist_ok=True)
     for name in ("rain_bed_t1_loop", "brazier_t1_loop"):
@@ -518,20 +595,31 @@ def main():
     moon_dir = Euler([math.radians(a) for a in moon["direction_euler"]]).to_matrix() @ Vector((0, 0, -1))
 
     scene = {
-        "_doc": "Written by scene/export_game.py. Godot axes: godot (x, y, z) = blender (x, z, -y).",
+        "_doc": "Written by scene/export_game.py. Godot axes: godot (x, y, z) = blender (x, z, -y). Pixels: "
+                "the 2560 x 1440 game frame, row 0 at the top.",
         "conversion": {"godot_from_blender": [list(r) for r in TO_GODOT], "meters": 1.0},
-        "camera": cam_spec, "depth": depth_meta, "background": "assets/background.png",
+        "camera": cam_spec,
+        "depth": layers["depth"],
+        "background": layers["reference"],
+        "layers": {k: layers[k] for k in ("color_space", "view_transform", "look", "exposure_applied_ev", "post",
+                                          "base", "groups", "reference", "reference_post")},
+        "masks": {"puddle": "assets/masks/puddle.png", "wet": "assets/masks/wet.png",
+                  "normal": "assets/masks/normal.png",
+                  "_doc": "normal: camera-space unit normal as rgb = n * 0.5 + 0.5 (x right, y up, z toward the camera)"},
+        "flipbooks": flipbooks,
+        "crows": crows,
+        "walk": walk,
         "proxy": "assets/proxy.glb", "proxy_counts": counts,
         "ambient": {"_doc": "blue-hour sky fill for real-time objects",
                     "color": layout["environment"]["sky_color"], "moon": moon,
                     "moon_direction": g(moon_dir)},
         "lights": lights,
-        "sources": {"background": str(args.background), "passes": str(exr), "plan": args.plan},
+        "checks": {"layers": layers["checks"], "mask_stats": layers["mask_stats"], "render": layers["render"]},
     }
     (GAME / "data" / "scene.json").write_text(json.dumps(scene, indent=1))
     (GAME / "data" / "hotspots.json").write_text(json.dumps(hotspots, indent=1, ensure_ascii=False))
     print(f"EXPORT done in {time.time() - t0:.0f}s: {counts}, {len(lights)} lights, {len(hotspots)} hotspots, "
-          f"depth {depth_meta['min_m']:.1f}-{depth_meta['max_m']:.1f} m")
+          f"walk {walk['area_m2']} m2, {len(crows['perches'])} perches, {len(flipbooks)} flipbooks")
 
 
 if __name__ == "__main__":

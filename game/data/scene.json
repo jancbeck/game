@@ -1,5 +1,5 @@
 {
- "_doc": "Written by scene/export_game.py. Godot axes: godot (x, y, z) = blender (x, z, -y).",
+ "_doc": "Written by scene/export_game.py. Godot axes: godot (x, y, z) = blender (x, z, -y). Pixels: the 2560 x 1440 game frame, row 0 at the top.",
  "conversion": {
   "godot_from_blender": [
    [
@@ -21,7 +21,7 @@
   "meters": 1.0
  },
  "camera": {
-  "_doc": "Orthographic main camera. basis columns are the camera's local +X (right), +Y (up), +Z (back; it looks along -Z), already in Godot axes. size is the frame width in meters (Godot keep_aspect = KEEP_WIDTH). The image-centre shift is baked into origin.",
+  "_doc": "Orthographic game camera. basis columns are the camera's local +X (right), +Y (up), +Z (back; it looks along -Z), already in Godot axes. size is the frame width in meters (Godot keep_aspect = KEEP_WIDTH). The image-centre shift is baked into origin.",
   "origin": [
    -8.50092,
    30.25065,
@@ -42,10 +42,12 @@
    0.61566,
    0.77353
   ],
-  "ortho_width_m": 29.538461685180664,
+  "ortho_width_m": 35.0,
+  "ortho_height_m": 19.6875,
+  "px_per_m": 73.14286,
   "resolution": [
-   1536,
-   1024
+   2560,
+   1440
   ],
   "near": 1.0,
   "far": 200.0,
@@ -60,30 +62,1368 @@
     0.0,
     -0.19198621809482574
    ],
-   "ortho_scale": 29.538461685180664,
+   "ortho_scale": 35.0,
    "elevation_deg": 38.0,
    "yaw_deg": 11.0,
-   "px_per_m": 52.0,
-   "center_px": [
-    880,
-    680
+   "px_per_m": 73.14285714285714,
+   "world_origin_px": [
+    1437.54,
+    956.31
    ]
   }
  },
  "depth": {
-  "_doc": "depth.f32: float32 little-endian, width*height, row 0 = top. Meters along the camera axis from the camera origin (orthographic). Sky pixels hold sky_m.",
+  "_doc": "depth.f32: float32 little-endian, width*height, row 0 = top. Metres along the camera axis from the camera origin (orthographic). Sky pixels hold sky_m.",
   "file": "assets/depth.f32",
-  "width": 1536,
-  "height": 1024,
-  "min_m": 28.807209014892578,
-  "max_m": 65.92203521728516,
+  "width": 2560,
+  "height": 1440,
+  "min_m": 28.807477951049805,
+  "max_m": 66.0892333984375,
   "sky_m": 196.0,
   "sky_fraction": 0.0
  },
- "background": "assets/background.png",
+ "background": "assets/layers/reference.png",
+ "layers": {
+  "color_space": "linear Rec.709, scene-referred, exposure already applied",
+  "view_transform": "AgX",
+  "look": "AgX - Punchy",
+  "exposure_applied_ev": 1.3,
+  "post": {
+   "_doc": "kuwahara: painterly brush size in px. bloom: glare strength above threshold. grade: lift/gamma/gain RGB. vignette: edge darkening 0..1.",
+   "kuwahara": 0,
+   "kuwahara_sharpness": 0.85,
+   "bloom": 0.6,
+   "bloom_threshold": 0.8,
+   "bloom_size": 0.6,
+   "grade": {
+    "lift": [
+     0.97,
+     0.975,
+     0.99
+    ],
+    "gamma": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "gain": [
+     1.0,
+     1.0,
+     1.02
+    ]
+   },
+   "vignette": 0.45,
+   "sharpen": 0,
+   "saturation": 0.9
+  },
+  "base": "assets/layers/base.exr",
+  "groups": [
+   {
+    "id": "cookhouse_hearth",
+    "image": "assets/layers/lg_cookhouse_hearth.exr",
+    "curve": "fire",
+    "seed": 9982752,
+    "prop": "shed",
+    "anchor": [
+     -7.645,
+     0.95,
+     -2.32
+    ]
+   },
+   {
+    "id": "cookhouse_oven",
+    "image": "assets/layers/lg_cookhouse_oven.exr",
+    "curve": "fire",
+    "seed": 9983155,
+    "prop": "shed",
+    "anchor": [
+     -6.355,
+     0.85,
+     -0.36
+    ]
+   },
+   {
+    "id": "passage_torch",
+    "image": "assets/layers/lg_passage_torch.exr",
+    "curve": "fire",
+    "seed": 3461744,
+    "prop": "gate_door",
+    "anchor": [
+     -0.604,
+     1.897,
+     -4.125
+    ]
+   },
+   {
+    "id": "fire_basket",
+    "image": "assets/layers/lg_fire_basket.exr",
+    "curve": "fire",
+    "seed": 14734317,
+    "prop": "brazier",
+    "anchor": [
+     1.0,
+     1.025,
+     -0.325
+    ]
+   },
+   {
+    "id": "forge",
+    "image": "assets/layers/lg_forge.exr",
+    "curve": "banked",
+    "seed": 3539623,
+    "prop": "forge",
+    "anchor": [
+     2.9,
+     1.11,
+     7.0
+    ]
+   },
+   {
+    "id": "guardroom_door",
+    "image": "assets/layers/lg_guardroom_door.exr",
+    "curve": "interior",
+    "seed": 8038516,
+    "prop": "lit_door",
+    "anchor": [
+     3.51667,
+     0.66667,
+     -1.81
+    ]
+   },
+   {
+    "id": "nw_tower_window",
+    "image": "assets/layers/lg_nw_tower_window.exr",
+    "curve": "interior",
+    "seed": 2233228,
+    "prop": "lit_window",
+    "anchor": [
+     -9.0,
+     7.28,
+     -2.68
+    ]
+   },
+   {
+    "id": "guardroom_window",
+    "image": "assets/layers/lg_guardroom_window.exr",
+    "curve": "interior",
+    "seed": 2164961,
+    "prop": "lit_window#2",
+    "anchor": [
+     4.1,
+     4.28,
+     -2.28
+    ]
+   },
+   {
+    "id": "nw_tower_door",
+    "image": "assets/layers/lg_nw_tower_door.exr",
+    "curve": "interior",
+    "seed": 5592489,
+    "prop": "lit_door#2",
+    "anchor": [
+     -11.59583,
+     6.56667,
+     -2.3285
+    ]
+   },
+   {
+    "id": "ne_tower_door",
+    "image": "assets/layers/lg_ne_tower_door.exr",
+    "curve": "interior",
+    "seed": 14527230,
+    "prop": "lit_door#3",
+    "anchor": [
+     5.70417,
+     6.56667,
+     -1.9285
+    ]
+   }
+  ],
+  "reference": "assets/layers/reference.png",
+  "reference_post": "assets/layers/reference_post.png"
+ },
+ "masks": {
+  "puddle": "assets/masks/puddle.png",
+  "wet": "assets/masks/wet.png",
+  "normal": "assets/masks/normal.png",
+  "_doc": "normal: camera-space unit normal as rgb = n * 0.5 + 0.5 (x right, y up, z toward the camera)"
+ },
+ "flipbooks": [
+  {
+   "id": "cookhouse_oven_flame",
+   "atlas": "assets/flipbooks/cookhouse_oven_flame.png",
+   "cols": 6,
+   "rows": 8,
+   "frames": 48,
+   "fps": 24.0,
+   "loop": true,
+   "rect": [
+    956,
+    930,
+    41,
+    28
+   ],
+   "cell": [
+    41,
+    28
+   ],
+   "blend": "premul",
+   "encoding": "srgb",
+   "scale": 2.5,
+   "depth": null,
+   "depth_m": 43.716,
+   "group": "cookhouse_oven",
+   "kind": "flame"
+  },
+  {
+   "id": "fire_basket_flame",
+   "atlas": "assets/flipbooks/fire_basket_flame.png",
+   "cols": 8,
+   "rows": 6,
+   "frames": 48,
+   "fps": 24.0,
+   "loop": true,
+   "rect": [
+    1472,
+    814,
+    65,
+    81
+   ],
+   "cell": [
+    65,
+    81
+   ],
+   "blend": "premul",
+   "encoding": "srgb",
+   "scale": 2.5,
+   "depth": null,
+   "depth_m": 44.944,
+   "group": "fire_basket",
+   "kind": "flame"
+  },
+  {
+   "id": "passage_torch_flame",
+   "atlas": "assets/flipbooks/passage_torch_flame.png",
+   "cols": 8,
+   "rows": 6,
+   "frames": 48,
+   "fps": 24.0,
+   "loop": true,
+   "rect": [
+    1368,
+    592,
+    40,
+    58
+   ],
+   "cell": [
+    40,
+    58
+   ],
+   "blend": "premul",
+   "encoding": "srgb",
+   "scale": 2.5,
+   "depth": null,
+   "depth_m": 46.511,
+   "group": "passage_torch",
+   "kind": "flame"
+  },
+  {
+   "id": "cookhouse_oven_chimney_smoke",
+   "atlas": "assets/flipbooks/cookhouse_oven_chimney_smoke.png",
+   "cols": 6,
+   "rows": 6,
+   "frames": 32,
+   "fps": 8.0,
+   "loop": true,
+   "rect": [
+    828,
+    105,
+    588,
+    539
+   ],
+   "cell": [
+    588,
+    539
+   ],
+   "blend": "premul",
+   "encoding": "srgb",
+   "scale": 1.0,
+   "depth": null,
+   "depth_m": 41.344,
+   "group": null,
+   "kind": "smoke"
+  },
+  {
+   "id": "fire_basket_smoke",
+   "atlas": "assets/flipbooks/fire_basket_smoke.png",
+   "cols": 5,
+   "rows": 7,
+   "frames": 32,
+   "fps": 8.0,
+   "loop": true,
+   "rect": [
+    1488,
+    605,
+    397,
+    337
+   ],
+   "cell": [
+    397,
+    337
+   ],
+   "blend": "premul",
+   "encoding": "srgb",
+   "scale": 1.0,
+   "depth": null,
+   "depth_m": 44.744,
+   "group": null,
+   "kind": "smoke"
+  },
+  {
+   "id": "forge_smoke",
+   "atlas": "assets/flipbooks/forge_smoke.png",
+   "cols": 5,
+   "rows": 7,
+   "frames": 32,
+   "fps": 8.0,
+   "loop": true,
+   "rect": [
+    1691,
+    855,
+    194,
+    159
+   ],
+   "cell": [
+    194,
+    159
+   ],
+   "blend": "premul",
+   "encoding": "srgb",
+   "scale": 1.0,
+   "depth": null,
+   "depth_m": 38.037,
+   "group": null,
+   "kind": "smoke"
+  },
+  {
+   "id": "passage_torch_smoke",
+   "atlas": "assets/flipbooks/passage_torch_smoke.png",
+   "cols": 7,
+   "rows": 5,
+   "frames": 32,
+   "fps": 8.0,
+   "loop": true,
+   "rect": [
+    1372,
+    585,
+    44,
+    60
+   ],
+   "cell": [
+    44,
+    60
+   ],
+   "blend": "premul",
+   "encoding": "srgb",
+   "scale": 1.0,
+   "depth": null,
+   "depth_m": 46.431,
+   "group": null,
+   "kind": "smoke"
+  },
+  {
+   "id": "cookhouse_hearth_embers",
+   "atlas": "assets/flipbooks/cookhouse_hearth_embers.png",
+   "cols": 4,
+   "rows": 3,
+   "frames": 12,
+   "fps": 48.3555,
+   "loop": true,
+   "rect": [
+    847,
+    474,
+    23,
+    27
+   ],
+   "cell": [
+    23,
+    27
+   ],
+   "blend": "premul",
+   "encoding": "srgb",
+   "scale": 4.0,
+   "depth": null,
+   "depth_m": 41.331,
+   "group": "cookhouse_hearth",
+   "kind": "embers"
+  },
+  {
+   "id": "fire_basket_embers",
+   "atlas": "assets/flipbooks/fire_basket_embers.png",
+   "cols": 8,
+   "rows": 7,
+   "frames": 50,
+   "fps": 23.9308,
+   "loop": true,
+   "rect": [
+    1489,
+    705,
+    141,
+    170
+   ],
+   "cell": [
+    141,
+    170
+   ],
+   "blend": "premul",
+   "encoding": "srgb",
+   "scale": 4.75,
+   "depth": null,
+   "depth_m": 44.653,
+   "group": "fire_basket",
+   "kind": "embers"
+  },
+  {
+   "id": "passage_torch_embers",
+   "atlas": "assets/flipbooks/passage_torch_embers.png",
+   "cols": 5,
+   "rows": 4,
+   "frames": 19,
+   "fps": 24.0403,
+   "loop": true,
+   "rect": [
+    1377,
+    603,
+    31,
+    37
+   ],
+   "cell": [
+    31,
+    37
+   ],
+   "blend": "premul",
+   "encoding": "srgb",
+   "scale": 2.75,
+   "depth": null,
+   "depth_m": 45.955,
+   "group": "passage_torch",
+   "kind": "embers"
+  }
+ ],
+ "crows": {
+  "_doc": "crow.glb faces Godot +Z (Blender -Y) at yaw 0, feet at the origin. Perch yaw is degrees about Godot +Y (the same angle as Blender rot_z). Nodes body, head, tail, wing_l, wing_r; the pivots sit at the neck, the tail base and the shoulders.",
+  "model": "assets/crow.glb",
+  "head_height_m": 0.31,
+  "perches": [
+   {
+    "id": "south_parapet_merlon",
+    "pos": [
+     0.08,
+     1.92,
+     10.93
+    ],
+    "yaw": 80.0,
+    "kind": "prop"
+   },
+   {
+    "id": "gallows_beam",
+    "pos": [
+     3.82,
+     4.72,
+     0.45
+    ],
+    "yaw": 72.0,
+    "kind": "prop"
+   },
+   {
+    "id": "cart",
+    "pos": [
+     0.48,
+     1.33,
+     3.38
+    ],
+    "yaw": 95.0,
+    "kind": "prop"
+   },
+   {
+    "id": "well_roof",
+    "pos": [
+     -4.9,
+     2.7,
+     6.85
+    ],
+    "yaw": -85.0,
+    "kind": "prop"
+   },
+   {
+    "id": "trough",
+    "pos": [
+     -7.0,
+     0.6,
+     7.6
+    ],
+    "yaw": 95.0,
+    "kind": "prop"
+   },
+   {
+    "id": "forge_roof",
+    "pos": [
+     2.7,
+     3.72,
+     6.52
+    ],
+    "yaw": -60.0,
+    "kind": "prop"
+   },
+   {
+    "id": "gatehouse_merlon_w",
+    "pos": [
+     -5.2,
+     11.37,
+     -3.5
+    ],
+    "yaw": 100.0,
+    "kind": "prop"
+   },
+   {
+    "id": "ground_brazier",
+    "pos": [
+     2.2,
+     0.0,
+     2.3
+    ],
+    "yaw": -75.0,
+    "kind": "ground"
+   },
+   {
+    "id": "gatehouse_merlon_e",
+    "pos": [
+     0.15,
+     11.3,
+     -3.3
+    ],
+    "yaw": 70.0,
+    "kind": "prop"
+   },
+   {
+    "id": "ground_cart",
+    "pos": [
+     -2.2,
+     0.0,
+     5.3
+    ],
+    "yaw": 110.0,
+    "kind": "ground"
+   },
+   {
+    "id": "gallows_beam_e",
+    "pos": [
+     6.53,
+     4.72,
+     1.34
+    ],
+    "yaw": -108.0,
+    "kind": "prop"
+   },
+   {
+    "id": "west_curtain_merlon_s",
+    "pos": [
+     -12.1,
+     7.89,
+     6.9
+    ],
+    "yaw": 20.0,
+    "kind": "prop"
+   },
+   {
+    "id": "west_curtain_merlon_n",
+    "pos": [
+     -12.1,
+     7.84,
+     -0.9
+    ],
+    "yaw": -30.0,
+    "kind": "prop"
+   },
+   {
+    "id": "east_chamfer_merlon",
+    "pos": [
+     8.94,
+     7.83,
+     -0.88
+    ],
+    "yaw": -100.0,
+    "kind": "prop"
+   },
+   {
+    "id": "south_parapet_w",
+    "pos": [
+     -3.75,
+     1.77,
+     11.65
+    ],
+    "yaw": -70.0,
+    "kind": "prop"
+   },
+   {
+    "id": "nw_tower_merlon",
+    "pos": [
+     -7.7,
+     12.83,
+     -3.3
+    ],
+    "yaw": 90.0,
+    "kind": "prop"
+   },
+   {
+    "id": "cookhouse_roof",
+    "pos": [
+     -5.95,
+     3.33,
+     -0.87
+    ],
+    "yaw": 80.0,
+    "kind": "prop"
+   },
+   {
+    "id": "merlon_0",
+    "pos": [
+     -3.8,
+     11.27313,
+     -6.3
+    ],
+    "yaw": 0.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_1",
+    "pos": [
+     -2.5,
+     11.36902,
+     -6.3
+    ],
+    "yaw": 0.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_2",
+    "pos": [
+     0.1,
+     11.28244,
+     -6.3
+    ],
+    "yaw": 0.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_3",
+    "pos": [
+     1.4,
+     11.24407,
+     -6.3
+    ],
+    "yaw": 0.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_4",
+    "pos": [
+     2.7,
+     11.36329,
+     -6.3
+    ],
+    "yaw": 0.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_5",
+    "pos": [
+     -6.4,
+     11.27096,
+     -3.3
+    ],
+    "yaw": 0.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_6",
+    "pos": [
+     -3.8,
+     11.1587,
+     -3.3
+    ],
+    "yaw": 0.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_7",
+    "pos": [
+     -1.2,
+     11.39292,
+     -3.3
+    ],
+    "yaw": 0.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_8",
+    "pos": [
+     1.4,
+     11.21258,
+     -3.3
+    ],
+    "yaw": 0.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_9",
+    "pos": [
+     2.7,
+     11.29151,
+     -3.3
+    ],
+    "yaw": 0.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_10",
+    "pos": [
+     -7.2,
+     12.82422,
+     -4.2
+    ],
+    "yaw": 0.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_11",
+    "pos": [
+     -7.2,
+     12.78002,
+     -5.5
+    ],
+    "yaw": 0.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_12",
+    "pos": [
+     -7.2,
+     12.69142,
+     -6.8
+    ],
+    "yaw": 0.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_13",
+    "pos": [
+     -12.1,
+     12.76102,
+     -4.2
+    ],
+    "yaw": 0.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_14",
+    "pos": [
+     -12.1,
+     12.67921,
+     -5.5
+    ],
+    "yaw": 0.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_15",
+    "pos": [
+     -12.1,
+     12.68788,
+     -6.8
+    ],
+    "yaw": 0.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_16",
+    "pos": [
+     -11.6,
+     12.91597,
+     -7.7
+    ],
+    "yaw": 0.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_17",
+    "pos": [
+     -10.3,
+     12.90134,
+     -7.7
+    ],
+    "yaw": 0.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_18",
+    "pos": [
+     -9.0,
+     12.84948,
+     -7.7
+    ],
+    "yaw": 0.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_19",
+    "pos": [
+     -7.7,
+     12.88249,
+     -7.7
+    ],
+    "yaw": 0.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_20",
+    "pos": [
+     -10.3,
+     12.71559,
+     -3.3
+    ],
+    "yaw": 0.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_21",
+    "pos": [
+     -9.0,
+     12.86861,
+     -3.3
+    ],
+    "yaw": 0.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_22",
+    "pos": [
+     6.7,
+     12.90468,
+     -5.2
+    ],
+    "yaw": 0.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_23",
+    "pos": [
+     6.7,
+     12.74322,
+     -6.5
+    ],
+    "yaw": 0.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_24",
+    "pos": [
+     3.5,
+     12.75925,
+     -3.9
+    ],
+    "yaw": 0.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_25",
+    "pos": [
+     3.5,
+     12.89049,
+     -5.2
+    ],
+    "yaw": 0.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_26",
+    "pos": [
+     3.5,
+     12.80667,
+     -6.5
+    ],
+    "yaw": 0.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_27",
+    "pos": [
+     3.8,
+     12.88032,
+     -7.5
+    ],
+    "yaw": 0.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_28",
+    "pos": [
+     5.1,
+     12.76496,
+     -7.5
+    ],
+    "yaw": 0.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_29",
+    "pos": [
+     6.4,
+     12.89365,
+     -7.5
+    ],
+    "yaw": 0.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_30",
+    "pos": [
+     3.8,
+     12.67135,
+     -2.9
+    ],
+    "yaw": 0.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_31",
+    "pos": [
+     5.1,
+     12.82553,
+     -2.9
+    ],
+    "yaw": 0.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_32",
+    "pos": [
+     6.4,
+     12.85852,
+     -2.9
+    ],
+    "yaw": 0.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_33",
+    "pos": [
+     7.18373,
+     7.75365,
+     -2.802
+    ],
+    "yaw": -47.6,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_34",
+    "pos": [
+     8.06033,
+     7.70622,
+     -1.842
+    ],
+    "yaw": -47.6,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_35",
+    "pos": [
+     11.5667,
+     7.73856,
+     1.99796
+    ],
+    "yaw": -47.6,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_36",
+    "pos": [
+     12.44329,
+     7.91171,
+     2.95796
+    ],
+    "yaw": -47.6,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_37",
+    "pos": [
+     13.0,
+     7.88596,
+     10.2
+    ],
+    "yaw": 0.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_38",
+    "pos": [
+     13.0,
+     7.80799,
+     7.6
+    ],
+    "yaw": 0.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_39",
+    "pos": [
+     13.0,
+     7.65029,
+     5.0
+    ],
+    "yaw": 0.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_40",
+    "pos": [
+     13.0,
+     7.65906,
+     3.7
+    ],
+    "yaw": 0.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_41",
+    "pos": [
+     6.5135,
+     7.74057,
+     12.1
+    ],
+    "yaw": 24.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_42",
+    "pos": [
+     7.70111,
+     7.76135,
+     11.57124
+    ],
+    "yaw": 24.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_43",
+    "pos": [
+     8.88872,
+     7.70875,
+     11.04248
+    ],
+    "yaw": 24.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_44",
+    "pos": [
+     10.07632,
+     7.91297,
+     10.51372
+    ],
+    "yaw": 24.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_45",
+    "pos": [
+     11.26393,
+     7.82678,
+     9.98497
+    ],
+    "yaw": 24.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_46",
+    "pos": [
+     4.00466,
+     4.81054,
+     12.12182
+    ],
+    "yaw": 24.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_47",
+    "pos": [
+     -12.1,
+     7.64552,
+     12.1
+    ],
+    "yaw": 0.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_48",
+    "pos": [
+     -12.1,
+     7.85651,
+     10.8
+    ],
+    "yaw": 0.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_49",
+    "pos": [
+     -12.1,
+     7.80358,
+     9.5
+    ],
+    "yaw": 0.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_50",
+    "pos": [
+     -12.1,
+     7.7284,
+     8.2
+    ],
+    "yaw": 0.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_51",
+    "pos": [
+     -12.1,
+     7.73931,
+     5.6
+    ],
+    "yaw": 0.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_52",
+    "pos": [
+     -12.1,
+     7.77858,
+     4.3
+    ],
+    "yaw": 0.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_53",
+    "pos": [
+     -12.1,
+     7.75642,
+     3.0
+    ],
+    "yaw": 0.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_54",
+    "pos": [
+     -12.1,
+     7.87294,
+     1.7
+    ],
+    "yaw": 0.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_55",
+    "pos": [
+     -12.1,
+     7.72945,
+     -2.2
+    ],
+    "yaw": 0.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_56",
+    "pos": [
+     -8.00047,
+     1.90258,
+     12.44925
+    ],
+    "yaw": 10.647136412521002,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_57",
+    "pos": [
+     -6.72286,
+     1.86962,
+     12.20906
+    ],
+    "yaw": 10.647136412521002,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_58",
+    "pos": [
+     -5.44524,
+     1.88402,
+     11.96888
+    ],
+    "yaw": 10.647136412521002,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_59",
+    "pos": [
+     -2.89,
+     1.90934,
+     11.4885
+    ],
+    "yaw": 10.647136412521002,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_60",
+    "pos": [
+     -1.61238,
+     1.76909,
+     11.24831
+    ],
+    "yaw": 10.647136412521002,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_61",
+    "pos": [
+     0.94286,
+     1.75794,
+     10.76794
+    ],
+    "yaw": 10.647136412521002,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_62",
+    "pos": [
+     2.22047,
+     1.92343,
+     10.52775
+    ],
+    "yaw": 10.647136412521002,
+    "kind": "merlon"
+   }
+  ],
+  "start": [
+   "south_parapet_merlon",
+   "gallows_beam",
+   "cart",
+   "well_roof",
+   "trough",
+   "forge_roof",
+   "gatehouse_merlon_w",
+   "ground_brazier",
+   "gatehouse_merlon_e",
+   "ground_cart",
+   "gallows_beam_e",
+   "west_curtain_merlon_s",
+   "west_curtain_merlon_n",
+   "east_chamfer_merlon",
+   "south_parapet_w",
+   "nw_tower_merlon",
+   "cookhouse_roof"
+  ]
+ },
+ "walk": {
+  "_doc": "walk.glb: walkable surfaces only, obstacle footprints cut out, no agent radius. Stairs are treads (risers up to 0.25 m): bake with agent_max_climb >= 0.26. links join stair foot and top.",
+  "mesh": "assets/walk.glb",
+  "area_m2": 220.7,
+  "links": [
+   {
+    "from": [
+     -9.8,
+     0.0,
+     4.47
+    ],
+    "to": [
+     -9.8,
+     6.0,
+     -2.635
+    ],
+    "kind": "stair"
+   },
+   {
+    "from": [
+     1.81679,
+     0.0,
+     0.64397
+    ],
+    "to": [
+     3.90912,
+     1.6,
+     1.32381
+    ],
+    "kind": "stair"
+   }
+  ],
+  "exits": [
+   {
+    "id": "gate_out",
+    "pos": [
+     -1.15,
+     0.0,
+     -4.15
+    ],
+    "label": "Out to the road",
+    "target": "road"
+   },
+   {
+    "id": "guardroom_door",
+    "pos": [
+     4.1,
+     0.0,
+     -1.85
+    ],
+    "label": "Guardroom",
+    "target": "guardroom"
+   },
+   {
+    "id": "cookhouse",
+    "pos": [
+     -6.375,
+     0.0,
+     1.63
+    ],
+    "label": "Cookhouse",
+    "target": "cookhouse"
+   },
+   {
+    "id": "nw_tower_door",
+    "pos": [
+     -11.1,
+     6.0,
+     -2.75
+    ],
+    "label": "North-west tower",
+    "target": "nw_tower"
+   },
+   {
+    "id": "stable",
+    "pos": [
+     7.8,
+     0.0,
+     6.3
+    ],
+    "label": "Stable",
+    "target": "stable"
+   }
+  ]
+ },
  "proxy": "assets/proxy.glb",
  "proxy_counts": {
-  "walls": 12,
+  "walls": 17,
   "prop_obstacles": 34
  },
  "ambient": {
@@ -129,7 +1469,8 @@
    "watts": 476.0,
    "reach_m": 11.0,
    "radius_m": 0.25,
-   "inside_wall": false
+   "inside_wall": false,
+   "group": "fire_basket"
   },
   {
    "name": "light_brazier_1",
@@ -146,7 +1487,8 @@
    "watts": 168.0,
    "reach_m": 11.0,
    "radius_m": 0.25,
-   "inside_wall": false
+   "inside_wall": false,
+   "group": "fire_basket"
   },
   {
    "name": "light_forge_embers",
@@ -163,7 +1505,8 @@
    "watts": 30.8,
    "reach_m": 2.6,
    "radius_m": 0.3,
-   "inside_wall": false
+   "inside_wall": false,
+   "group": "forge"
   },
   {
    "name": "light_lit_door#2_0",
@@ -180,7 +1523,8 @@
    "watts": 294.0,
    "reach_m": 12.0,
    "radius_m": 0.25,
-   "inside_wall": false
+   "inside_wall": false,
+   "group": "nw_tower_door"
   },
   {
    "name": "light_lit_door#2_1",
@@ -197,7 +1541,8 @@
    "watts": 50.4,
    "reach_m": 6.33,
    "radius_m": 0.25,
-   "inside_wall": false
+   "inside_wall": false,
+   "group": "nw_tower_door"
   },
   {
    "name": "light_lit_door#2_2",
@@ -214,7 +1559,8 @@
    "watts": 30.8,
    "reach_m": 4.95,
    "radius_m": 0.25,
-   "inside_wall": false
+   "inside_wall": false,
+   "group": "nw_tower_door"
   },
   {
    "name": "light_lit_door#3_0",
@@ -231,7 +1577,8 @@
    "watts": 294.0,
    "reach_m": 12.0,
    "radius_m": 0.25,
-   "inside_wall": false
+   "inside_wall": false,
+   "group": "ne_tower_door"
   },
   {
    "name": "light_lit_door#3_1",
@@ -248,7 +1595,8 @@
    "watts": 50.4,
    "reach_m": 6.33,
    "radius_m": 0.25,
-   "inside_wall": false
+   "inside_wall": false,
+   "group": "ne_tower_door"
   },
   {
    "name": "light_lit_door#3_2",
@@ -265,7 +1613,8 @@
    "watts": 30.8,
    "reach_m": 4.95,
    "radius_m": 0.25,
-   "inside_wall": false
+   "inside_wall": false,
+   "group": "ne_tower_door"
   },
   {
    "name": "light_lit_door_0",
@@ -282,7 +1631,8 @@
    "watts": 294.0,
    "reach_m": 12.0,
    "radius_m": 0.25,
-   "inside_wall": false
+   "inside_wall": false,
+   "group": "guardroom_door"
   },
   {
    "name": "light_lit_door_1",
@@ -299,7 +1649,8 @@
    "watts": 50.4,
    "reach_m": 6.33,
    "radius_m": 0.25,
-   "inside_wall": false
+   "inside_wall": false,
+   "group": "guardroom_door"
   },
   {
    "name": "light_lit_door_2",
@@ -316,7 +1667,8 @@
    "watts": 30.8,
    "reach_m": 4.95,
    "radius_m": 0.25,
-   "inside_wall": false
+   "inside_wall": false,
+   "group": "guardroom_door"
   },
   {
    "name": "light_lit_window",
@@ -333,7 +1685,8 @@
    "watts": 33.6,
    "reach_m": 5.0,
    "radius_m": 0.1,
-   "inside_wall": false
+   "inside_wall": false,
+   "group": "nw_tower_window"
   },
   {
    "name": "light_lit_window.001",
@@ -350,7 +1703,8 @@
    "watts": 33.6,
    "reach_m": 5.0,
    "radius_m": 0.1,
-   "inside_wall": false
+   "inside_wall": false,
+   "group": "guardroom_window"
   },
   {
    "name": "light_passage_fill",
@@ -367,7 +1721,8 @@
    "watts": 19.6,
    "reach_m": 4.0,
    "radius_m": 0.4,
-   "inside_wall": true
+   "inside_wall": true,
+   "group": "passage_torch"
   },
   {
    "name": "light_passage_torch",
@@ -384,7 +1739,8 @@
    "watts": 168.0,
    "reach_m": 6.0,
    "radius_m": 0.15,
-   "inside_wall": true
+   "inside_wall": true,
+   "group": "passage_torch"
   },
   {
    "name": "light_shed",
@@ -401,12 +1757,58 @@
    "watts": 308.0,
    "reach_m": 9.0,
    "radius_m": 0.2,
-   "inside_wall": false
+   "inside_wall": false,
+   "group": "cookhouse_hearth"
   }
  ],
- "sources": {
-  "background": "/private/tmp/claude-501/r18-game/renders/iter_017.png",
-  "passes": "/private/tmp/claude-501/r18-game/game/build/depth_render.passes.exr",
-  "plan": "/private/tmp/claude-501/r18-game/scene/plan.json"
+ "checks": {
+  "layers": {
+   "raw_groups_vs_noisy_combined_identity": "Cycles combined is denoised; raw groups are not",
+   "raw_sum_vs_combined": {
+    "mean_abs": 0.0059090894646942616,
+    "p99_abs": 0.03781196475028992,
+    "max_abs": 6.998626708984375,
+    "mean_rel": 0.09935986995697021
+   },
+   "denoised_sum_vs_combined": {
+    "mean_abs": 0.0007202326087281108,
+    "p99_abs": 0.00793284922838211,
+    "max_abs": 2.5361361503601074,
+    "mean_rel": 0.012110531330108643
+   },
+   "display_8bit_vs_combined": {
+    "mean": 0.4695654296875,
+    "p99": 4.0,
+    "max": 160,
+    "share_over_4": 0.009282497829861111
+   }
+  },
+  "mask_stats": {
+   "depth_holes_filled": 363290,
+   "puddle_fraction": 0.03100368923611111,
+   "wet_mean": 0.2417354996841537,
+   "rough_hist": [
+    156419,
+    67540,
+    263246,
+    229511,
+    408038,
+    694356,
+    783891,
+    568629,
+    254645,
+    78346
+   ]
+  },
+  "render": {
+   "samples": 128,
+   "percent": 100,
+   "seconds": 2011,
+   "resolution": [
+    2560,
+    1440
+   ],
+   "exr": "/tmp/claude-501/r19-export/game/build/layers_exr/layers.exr"
+  }
  }
 }
