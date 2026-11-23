@@ -24,8 +24,10 @@ The work runs in two phases, the way a 3D artist works:
 scripts/iterate.sh
 ```
 
-This builds the scene, saves `scene/courtyard.blend`, and renders four views
-in about 20 s:
+This builds the scene, saves `scene/courtyard.blend`, and renders four views.
+The main view is path-traced in Cycles (about 15–20 min on an M1 Pro); the
+three check views use the EEVEE preview in `scene/layout_preview.json` (about
+2 min each):
 
 | File | Shows |
 |------|-------|
@@ -44,6 +46,30 @@ The compare step then writes:
   - `MAE` measures color (0 = identical).
 
 Blender needs the Metal GPU, so run it outside the Claude Code sandbox.
+
+The wood, stone and iron materials use scanned Poly Haven textures (CC0) in
+`scene/textures/`, which is not in git. Fetch them once per machine:
+
+```bash
+python3 scripts/fetch_textures.py
+```
+
+For a quick look test at the same framing, copy `scene/layout.json`, set
+`render.percent` to 50 and pass the copy with `--layout`. `--passes` also
+writes depth, normal and mist to `<out>.passes.exr` for compositing real-time
+objects over the still.
+
+### Orbit video
+
+```bash
+scripts/orbit.sh
+```
+
+The main camera turns 360° about the courtyard centre and comes back to its
+start, with eased motion and a slight drift. It renders 480 frames at 24 fps
+with the EEVEE preview look to `renders/orbit/`, then encodes
+`renders/orbit.mp4` with a soundtrack mixed from the Stable Audio 3 clips.
+`scripts/orbit.sh --frames 25 --even-yaw --res 768 512` is a quick preview.
 
 ```mermaid
 flowchart LR
@@ -128,9 +154,10 @@ post-processing.
 | Part | Setup |
 |------|-------|
 | Moonlight | A cool sun from high in the north-west, so faces toward the camera stay dark and the torch pools read |
+| Sky light | The world's blue-hour gradient lights the scene; Cycles occludes it, so corners, eaves and wall feet go dark naturally |
 | Fire light | Each fire prop declares point lights (`LIGHTS`), scaled by `prop_light_scale`. Flame meshes cast no shadow, otherwise they would block their own light. |
-| Raytracing | EEVEE raytracing is on, so wet floor patches reflect the torches |
-| Post-processing | In the compositor: an anisotropic Kuwahara filter for the painterly look, then bloom, then a lift/gamma/gain grade, then a vignette |
+| Renderer | Cycles on the Metal GPU, denoised, for the main still; EEVEE with raytracing for previews and video |
+| Post-processing | In the compositor: bloom, a lift/gamma/gain grade and a vignette. The Kuwahara filter is still available (`post.kuwahara`) but off. |
 
 Materials are the twelve keys in [scene/materials.py](scene/materials.py). A
 file `scene/mats/<key>.py` replaces the built-in recipe for that key, so each
@@ -139,8 +166,10 @@ material is developed in its own file (see
 
 ## Known issues
 
-- **Single-camera tricks:** rain streaks are quads facing the reference
-  camera. Everything else (puddles, smoke, lights) works from any angle.
+- **Rain streaks** are quads facing the reference camera; the orbit script
+  rebuilds them every frame for the moving camera.
+- **Coplanar solids:** Cycles shades a face that lies inside another solid as
+  black. Blocks of the same height that meet get an `h_offset` of a few mm.
 - **Hidden from the main camera:** the stable and most of the forge stand
   behind the south-east curtain; check them in the plan and eye views.
 - **Shadow budget:** every point light uses EEVEE shadow tiles. Watch for

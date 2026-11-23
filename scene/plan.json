@@ -19,7 +19,7 @@
     "coping": 0.6
   },
   "blocks": {
-    "_doc": "Masonry boxes from the lower ward up to h. center [x, y], size [w, d], rot_z degrees. merlons: edges of the top that carry battlements (+x, -x, +y, -y, all, center). cut_gate: arched opening in the -y face. slits: arrow slits [face, offset along the face, center height].",
+    "_doc": "Masonry boxes from the lower ward up to h. center [x, y], size [w, d], rot_z degrees. merlons: edges of the top that carry battlements (+x, -x, +y, -y, all, center). cut_gate: arched opening in the -y face. slits: arrow slits [face, offset along the face, center height]. h_offset: lowers the block's top by a few mm where it meets a block of the same height.",
     "north_curtain": {
       "center": [
         -4.1,
@@ -47,7 +47,8 @@
       "h": "gatehouse",
       "rot_z": 0,
       "merlons": [
-        "all"
+        "+y",
+        "-y"
       ],
       "cut_gate": {
         "x": -1.15,
@@ -159,17 +160,18 @@
     "east_curtain": {
       "center": [
         12.3,
-        -7.85
+        -7.5
       ],
       "size": [
         2.0,
-        8.3
+        9.0
       ],
       "h": "curtain",
       "rot_z": 0,
       "merlons": [
         "+x"
-      ]
+      ],
+      "h_offset": -0.01
     },
     "se_curtain": {
       "center": [
@@ -196,7 +198,8 @@
           2.0,
           3.0
         ]
-      ]
+      ],
+      "h_offset": -0.02
     },
     "west_curtain": {
       "center": [

@@ -5,10 +5,11 @@
       1536,
       1024
     ],
-    "engine": "BLENDER_EEVEE",
+    "engine": "CYCLES",
     "samples": 64,
     "raytracing": true,
-    "exposure": 0.88
+    "exposure": 1.3,
+    "cycles_samples": 128
   },
   "environment": {
     "_doc": "Blue hour just after sunset under rain cloud: sky gradient from a dim warm-grey horizon glow to deep blue overhead lights the scene and the puddles; 'moon' is the residual skylight from the west, soft and low (angle_deg). haze is a mist box.",
@@ -17,7 +18,7 @@
       0.085,
       0.16
     ],
-    "ambient_strength": 3.4,
+    "ambient_strength": 7.0,
     "moon": {
       "direction_euler": [
         70,
@@ -73,7 +74,7 @@
   "prop_light_scale": 1.4,
   "post": {
     "_doc": "kuwahara: painterly brush size in px. bloom: glare strength above threshold. grade: lift/gamma/gain RGB. vignette: edge darkening 0..1.",
-    "kuwahara": 2,
+    "kuwahara": 0,
     "kuwahara_sharpness": 0.85,
     "bloom": 0.6,
     "bloom_threshold": 0.8,
@@ -96,7 +97,7 @@
       ]
     },
     "vignette": 0.45,
-    "sharpen": 0.06,
+    "sharpen": 0,
     "saturation": 0.9
   },
   "rain": {

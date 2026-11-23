@@ -110,7 +110,9 @@ def build_block(name, b, mats, heights, merlon):
     stone = mats["stone_wall"]
     rng = random.Random(name)
     base = heights["lower_ward"]
-    h = height(b["h"], heights)
+    # h_offset lowers a block by a few mm where it meets another of the same height, so the two tops are
+    # not coplanar: a path tracer shades a face that lies inside another solid as black
+    h = height(b["h"], heights) + b.get("h_offset", 0.0)
     if "from" in b:
         # wall given by its center line from -> to and a thickness
         a, c = Vector((*b["from"], 0)), Vector((*b["to"], 0))
@@ -146,6 +148,9 @@ def build_block(name, b, mats, heights, merlon):
         else:
             length, along = d, uy
             off = ux * (w / 2 - md / 2) * (1 if edge == "+x" else -1)
+            # the +y/-y runs own the corners; ending short of them keeps faces from lying inside them
+            length -= md * sum(e in edges for e in ("+y", "-y"))
+            off += uy * (md / 2) * (("-y" in edges) - ("+y" in edges))
         # breast-high parapet along the edge; merlons stand on it, crenels open above it
         ph = 0.0 if edge == "center" else merlon.get("parapet", 0.0)
         if ph:
@@ -612,9 +617,16 @@ def _inside(x, y, poly):
     return inside
 
 
-def render(out_path, spec):
+def render(out_path, spec, passes=False):
     sc = bpy.context.scene
+    if passes:
+        # data for compositing real-time objects over the pre-rendered background
+        vl = sc.view_layers[0]
+        vl.use_pass_z = True
+        vl.use_pass_normal = True
+        vl.use_pass_mist = True
     sc.render.engine = spec.get("engine", "BLENDER_EEVEE")
+    sc.render.resolution_percentage = spec.get("percent", 100)  # quick look tests at the same framing
     if sc.render.engine == "CYCLES":
         # path tracing on the GPU (Metal), denoised; used for stills that set the target look
         prefs = bpy.context.preferences.addons["cycles"].preferences
@@ -639,6 +651,15 @@ def render(out_path, spec):
     sc.render.filepath = str(out_path)
     sc.render.image_settings.file_format = "PNG"
     bpy.ops.render.render(write_still=True)
+    if passes:
+        exr = out_path.with_suffix(".passes.exr")
+        st = sc.render.image_settings
+        if hasattr(st, "media_type"):  # Blender 5 lists multilayer EXR under its own media type
+            st.media_type = "MULTI_LAYER_IMAGE"
+        st.file_format = "OPEN_EXR_MULTILAYER"
+        sc.render.image_settings.color_depth = "32"
+        bpy.data.images["Render Result"].save_render(str(exr), scene=sc)
+        print("passes ->", exr)
 
 
 def main():
@@ -652,6 +673,7 @@ def main():
     ap.add_argument("--view", choices=["ref", "plan", "eye"], default="ref")
     ap.add_argument("--check-scale", action="store_true")
     ap.add_argument("--save-blend", default=None)
+    ap.add_argument("--passes", action="store_true", help="also write depth, normal and mist to <out>.passes.exr")
     args = ap.parse_args(argv)
 
     plan = json.loads(Path(args.plan).read_text())
@@ -681,7 +703,7 @@ def main():
 
     if args.save_blend:
         bpy.ops.wm.save_as_mainfile(filepath=str(Path(args.save_blend).resolve()))
-    render(Path(args.out).resolve(), layout["render"])
+    render(Path(args.out).resolve(), layout["render"], args.passes)
     print(f"rendered -> {args.out}")
 
 

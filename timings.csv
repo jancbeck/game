@@ -57,3 +57,7 @@ round,15 garrison rebuild start,,,2026-11-23T01:47:17
 render,iter_015 (4 views),,485,2026-11-23T02:26:33
 render,iter_015 (4 views),,434,2026-11-23T02:40:19
 iteration,round15-agents(5)+builder,7200,3193,2026-11-23T02:40:30
+render,iter_016 (4 views),,1341,2026-11-23T03:43:00
+render,iter_016 (4 views),,1336,2026-11-23T04:22:27
+iteration,round16-look(cycles+scans)+builder,,6099,2026-11-23T04:22:39
+render,orbit 480 frames,,12525,2026-11-23T07:52:34

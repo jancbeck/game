@@ -34,7 +34,11 @@ Merlons, parapets and caps are small boxes. They are darker than the wall below 
 
 import json
 import random
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import _scan  # noqa: E402
 
 PERIOD = 1.4  # height in m of one set of courses
 COURSES = 5  # courses per period: 28 cm on average
@@ -181,6 +185,12 @@ BREACH = (0.76, 0.10)  # noise level where a collapsed area starts, and how far 
 SPALLED = (0.93, 0.985)  # damage range of stones with a broken face
 CRACK_WIDTH = 0.010  # half width of a crack line in noise units
 BUMP = 0.02  # relief in m of a height value of 1
+ROCK = "rock_05"  # scanned rock (scene/textures): pitting and relief on every stone face
+ROCK_TILE = 0.75  # meters of stone face covered by one tile of the scan
+ROCK_ALBEDO = 0.55  # how much of the scan's light and dark the stone colour takes (0..1)
+ROCK_MEDIAN = 0.153  # median linear luminance of the scan: the neutral value
+ROCK_RELIEF = 0.9  # scanned height (0..1) in height units on top of the procedural relief
+ROCK_NORMAL = 0.8  # strength of the scanned normal map
 
 
 def _link(nt, sock, value):
@@ -913,6 +923,13 @@ def build(mat, nt, bsdf):
     mottle = _math(nt, "MULTIPLY_ADD", _math(nt, "SUBTRACT", _range(nt, _noise(nt, grid, 5.5, 5.0, rough=0.6), 0.25, 0.75, *MOTTLE), 1.0),
                    mottle_k, 1.0)
     grain = _range(nt, _noise(nt, pos, 40.0, 3.0), 0.35, 0.65, *GRAIN)
+    # scanned rock: each stone shows its own patch of the scan (shifted by the stone's random value),
+    # so the pitting changes at every joint; side faces sample along the wall and up, tops in plan
+    rock = _scan.planar(nt, ROCK, _lerp(nt, top, uw, along_x), _lerp(nt, top, vw, along_y), ROCK_TILE,
+                        offset=_math(nt, "MULTIPLY", rand, 5.37))
+    rock_lum = _math(nt, "DIVIDE", _scan.luminance(nt, rock["diff"]), ROCK_MEDIAN)
+    grain = _math(nt, "MULTIPLY", grain, _math(nt, "MULTIPLY_ADD", _math(nt, "SUBTRACT", rock_lum, 1.0), ROCK_ALBEDO, 1.0))
+    pit = _range(nt, rock["disp"], 0.55, 0.30)  # 1 in the deepest pits
     # the stone shades up from its recessed edge; there is no lit rim and no per-stone light and shade
     relief = _math(nt, "SUBTRACT", 1.0, _math(nt, "MULTIPLY", _math(nt, "SUBTRACT", 1.0, cavity), CAVITY_DARK))
     relief = _lerp(nt, plain, 1.0, relief)
@@ -1123,6 +1140,8 @@ def build(mat, nt, bsdf):
     sheen = _math(nt, "MULTIPLY_ADD", wear, 0.6, 0.7)
     gloss = _math(nt, "MAXIMUM", _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", wet, 0.8), sheen), _math(nt, "MULTIPLY", topup, top_wet))
     rough = _range(nt, gloss, 0.0, 1.0, 0.78, 0.36)
+    rough = _math(nt, "MULTIPLY_ADD", _math(nt, "SUBTRACT", rock["rough"], 0.51), 1.5, rough)  # scanned roughness
+    rough = _lerp(nt, _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", pit, wet), 0.5), rough, 0.15)  # water stands in the pits
     rough = _lerp(nt, topup, rough, _range(nt, top_wet, 0.6, 1.0, 0.40, 0.14))
     rough = _lerp(nt, joint, rough, 0.85)
     rough = _lerp(nt, gone, rough, 1.0)
@@ -1163,5 +1182,17 @@ def build(mat, nt, bsdf):
                                                               _math(nt, "ADD", _math(nt, "MULTIPLY", corner, 1.5),
                                                                     _math(nt, "MULTIPLY", hole, 2.4))))))  # missing and broken stone sits low
     height = _math(nt, "SUBTRACT", height, _math(nt, "MULTIPLY", worn, 1.6))  # the hollow of a worn tread
-    bump = _node(nt, "ShaderNodeBump", {"Height": height, "Strength": 1.0, "Distance": BUMP})
+    # scanned pitting on sound stone faces; joints, puddles and moss keep their own surface
+    sound = _math(nt, "MULTIPLY", _math(nt, "SUBTRACT", 1.0, joint), _math(nt, "SUBTRACT", 1.0, _math(nt, "MAXIMUM", puddle, moss)))
+    height = _math(nt, "ADD", height, _math(nt, "MULTIPLY", _math(nt, "SUBTRACT", rock["disp"], 0.59), _math(nt, "MULTIPLY", sound, ROCK_RELIEF)))
+    # scanned normal map in the frame of the scan: along the wall (or plan x), up (or plan y), out of the face
+    t_side = _node(nt, "ShaderNodeMix", {0: ax, 4: axis_x, 5: axis_y}, data_type="VECTOR").outputs[1]
+    t_ax = _node(nt, "ShaderNodeMix", {0: top, 4: t_side, 5: axis_x}, data_type="VECTOR").outputs[1]
+    b_ax = _node(nt, "ShaderNodeMix", {0: top, 4: (0.0, 0.0, 1.0), 5: axis_y}, data_type="VECTOR").outputs[1]
+    n_scan = _scan.tangent_normal(nt, rock["nor_gl"], t_ax, b_ax, geo.outputs["Normal"])
+    n_scan = _node(nt, "ShaderNodeVectorMath", {0: n_scan}, operation="NORMALIZE").outputs[0]
+    n_mix = _node(nt, "ShaderNodeMix", {0: _math(nt, "MULTIPLY", sound, ROCK_NORMAL), 4: geo.outputs["Normal"], 5: n_scan},
+                  data_type="VECTOR").outputs[1]
+    n_mix = _node(nt, "ShaderNodeVectorMath", {0: n_mix}, operation="NORMALIZE").outputs[0]
+    bump = _node(nt, "ShaderNodeBump", {"Height": height, "Strength": 1.0, "Distance": BUMP, "Normal": n_mix})
     nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])

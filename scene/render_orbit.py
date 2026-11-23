@@ -36,6 +36,8 @@ Options:
   --res W H            resolution (default: layout.json, the main render's size);
                        a different aspect changes the framing
   --only i,j,..        render only these frame indices
+  --layout PATH        render layout (default: scene/layout_preview.json, the EEVEE look;
+                       Cycles per frame is too slow for a video)
   --samples N          EEVEE render samples (default 32, half of layout.json: the
                        per-frame rain draw and the Kuwahara pass hide the extra noise)
   --volume-samples N   haze volume samples (default: layout.json)
@@ -119,6 +121,7 @@ def parse_args():
     ap.add_argument("--res", type=int, nargs=2, default=None)
     ap.add_argument("--even-yaw", action="store_true")
     ap.add_argument("--only", default=None)
+    ap.add_argument("--layout", default=str(ROOT / "scene" / "layout_preview.json"))
     ap.add_argument("--samples", type=int, default=32)
     ap.add_argument("--volume-samples", type=int, default=None)
     ap.add_argument("--no-raytracing", action="store_true")
@@ -153,7 +156,7 @@ def build(args):
         def __getattr__(self, name):
             return getattr(bpy, name)
 
-    def settings_only(out_path, spec):
+    def settings_only(out_path, spec, passes=False):
         # build_scene.render applies the render settings, then renders; keep only the settings
         bs.bpy = _NoRender()
         try:
@@ -162,7 +165,7 @@ def build(args):
             bs.bpy = bpy
 
     bs.build_rain, bs.render = capture_rain, settings_only
-    sys.argv = [sys.argv[0], "--", "--out", str(Path(args.out_dir) / "_unused.png")]
+    sys.argv = [sys.argv[0], "--", "--out", str(Path(args.out_dir) / "_unused.png"), "--layout", args.layout]
     bs.main()
     bs.build_rain, bs.render = build_rain, render
     return captured

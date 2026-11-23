@@ -3,7 +3,8 @@
 # Usage: scripts/iterate.sh            -> next numbered iteration
 #        scripts/iterate.sh 3          -> force iteration number
 #
-# Writes renders/iter_NNN.png (scored against the reference) plus three checks:
+# Writes renders/iter_NNN.png (Cycles, scored against the reference) plus three EEVEE checks
+# from scene/layout_preview.json:
 #   iter_NNN_scale.png  reference camera with 1.8 m figures
 #   iter_NNN_plan.png   top-down floor plan
 #   iter_NNN_eye.png    eye level from the courtyard
@@ -24,9 +25,9 @@ render() {
 }
 
 render --out "renders/${iter}.png" --save-blend scene/courtyard.blend
-render --out "renders/${iter}_scale.png" --check-scale
-render --out "renders/${iter}_plan.png" --view plan --check-scale
-render --out "renders/${iter}_eye.png" --view eye --check-scale
+render --out "renders/${iter}_scale.png" --check-scale --layout scene/layout_preview.json
+render --out "renders/${iter}_plan.png" --view plan --check-scale --layout scene/layout_preview.json
+render --out "renders/${iter}_eye.png" --view eye --check-scale --layout scene/layout_preview.json
 echo "render,${iter} (4 views),,${SECONDS},$(date +%Y-%m-%dT%H:%M:%S)" >> timings.csv
 
 .venv/bin/python scripts/compare.py "renders/${iter}.png" | tee "renders/${iter}.scores.txt"

@@ -13,11 +13,18 @@ makes no physical sense.
 
 ## Where it is heading
 
-The scene will become a playable game level. The current rounds optimize
-still frames, but prefer choices that will also animate and work from other
-camera angles: real geometry over camera-facing tricks, effects that can move
-(rain, smoke, embers, flames), and nothing that only reads from the reference
-camera. Animation and multi-angle checks come in later rounds.
+The scene will become a location in a point-and-click adventure with a mostly
+fixed camera. It is built in 3D because lighting, modelling and animation are
+easier that way. The static set is pre-rendered offline in Cycles at the
+main camera and ships as a background image, with depth, normal and mist
+passes (`--passes`). Characters and interactive objects run in a real-time
+engine on top of it, against invisible proxy geometry for occlusion, shadows
+and light. Ambient motion (rain, fire, smoke, drips) becomes loops or particles
+over the background.
+
+So the still at the main camera is the product, and render time per still
+does not matter much. Prefer real geometry over camera-facing tricks anyway:
+the orbit video and other camera angles still need it.
 
 ## What the place is
 
@@ -44,8 +51,9 @@ this function as well as against the 1.8 m scale figures.
   - Wear where people walk and work.
 - **Life around the edges.** Bare, gnarled trees and roots outside the walls,
   at the bottom-left in the reference, and crows on the battlements.
-- **Painterly but real.** The reference has visible brushwork and a muted
-  palette:
+- **Photoreal.** Path-traced light, scanned materials and no painterly
+  filter: every surface should hold up at full size. Keep the reference's
+  muted palette:
   - cool blue-grey night;
   - warm firelight pools;
   - olive-brown mud.
@@ -68,31 +76,29 @@ this function as well as against the 1.8 m scale figures.
   (a Fable subagent) critiques only the finished renders, like showing them
   to a colleague, without looking at code or data.
 - Log estimate against actual time in `timings.csv`.
-- **Audio round** after the last image round: generate the scene's sound
-  effects (rain, fire, crows, wind, distant ambience) with both Stable Audio 3
-  and MOSS-SoundEffect, and slow, moody, near-ambient music with both
-  MiniMax-Music3 and ACE-Step, so the user can A/B them. Run one model at a
-  time, never in parallel, because of memory limits.
+- **Audio:** Stable Audio 3 makes the sound effects (see
+  [audio/README.md](audio/README.md)). No music model was usable, so music is
+  out of the workflow.
+- Do not hold work for an answer it does not depend on; start it and let the
+  user look at the result.
 - Keep a short changelog of rounds in git or the final report, not in the docs.
 
-## State after round 14
+## State after round 16
 
-- **Rendered rounds:** `renders/iter_005` to `iter_014` (main, `_eye`, `_plan`,
-  `_scale`); each round is a git commit. Round 14 is the baseline.
-- **Garrison function:** gate passage with portcullis and murder holes, bridge
-  and road to the north gate, cookhouse, forge, stable, weapon rack, well,
-  trough, gallows, tower doors onto the wall-walks, wall stair, west ditch.
-- **Strongest view:** eye level. At the main camera, round 14 has the most
-  content but a flat, hazy, blue value range; round 10 had the stronger mood.
-  Next target: round 14's content with round 10's darks and a concentrated
-  warm pool (less ambient and fog inside the walls, haze kept outside).
-- **Open look issues:** torch flames and their wall glow, eave drip strands
-  that read as wires, stiff cart and banner, merlon proportions, putlog holes
-  that read as noise at the main camera, trees too close to the walls.
-- **Game readiness:** smoke and flames follow scene time; puddles, lights and
-  drips work from any angle. Rain streaks still face the reference camera. No
-  colliders, no interiors beyond the shallow lit rooms behind doors and
-  windows.
+- **Look:** Cycles path tracing at the main camera, without the Kuwahara
+  filter, with Poly Haven scans for wood, stone detail and iron. The check
+  views (scale, plan, eye) and the orbit video use the faster EEVEE preview
+  in `scene/layout_preview.json`.
+- **Garrison function:** gate passage with portcullis and a torch; a watch
+  shelter with the gate bell and the one fire basket; cookhouse beside the
+  stair to the NW tower door, with a store door and water butt; tool rack;
+  roofed, banked forge; stable with hay loft, oat bin and muck heap; well and
+  trough; gallows; NE tower garderobe; west ditch; road and bridge north.
+- **Open look issues:** wet merlon tops read almost as snow under the strong
+  sky light; the stable and garderobe are hidden from the main camera; rain
+  streaks are bright against the dark walls.
+- **Game readiness:** depth, normal and mist passes come with `--passes`. No
+  proxy geometry export yet, no colliders.
 
 ## Consistency rules
 
@@ -115,46 +121,11 @@ every new or moved element.
   wall tops, moss under spouts, mismatched repairs, worn thresholds, ivy only
   outside and cut back near the gate.
 
-## Next round: consistency pass
-
-Done directly, not split across parallel agents, because it moves many
-elements that depend on each other.
-
-1. Apply the light rule:
-   - **Remove:** the gallows, ditch, bridge-head and wall-hung lanterns, and
-     the rain hoods.
-   - **Fire basket:** one fire basket under a timber watch shelter beside the
-     gate.
-   - **Gate torches:** the sconces stay, empty and sooted, and a torch burns
-     inside the passage.
-2. Vertical logic:
-   - window heights from the floor rule;
-   - the gatehouse widened to meet the NW tower and raised to about 9.5 m;
-   - the wall-walk running through it.
-3. Stair and kitchen: the stair rises beside the NW tower to the tower door,
-   and the cookhouse moves along the west wall next to it.
-4. Latrine: moved to the NE tower, entered from the first floor, discharging
-   into the ditch.
-5. Working life:
-   - **Gate and weapons:** the weapon rack becomes a tool rack and the arms
-     go to the guardroom.
-   - **Cookhouse:** meat and herbs hang under the roof, and a water butt
-     stands under the eave.
-   - **Stores:** a store door into the NW tower.
-   - **Forge:** gets a roof and is banked.
-   - **Stable:** hay, an oat bin and a muck heap.
-   - **Alarm:** a gate bell.
-6. Age pass, as in the rule above.
-7. Gallows: keep as the scene's signature, but check it against the stable
-   path and the guardroom door; a simpler post-and-beam form is the
-   historical option.
-
 ## Patterns in the outside reviews
 
 The Fable advisor repeats these every round; treat them as standing checks:
 
 - exposure and value structure at the main camera (too dark or too hazy);
-- the painterly filter reading as cel-shaded or plastic;
 - uniform masonry;
 - anything clean, new or saturated;
 - an empty outside and an empty south half of the courtyard.
