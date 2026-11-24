@@ -1,10 +1,15 @@
 ## Sound: the rain bed and the fire basket's loop, footsteps by surface, click sounds, each
 ## hotspot's own sound when the figure interacts with it, and doors at portals.
 ##
+## An interior (its scene.json says "rain": false) has no rain bed: it gets the fire loop at the
+## room's own hearth and a quiet, low room tone, no reverb. The room tone is config.json -> audio ->
+## room (a loop under game/); while that file is missing a steady low rumble is made in code.
+##
 ## Data: the sounds.json named in config.json -> sounds (contract: game/data/sounds.json) with
 ## footsteps {surface: [wav]}, click {walk, interact}, hotspots {id: [wav]},
 ## portals {sound: {open, close}}, levels_db {rain_bed, fire, footsteps, click, hotspots, doors}.
-## config.json -> audio {rain, fire, fire_group, crows} keeps the round-19 loops.
+## config.json -> audio {rain, fire, fire_group, room, crows} keeps the loops; fire_group is the id of
+## a light group, or a list of ids of which the location's first one anchors the fire loop.
 ##
 ## Two buses: "Ambience" (rain bed, fire loop) and "Sfx" (everything else). The zoom moves the
 ## ear: the rain and ambience are distant in the wide view (quieter, darker) and close at zoom 2
@@ -30,7 +35,10 @@ var _last := {}                 # key -> last variant index
 var rng := RandomNumberGenerator.new()
 var _amb_bus := -1
 var _lp: AudioEffectLowPassFilter
-var _bed: AudioStreamPlayer
+var bed: AudioStreamPlayer
+var interior := false
+var room: AudioStreamPlayer       # the room tone of an interior
+var fire_player: AudioStreamPlayer3D
 var last_step := ""             # surface of the last footstep (for checks)
 
 
@@ -49,29 +57,39 @@ func setup(data: SceneData, world3d: Node3D, navigation, comp, camera_rig) -> vo
 	levels = sounds.get("levels_db", {})
 	_setup_buses()
 	var a: Dictionary = data.config.get("audio", {})
-	# a scene.json with "rain": false (an interior) has no rain bed
-	var bed := _wav(a.get("rain", ""), true) if data.scene.get("rain", true) != false else null
-	if bed:
-		_bed = AudioStreamPlayer.new()
-		_bed.stream = bed
-		_bed.volume_db = float(levels.get("rain_bed", -20.0))
-		_bed.bus = "Ambience"
-		add_child(_bed)
-		_bed.play()
+	interior = data.scene.get("rain", true) == false
+	if interior:
+		var tone := _wav(a.get("room", ""), true)
+		room = AudioStreamPlayer.new()
+		room.stream = tone if tone else _room_tone()
+		room.volume_db = float(levels.get("room", -26.0))
+		room.bus = "Ambience"
+		add_child(room)
+		room.play()
+	else:
+		var rain_loop := _wav(a.get("rain", ""), true)
+		if rain_loop:
+			bed = AudioStreamPlayer.new()
+			bed.stream = rain_loop
+			bed.volume_db = float(levels.get("rain_bed", -20.0))
+			bed.bus = "Ambience"
+			add_child(bed)
+			bed.play()
 	var fire := _wav(a.get("fire", ""), true)
+	var fire_groups: Array = a.get("fire_group") if a.get("fire_group") is Array else [a.get("fire_group", "")]
 	var g = null
 	for cand in compositor.groups:
-		if cand.id == a.get("fire_group", ""):
+		if cand.id in fire_groups:
 			g = cand
 	if fire and g:
-		var p3 := AudioStreamPlayer3D.new()
-		p3.stream = fire
-		p3.position = g.anchor
-		p3.unit_size = 2.0
-		p3.volume_db = float(levels.get("fire", -6.0))
-		p3.bus = "Ambience"
-		world.add_child(p3)
-		p3.play()
+		fire_player = AudioStreamPlayer3D.new()
+		fire_player.stream = fire
+		fire_player.position = g.anchor
+		fire_player.unit_size = 2.0
+		fire_player.volume_db = float(levels.get("fire", -6.0))
+		fire_player.bus = "Ambience"
+		world.add_child(fire_player)
+		fire_player.play()
 	for i in 10:
 		var p := AudioStreamPlayer3D.new()
 		p.bus = "Sfx"
@@ -86,6 +104,40 @@ func setup(data: SceneData, world3d: Node3D, navigation, comp, camera_rig) -> vo
 	ear = AudioListener3D.new()
 	world.add_child(ear)
 	ear.make_current()
+
+
+## A steady low rumble for a room without a recording: brown noise under 200 Hz, 12 s, the end
+## faded into the start so it loops without a seam.
+func _room_tone() -> AudioStreamWAV:
+	const RATE := 8000
+	const LENGTH := RATE * 12
+	const FADE := RATE
+	var r := RandomNumberGenerator.new()
+	r.seed = 5
+	var x := PackedFloat32Array()
+	x.resize(LENGTH + FADE)
+	var brown := 0.0
+	var low := 0.0
+	var k := 1.0 - exp(-TAU * 200.0 / RATE)
+	var peak := 0.0001
+	for i in x.size():
+		brown = brown * 0.998 + r.randf_range(-1.0, 1.0) * 0.05
+		low += (brown - low) * k
+		x[i] = low
+		peak = maxf(peak, absf(low))
+	var bytes := PackedByteArray()
+	bytes.resize(LENGTH * 2)
+	for i in LENGTH:
+		var v := x[i] if i >= FADE else lerpf(x[LENGTH + i], x[i], float(i) / FADE)
+		bytes.encode_s16(i * 2, int(clampf(v / peak * 0.8, -1.0, 1.0) * 32767.0))
+	var s := AudioStreamWAV.new()
+	s.format = AudioStreamWAV.FORMAT_16_BITS
+	s.mix_rate = RATE
+	s.data = bytes
+	s.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	s.loop_begin = 0
+	s.loop_end = LENGTH
+	return s
 
 
 func _setup_buses() -> void:

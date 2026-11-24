@@ -3,7 +3,7 @@
 ##
 ## Xbox layout: left stick walks, D-pad or right stick moves the selection (or the response in a
 ## conversation), A confirms, B goes back, LB or X holds the highlight of everything, Y or the
-## menu button opens the satchel.
+## menu button opens the satchel, View (back) the character sheet, RB the journal.
 extends RefCounted
 
 const STICK_DEADZONE := 0.25
@@ -41,6 +41,10 @@ static func install() -> void:
 	_button("inventory", JOY_BUTTON_Y)
 	_button("inventory", JOY_BUTTON_START)
 	_key("inventory", KEY_I)
+	_button("sheet", JOY_BUTTON_BACK)
+	_key("sheet", KEY_C)
+	_button("journal", JOY_BUTTON_RIGHT_SHOULDER)
+	_key("journal", KEY_J)
 	_key("quick_save", KEY_F5)
 	_key("quick_load", KEY_F9)
 

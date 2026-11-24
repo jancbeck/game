@@ -1,7 +1,8 @@
 ## A garrison man: a 1.8 m figure that walks the navmesh at 1.75 m/s, on any level.
 ##
 ## The figure is a skinned GLB from characters/<model>/recipe.json (assets/characters/<model>.glb
-## and <model>.json, built by scripts/make_character.py) with idle, talk and walk clips. The walk
+## and <model>.json, built by scripts/make_character.py) with idle, talk and walk clips, and any
+## others the recipe names (idle_clip picks the one played while standing). The walk
 ## clip is baked for SPEED, so its feet stay on the ground at 1:1 playback; `step` fires at the
 ## clip's heel strikes with the foot's position, for the footstep sounds. Without the GLB the
 ## figure is the procedural one: capsules swung at STEP_M per step.
@@ -22,6 +23,7 @@ const MAX_LEAN := 0.07
 
 var nav                     # navigation.gd
 var model := "player"       # characters/<model>/recipe.json; "" for the procedural figure
+var idle_clip := "idle"     # the clip played when standing: "stir" for a cook, "sleep" for a sleeper
 ## Colours for the procedural figure: wool, jerkin, hose, skin, hood. A skinned figure takes its
 ## colours from its recipe; palette.tint (a Color) multiplies the cloth.
 var palette := {}
@@ -188,7 +190,8 @@ func _setup_tree(root: Node3D, anim: AnimationPlayer) -> void:
 	var names := ["idle", "talk", "walk"]
 	for n in names:
 		var node := AnimationNodeAnimation.new()
-		node.animation = n if anim.has_animation(n) else "idle"
+		var clip: String = idle_clip if n == "idle" else n
+		node.animation = clip if anim.has_animation(clip) else "idle"
 		bt.add_node(n, node)
 	var scale := AnimationNodeTimeScale.new()
 	bt.add_node("walk_scale", scale)

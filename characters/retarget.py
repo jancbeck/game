@@ -18,7 +18,7 @@ written to actions by `make_action`.
 import math
 
 import bpy
-from mathutils import Matrix, Vector
+from mathutils import Matrix, Quaternion, Vector
 
 import bvh as bvhlib
 
@@ -291,9 +291,27 @@ def stance_speed(retargeter, frames, fps):
     return sum(speeds) / len(speeds)
 
 
-def clip_from_range(src, retargeter, a, b, fps_out=30, loop_overlap_s=0.5, rate=1.0):
+def mean_quaternion(qs):
+    """The average orientation of a list of quaternions that are close to each other."""
+    ref = qs[0]
+    total = Quaternion((0, 0, 0, 0))
+    for q in qs:
+        total += q if ref.dot(q) >= 0 else -q
+    return total.normalized()
+
+
+def damp(orient, pelvis, amplitude, a, b):
+    """Scale the motion of frames a..b-1 about its own mean pose by `amplitude` (1 keeps it, 0.5 halves
+    every swing of every bone); returns new (orient, pelvis) lists for all frames given."""
+    mean = {k: mean_quaternion([orient[i][k] for i in range(a, b)]) for k in orient[0]}
+    mean_p = sum((pelvis[i] for i in range(a, b)), Vector()) / (b - a)
+    damped = [{k: mean[k].slerp(q, amplitude) for k, q in o.items()} for o in orient]
+    return damped, [mean_p + (p - mean_p) * amplitude for p in pelvis]
+
+
+def clip_from_range(src, retargeter, a, b, fps_out=30, loop_overlap_s=0.5, rate=1.0, amplitude=1.0):
     """A non-locomotion clip (idle or gesture): frames a..b of the source, standing on the spot,
-    the end cross-faded into the start so it loops."""
+    the end cross-faded into the start so it loops. amplitude < 1 damps the motion (a drier gesture)."""
     overlap = int(loop_overlap_s * src.fps)
     b_end = min(len(src.pos) - 1, b + overlap)
     # face the rig's forward axis: the hips' facing on frame a
@@ -309,6 +327,8 @@ def clip_from_range(src, retargeter, a, b, fps_out=30, loop_overlap_s=0.5, rate=
         p = retargeter.pelvis_rest + align @ (p - retargeter.pelvis_rest)
         orient_all.append(o)
         pelvis_all.append(p)
+    if amplitude != 1.0:
+        orient_all, pelvis_all = damp(orient_all, pelvis_all, amplitude, 0, b - a)
     mean = sum((pelvis_all[i] for i in range(0, b - a)), Vector()) / (b - a)
     pelvis_all = [p - Vector((mean.x - retargeter.pelvis_rest.x, mean.y - retargeter.pelvis_rest.y, 0.0)) for p in pelvis_all]
     orient, pelvis = blend_loop(orient_all, pelvis_all, 0, b - a, overlap)
@@ -372,6 +392,78 @@ def motion_energy(src, a, b, joints=("LeftHand", "RightHand", "Head", "LeftForeA
         for j in joints:
             total += (src.pos[i][j] - src.pos[i - 1][j]).length
     return total / ((b - a) / src.fps) / len(joints)
+
+
+# ---------------------------------------------------------------- resting poses
+
+BREATH_SHARE = {"spine_01": 0.3, "spine_02": 0.7, "spine_03": 1.0}
+
+
+def lying_frame(src, retargeter, t, head_dir=Vector((0, -1, 0))):
+    """One source pose (time t, in seconds), turned about Z so that the spine points along head_dir
+    (horizontally): ({bone: Quaternion}, pelvis position)."""
+    orient, pelvis = retargeter.desired(src, int(t * src.fps))
+    _, pose = retargeter.basis(orient, pelvis)
+    d = pose["head"].translation - pose["pelvis"].translation
+    ang = math.atan2(d.y, d.x) - math.atan2(head_dir.y, head_dir.x)
+    align = Matrix.Rotation(-ang, 3, "Z")
+    orient = {k: (align @ q.to_matrix()).to_quaternion() for k, q in orient.items()}
+    return orient, align @ pelvis
+
+
+def twist(retargeter, orient, bone, euler_deg):
+    """Turn a bone about its own axes (x, y, z in degrees), for a posed rest."""
+    from mathutils import Euler
+    m = orient[bone].to_matrix() @ Euler([math.radians(a) for a in euler_deg], "XYZ").to_matrix()
+    orient[bone] = m.to_quaternion()
+
+
+def rest_clip(src, retargeter, t, period_s=9.0, breaths=2, breath_deg=2.5, fps_out=30, head_dir=Vector((0, -1, 0)),
+              tweaks=None):
+    """A looping posed rest: one pose of the source clip at time t, held, with the chest breathing.
+
+    Each breath raises the chest by turning the spine about its own lateral axis (spine_03 by
+    breath_deg, the lower bones less) and lifts the shoulders a little; the breaths of one loop differ
+    in depth by 15 %. tweaks {bone: (x, y, z) degrees} turn bones about their own axes first.
+    Returns (frames, info) like clip_from_range."""
+    orient, pelvis = lying_frame(src, retargeter, t, head_dir)
+    for bone, euler in (tweaks or {}).items():
+        twist(retargeter, orient, bone, euler)
+    lateral = {}
+    for bone in BREATH_SHARE:
+        lateral[bone] = retargeter.rest[bone].to_3x3().inverted() @ Vector((1, 0, 0))
+    n = max(4, round(period_s * fps_out))
+    frames = []
+    for j in range(n):
+        phase = j / n * breaths
+        depth = 1.0 - 0.15 * (math.floor(phase) % 2)
+        w = depth * 0.5 * (1.0 - math.cos(2.0 * math.pi * phase))     # 0 at the end of an exhale, 1 at the top of an inhale
+        o = {k: q.copy() for k, q in orient.items()}
+        for bone, share in BREATH_SHARE.items():
+            axis = o[bone].to_matrix() @ lateral[bone]
+            turn = Matrix.Rotation(-math.radians(breath_deg * share * w), 3, axis)
+            o[bone] = (turn @ o[bone].to_matrix()).to_quaternion()
+        frames.append((o, pelvis.copy()))
+    return frames, dict(period_s=n / fps_out, fps=fps_out)
+
+
+def lying_ground(retargeter, rig, ground, frames):
+    """Put a lying figure on the floor at the origin: z so that the lowest point of the bare body
+    is 0, x and y so that the middle of its footprint is 0. The bare body (ground) is evaluated on
+    the first frame."""
+    make_action(rig, retargeter, "_probe", frames[:1])
+    bpy.context.scene.frame_set(1)
+    dg = bpy.context.evaluated_depsgraph_get()
+    ev = ground.evaluated_get(dg)
+    me = ev.to_mesh()
+    pts = [ev.matrix_world @ v.co for v in me.vertices]
+    ev.to_mesh_clear()
+    rig.animation_data.action = None
+    bpy.data.actions.remove(bpy.data.actions["_probe"])
+    lo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
+    hi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
+    shift = Vector(((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, lo.z))
+    return [(o, p - shift) for o, p in frames], dict(footprint_m=[hi.x - lo.x, hi.y - lo.y], height_m=hi.z - lo.z)
 
 
 # ---------------------------------------------------------------- actions

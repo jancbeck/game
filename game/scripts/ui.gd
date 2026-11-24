@@ -1,6 +1,11 @@
 ## Hover name near the cursor, and a dialogue column on the right in the manner of Disco Elysium:
 ## a dark scrolling log of plain serif text, the speaker in capitals, numbered responses below.
 ## In a conversation a small portrait of the speaker sits at the top of the column.
+##
+## A response is a string, or a dictionary for a skill check: {text, tag, tag_color, locked}. The tag
+## ("Bearing · Challenging 12 · 58%") and the text are drawn white for a white check and red for a
+## red one (tag_color is WHITE_CHECK or RED_CHECK); a locked response is greyed and struck through
+## and cannot be picked by key, pad or mouse.
 extends CanvasLayer
 
 signal closed
@@ -8,19 +13,31 @@ signal closed
 const INK := Color(0.86, 0.83, 0.76)
 const SPEAKER := "#d9b77a"
 const OPTION := "#c8553d"
+const OPTION_HOT := "#f08a6a"
+const DIM := Color(0.54, 0.52, 0.49)
+const WHITE_CHECK := "#f7f4ea"          # the bracket of a white check; its text is a little softer
+const WHITE_TEXT := "#d9d4c7"
+const WHITE_TEXT_HOT := "#ffffff"
+const RED_CHECK := "#ff3a2e"
+const RED_TEXT := "#ee4337"
+const RED_TEXT_HOT := "#ff8070"
+const LOCKED_TEXT := "#67625a"
+const LOCKED_WHITE := "#8c887e"
+const LOCKED_RED := "#93403a"
 
 var font: SystemFont
 var hover: Label
 var panel: PanelContainer
 var log_text: RichTextLabel
 var option: RichTextLabel
-var history: Array[String] = []
+var history: Array[Dictionary] = []   # {head, color, bracket, bracket_color, text}
 var fade: ColorRect
 var card: Label
 var busy := false
 var tags: Array[Label] = []
 var portrait: TextureRect
-var choices: Array = []           # option labels; empty = the single [Leave.] of a look-text
+var choices: Array = []           # responses (see above); empty = the single [Leave.] of a look-text
+var suspended := false            # a panel (character sheet, journal) is open over the column: no picking
 var pad_mode := false             # a controller is in use: the first response is highlighted
 var _on_choice: Callable
 var _hot := -1
@@ -153,18 +170,47 @@ func show_tags(items: Array) -> void:
 
 ## A line in the log; without a speaker it is narration.
 func say(speaker: String, text: String) -> void:
-	history.append("[color=%s]%s[/color] — %s" % [SPEAKER, speaker.to_upper(), text] if speaker != "" else text)
-	# earlier entries stay above, dimmed, like a running log
+	_log({head = speaker.to_upper(), color = SPEAKER, text = text})
+
+
+## A skill speaking, or a roll: `NAME [bracket] — text`, the name in the skill's colour and the
+## bracket (the difficulty and result) in white or red after the kind of check.
+func say_skill(skill_name: String, color: Color, bracket: String, bracket_color: String, text: String) -> void:
+	_log({head = skill_name.to_upper(), color = "#" + color.to_html(false), bracket = bracket,
+		bracket_color = bracket_color, text = text, voice = color.lerp(Color(INK), 0.4)})
+
+
+func _log(entry: Dictionary) -> void:
+	history.append(entry)
 	var parts: Array[String] = []
 	for i in history.size():
-		var line := history[i]
-		if i < history.size() - 1:
-			line = "[color=#8a857c]%s[/color]" % line.replace("[color=%s]" % SPEAKER, "[color=#8a7a5c]")
-		parts.append(line)
+		# earlier entries stay above, dimmed, like a running log
+		parts.append(_entry_bbcode(history[i], i == history.size() - 1))
 	log_text.text = "\n\n".join(parts)
 	_draw_option()
 	panel.visible = true
 	hover.visible = false
+
+
+func _entry_bbcode(e: Dictionary, current: bool) -> String:
+	var body: String = e.text
+	var voice: Color = e.get("voice", INK)
+	if not current:
+		body = "[color=#8a857c]%s[/color]" % body
+	elif e.has("voice"):
+		body = "[color=#%s]%s[/color]" % [voice.to_html(false), body]
+	if e.head == "":
+		return body
+	var head_color := Color(e.color)
+	if not current:
+		head_color = head_color.lerp(DIM, 0.5)
+	var head := "[color=#%s]%s[/color]" % [head_color.to_html(false), e.head]
+	if e.get("bracket", "") != "":
+		var bc := Color(e.bracket_color)
+		if not current:
+			bc = bc.lerp(DIM, 0.5)
+		head += " [color=#%s][lb]%s[rb][/color]" % [bc.to_html(false), e.bracket]
+	return "%s — %s" % [head, body]
 
 
 ## Start a conversation: a fresh log and the speaker's portrait at the top of the column.
@@ -182,7 +228,7 @@ func set_portrait(face: Texture2D) -> void:
 func set_options(labels: Array, on_choice: Callable) -> void:
 	choices = labels
 	_on_choice = on_choice
-	_hot = 0 if pad_mode else -1
+	_hot = (0 if choices.is_empty() else _step_from(-1, 1)) if pad_mode else -1
 	_draw_option()
 
 
@@ -191,38 +237,71 @@ func set_options_visible(on: bool) -> void:
 	option.visible = on
 
 
-## Controller: step the highlighted response (wraps).
+func is_locked(i: int) -> bool:
+	return i >= 0 and i < choices.size() and choices[i] is Dictionary and choices[i].get("locked", false)
+
+
+## The first response that is not locked going from `from` by `step`, wrapping; -1 when all are locked.
+func _step_from(from: int, step: int) -> int:
+	var n := choices.size()
+	var i := from
+	for _k in n:
+		i = posmod(i + step, n)
+		if not is_locked(i):
+			return i
+	return -1
+
+
+## Controller: step the highlighted response (wraps, skips locked ones).
 func move_option(step: int) -> void:
-	var n := maxi(choices.size(), 1)
-	_hot = posmod(_hot + step, n) if _hot >= 0 else (0 if step > 0 else n - 1)
+	if choices.is_empty() or suspended:
+		return
+	_hot = _step_from(_hot if _hot >= 0 else (-1 if step > 0 else choices.size()), step)
 	_draw_option()
 
 
 ## Controller: pick the highlighted response.
 func confirm_option() -> void:
 	if option.visible:
-		_pick(maxi(_hot, 0))
+		_pick(_hot if _hot >= 0 else _step_from(-1, 1))
 
 
 func _draw_option() -> void:
 	var labels: Array = choices if not choices.is_empty() else ["[Leave.]"]
 	var rows: Array[String] = []
 	for i in labels.size():
-		var col := "#f08a6a" if i == _hot else OPTION
-		rows.append("[url=%d][color=%s]%d. %s[/color][/url]" % [i, col, i + 1, labels[i]])
+		var row := _option_bbcode(i, labels[i], i == _hot)
+		rows.append(row if is_locked(i) else "[url=%d]%s[/url]" % [i, row])
 	option.text = "\n".join(rows)
 
 
+func _option_bbcode(i: int, c, hot: bool) -> String:
+	var n := "%d. " % (i + 1)
+	var lit := OPTION_HOT if hot else OPTION
+	if c is String:
+		return "[color=%s]%s%s[/color]" % [lit, n, c]
+	var tag: String = c.get("tag", "")
+	var tag_color: String = c.get("tag_color", WHITE_CHECK)
+	if c.get("locked", false):
+		var dim: String = LOCKED_RED if tag_color == RED_CHECK else LOCKED_WHITE
+		return "[color=%s]%s[lb]%s[rb][/color] [color=%s][s]%s[/s][/color]" % [dim, n, tag, LOCKED_TEXT, c.text]
+	var red := tag_color == RED_CHECK
+	var text_color := (RED_TEXT_HOT if hot else RED_TEXT) if red else (WHITE_TEXT_HOT if hot else WHITE_TEXT)
+	return "[color=%s]%s[lb]%s[rb][/color] [color=%s]%s[/color]" % [tag_color, n, tag, text_color, c.text]
+
+
 func _pick(i: int) -> void:
+	if suspended:
+		return
 	_hot = -1
 	if choices.is_empty() or not _on_choice.is_valid():
 		close()
-	elif i >= 0 and i < choices.size():
+	elif i >= 0 and i < choices.size() and not is_locked(i):
 		_on_choice.call(i)
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if panel.visible and option.visible and event is InputEventKey and event.pressed:
+	if panel.visible and option.visible and not suspended and event is InputEventKey and event.pressed:
 		var i: int = event.keycode - KEY_1
 		if i >= 0 and i < maxi(choices.size(), 1):
 			_pick(i)

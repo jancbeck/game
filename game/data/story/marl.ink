@@ -8,6 +8,7 @@
 === marl_greet ===
 Another one through the gate after dark. Either you're lost, or somebody sent you to count our spears. # line:line_01
 ~ met_marl = true
+He has not stood up. A sergeant who stays seated is telling you exactly what he thinks of you. # skill:authority # passive:8
 -> marl_hub
 
 === marl_again ===
@@ -37,7 +38,7 @@ The last man who kept that bell in the rain let it rust silent. Ring it once for
 
 === marl_offer ===
 ~ rider = 1
-You want to be useful? There's a grey mare in my stable that I never let in. Saddle still steaming. And nobody rang that bell. Find out who came through my gate tonight. # line:line_06
+You want to be useful? There's a grey mare in my stable that I never let in. Saddle still steaming. And nobody rang that bell. Find out who came through my gate tonight. # line:line_06 # journal:rider:Marl wants to know who came through the gate tonight. There is a grey mare in his stable, and nobody rang the bell.
 -> marl_hub
 
 === marl_progress ===
@@ -57,12 +58,14 @@ Mind the cart on your way out, and the cook as well. Mostly the cook. # line:lin
 He looks at you the way he looks at the road: waiting for it to do something. # speaker:narrator
 + [\[Give him the letter.\]] -> marl_letter
 + [It was Hedda. She tied up the bell.] -> marl_only_hedda
++ {tam_wants_commander} [I'll give it to the commander myself.] -> marl_commander
 + [I found nothing.] -> marl_nothing
 
 === marl_letter ===
 ~ take_item("letter")
 ~ letter_outcome = "marl"
 ~ rider = 6
+# journal_done:rider
 Recalled. The commander's recalled to the capital, and we're to be cut to six men. Six men, on a wall built for forty. Well. Now you know why nobody wanted that bell rung. # line:line_09
 -> END
 
@@ -70,11 +73,24 @@ Recalled. The commander's recalled to the capital, and we're to be cut to six me
 ~ letter_outcome = "kept"
 ~ marl_knows_hedda = true
 ~ rider = 6
+# journal_done:rider
+# journal:letter:I still carry the courier's letter. The commander lives in the tower on the cliff.
 Hedda. Of course it was Hedda. I'll have words with her. Short ones. She'll have longer ones for me. # line:line_10
+-> END
+
+=== marl_commander ===
+~ letter_outcome = "commander"
+~ rider = 6
+# journal_done:rider
+# journal:letter:I promised Tam the letter goes to the commander, in the tower on the cliff. Marl let me go, for now.
+You have the face of someone carrying more than they came in with. I'll not ask tonight. But I will ask. # line:line_11
+He let you keep it. He also let you see him decide to. # skill:empathy # passive:10
 -> END
 
 === marl_nothing ===
 ~ letter_outcome = "kept"
 ~ rider = 6
+# journal_done:rider
+# journal:letter:I still carry the courier's letter. The commander lives in the tower on the cliff.
 You have the face of someone carrying more than they came in with. I'll not ask tonight. But I will ask. # line:line_11
 -> END

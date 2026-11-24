@@ -12,8 +12,8 @@ downloaded, not the whole archive.
 | What | From | Size | Licence |
 |------|------|------|---------|
 | MPFB 2.0.18 Blender extension | extensions.blender.org | 46 MB | GPL-3.0-or-later (code); base mesh, targets, rigs CC0 |
-| Parts of makehuman_system_assets_cc0.zip | files2.makehumancommunity.org | 20 MB of 267 MB | CC0 (skins, eyes, eyebrows, eyelashes) |
-| CMU Graphics Lab Motion Capture BVH (a dozen clips) | github.com/meshula/cmu-mocap | 4 MB | "free for use in research and commercial projects" |
+| Parts of makehuman_system_assets_cc0.zip | files2.makehumancommunity.org | 30 MB of 267 MB | CC0 (skins, eyes, eyebrows, eyelashes) |
+| CMU Graphics Lab Motion Capture BVH (about twenty clips) | github.com/meshula/cmu-mocap | 8 MB | "free for use in research and commercial projects" |
 
 The CMU clips are Bruce Hahne's MotionBuilder-friendly BVH conversion of the CMU database
 (mocap.cs.cmu.edu). MPFB is installed into characters/vendor/blender/ext through Blender's own
@@ -60,6 +60,7 @@ SYSTEM_ASSETS_URL = (
 )
 SYSTEM_ASSET_PREFIXES = (
     "skins/young_caucasian_male/", "skins/middleage_caucasian_male/", "skins/old_caucasian_male/",
+    "skins/old_caucasian_female/", "skins/middleage_caucasian_female/",
     "eyes/low-poly/", "eyes/materials/brown", "eyes/materials/blue.", "eyes/materials/blue_eye",
     "eyes/materials/grey", "eyebrows/eyebrow001/", "eyebrows/eyebrow004/", "eyelashes/eyelashes01/",
     "proxymeshes/male1591/", "proxymeshes/proxy741/", "packs/",
@@ -73,14 +74,27 @@ CMU_CLIPS = [
     (16, 17), (16, 19),                            # walk and a 90 degree left / right turn
     (18, 8), (19, 8),                              # conversation with hand gestures
     (7, 1),
+    (79, 13), (79, 14), (79, 10),                  # mixing batter, making dough, chopping onions (a cook's hands)
+    (77, 2), (77, 16), (77, 17), (77, 18),         # standing; laying down on the back and getting up
 ]
+
+
+def complete_bvh(path):
+    """True when the file holds every frame it declares, each with all its values (a download that
+    stops early still ends the stream without an error)."""
+    head, _, motion = path.read_text().partition("MOTION")
+    channels = sum(int(line.split()[1]) for line in head.splitlines() if line.strip().startswith("CHANNELS"))
+    lines = motion.strip().splitlines()
+    frames = int(lines[0].split()[1])
+    rows = lines[2:]
+    return len(rows) == frames and all(len(r.split()) == channels for r in rows)
 
 
 def fetch(url, dest, expect_sha=None):
     host = urllib.parse.urlparse(url).hostname
     if host not in ALLOWED_HOSTS:
         raise ValueError(f"refusing to download from {host}: {url}")
-    if dest.exists() and dest.stat().st_size > 0:
+    if dest.exists() and dest.stat().st_size > 0 and (dest.suffix != ".bvh" or complete_bvh(dest)):
         return
     dest.parent.mkdir(parents=True, exist_ok=True)
     tmp = dest.with_suffix(dest.suffix + ".part")
@@ -92,6 +106,8 @@ def fetch(url, dest, expect_sha=None):
                     if not chunk:
                         break
                     f.write(chunk)
+            if dest.suffix == ".bvh" and not complete_bvh(tmp):
+                raise http.client.IncompleteRead(b"", 0)
             break
         except (http.client.IncompleteRead, urllib.error.URLError, TimeoutError) as e:
             if attempt == 5:
@@ -176,22 +192,23 @@ class RangeFile(io.RawIOBase):
 
 
 def install_system_assets():
+    """Extract the SYSTEM_ASSET_PREFIXES that are not on disk yet (a prefix is there when anything
+    under it exists), so a longer list only fetches what it added."""
     dest = system_assets_dir()
-    marker = dest / ".system_assets_installed"
-    if marker.exists():
+    wanted = [p for p in SYSTEM_ASSET_PREFIXES if not any(dest.glob(p + "*"))]
+    if not wanted:
         return
     if urllib.parse.urlparse(SYSTEM_ASSETS_URL).hostname not in ALLOWED_HOSTS:
         raise ValueError("system assets host not allowed")
     dest.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(io.BufferedReader(RangeFile(SYSTEM_ASSETS_URL), 1 << 16)) as z:
         for info in z.infolist():
-            if info.is_dir() or not info.filename.startswith(SYSTEM_ASSET_PREFIXES):
+            if info.is_dir() or not info.filename.startswith(tuple(wanted)):
                 continue
             out = dest / info.filename
             out.parent.mkdir(parents=True, exist_ok=True)
             out.write_bytes(z.read(info))
-    marker.write_text("makehuman_system_assets_cc0.zip, parts\n")
-    print(f"extracted system asset parts into {dest.relative_to(ROOT)}")
+    print(f"extracted {', '.join(wanted)} into {dest.relative_to(ROOT)}")
 
 
 def main():

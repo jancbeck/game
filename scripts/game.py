@@ -445,6 +445,48 @@ def png_size(p):
     return struct.unpack(">II", head[16:24])
 
 
+def validate_skill_tags(game, src):
+    """Problems in the skill, check and journal tags of the Ink source: unknown skills, difficulties that
+    are neither a number nor a name of data/skills.json, and a journal task that is closed but never opened."""
+    probs = []
+    path = game / "data/skills.json"
+    if not path.exists():
+        return probs
+    doc = json.loads(path.read_text())
+    ids = {k["id"] for k in doc["skills"]}
+    levels = {d["name"].lower() for d in doc["difficulties"]}
+
+    def skill(name, where):
+        if name not in ids:
+            probs.append(f"story: {where}: no skill '{name}' in data/skills.json")
+
+    def level(value, where):
+        if not (value.isdigit() or value.lower() in levels):
+            probs.append(f"story: {where}: difficulty '{value}' is not a number or a name of data/skills.json")
+
+    for m in re.finditer(r"#\s*skill:\s*(\w+)", src):
+        skill(m.group(1), "# skill")
+    for m in re.finditer(r"#\s*passive:\s*(\w+)", src):
+        level(m.group(1), "# passive")
+    for m in re.finditer(r"#\s*check:\s*([^\]\n#]+)", src):
+        f = [x.strip() for x in m.group(1).split(":")]
+        where = f"#check:{m.group(1).strip()}"
+        skill(f[0], where)
+        level(f[1] if len(f) > 1 else "", where)
+        if len(f) > 2 and f[2] not in ("white", "red"):
+            probs.append(f"story: {where}: the kind is white or red, not '{f[2]}'")
+    for m in re.finditer(r'\broll\(\s*"(\w+)"\s*,\s*"?(\w+)"?\s*,\s*"(\w+)"', src):
+        where = f"roll({m.group(1)}, {m.group(2)}, {m.group(3)})"
+        skill(m.group(1), where)
+        level(m.group(2), where)
+        if m.group(3) not in ("white", "red"):
+            probs.append(f"story: {where}: the kind is white or red")
+    opened = set(re.findall(r"#\s*journal:\s*(\w+):", src))
+    for task in sorted(set(re.findall(r"#\s*journal_done:\s*(\w+)", src)) - opened):
+        probs.append(f"story: journal task '{task}' is closed but no line opens it with # journal:{task}:<text>")
+    return probs
+
+
 def validate_story(game):
     """Problems in the Ink story and what it names: items, hotspots, people, a stale main.json."""
     probs = []
@@ -469,6 +511,7 @@ def validate_story(game):
         d = json.loads(npc.read_text())
         if d.get("knot", f"talk_{d['id']}") not in knots:
             probs.append(f"story: no knot {d.get('knot', 'talk_' + d['id'])} for {npc.name}")
+    probs += validate_skill_tags(game, src)
     if not (story / "main.json").exists():
         probs.append("story: main.json is missing; run scripts/ink.py")
     else:

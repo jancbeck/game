@@ -50,6 +50,10 @@ modules.
   (keys 1–9 pick options). See `npc-pipeline`.
 - `audio.gd`: rain bed and fire loop on an "Ambience" bus with a low-pass that follows the zoom,
   footsteps by surface (puddle mask under the figure), clicks, hotspot sounds, doors. No reverb.
+  An interior (`"rain": false` in its scene.json) has no rain bed: the fire loop sits at the room's
+  own hearth (`config.json` -> `audio.fire_group` lists one light group id per location) and a
+  quiet low room tone plays (`audio.room`, level `levels_db.room`, default -26 dB). While that file
+  is missing a brown-noise rumble under 200 Hz is made in code.
 
 ## Controls, story and state
 
@@ -61,10 +65,19 @@ modules.
 - Dialogue is Ink through inkgd (`game/addons/inkgd`, `story.gd`); see `npc-pipeline` for the
   story files, tags and externals. inkgd registers global classes: a fresh checkout needs one
   `Godot --headless --path game --import` (`game.py check` does it).
+- Skills: `skills.gd` holds the six skills of `data/skills.json` (id, name, description, colour,
+  starting value 1-5; also the named difficulties), the values and every roll made. `journal.gd`
+  holds the tasks the story writes (titles in `data/journal.json`). `sheet_ui.gd` is the panel for
+  both: the character sheet (`C`, pad View) and the journal (`J`, pad RB), D-pad up/down or arrow
+  keys step through skills or scroll; while it is open the dialogue column takes no input
+  (`ui.suspended`). The tags, externals and rules the story uses are in `npc-pipeline` (Dialogue).
+  Passive lines, check options (tag, chance, lock) and roll lines in the log are `dialogue.gd` and
+  `ui.gd`; a roll's dice come from the game seed, the check's key and the attempt number, so a
+  loaded save never rerolls.
 - `inventory.gd` (satchel, `I`), items in `data/items.json`; `quest.gd` keeps flags and Ink
   variables; F5 quick-saves and F9 quick-loads `user://save.json` (refused during a
-  conversation; a location change autosaves). Saves hold Ink state, so a story edit can break an
-  old save.
+  conversation; a location change autosaves). Saves hold Ink state, the skills with their rolls and the journal, so a story edit
+  can break an old save.
 - Locations: `config.json` `start`; any other location loads
   `locations/<name>/data/scene.json`. An exit or portal with `target`/`to` fades, rebuilds the
   world and places the figure at the door leading back. `"rain": false` in a scene.json turns off
@@ -89,7 +102,7 @@ modules.
 | `--clip=rain1\|rain2\|intro\|interact` | Clips under Movie Maker (`--write-movie shots/clip/<n>/f.png --fixed-fps 24`) |
 | `--npc-check` | Talks to the first person, saves screenshots |
 | `--perf-check` | Loads four tiles and zooms onto each, for `logs/perf.csv` |
-| `--ui-check` | Satchel, F1 quest panel, pad selection, a pad-highlighted dialogue (screenshots) |
+| `--ui-check` | Satchel, F1 quest panel, pad selection, a pad-highlighted dialogue, the character sheet, the journal, a conversation of skill voices and check options (screenshots) |
 | `--char-check` | Figure screenshots at zoom 1 and 2 into `game/shots/chars/` |
 | `--raw` | Read raw EXRs even when release data exists |
 | `--release-shot=<dir>` | Frozen frames plus frame times, for comparing raw and release |
@@ -103,4 +116,6 @@ MB) and one per hitch over 50 ms, blamed on the last `perf.mark(event)`. Steady 
 `python3 scripts/game.py check` runs `smoke.gd` headless (90 frames) and fails on any script
 error. Add a short check for each new system to the smoke test or a `--<name>-check` flag:
 something that proves the core behaviour (a save/load round trip, a dialogue choice advancing),
-not exhaustive coverage.
+not exhaustive coverage. `systems_check.gd` plays the skill checks and the journal on a fixture
+story, `game/tests/checks.ink` (compiled to `checks.json` by `scripts/ink.py`, not part of the
+game): `fixture_dialogue(main)` gives a second dialogue on it that draws in the game's column.

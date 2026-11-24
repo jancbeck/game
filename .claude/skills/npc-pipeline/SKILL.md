@@ -101,9 +101,66 @@ The story is Ink in `game/data/story/` (`main.ink` holds variables and externals
 one file per person plus `quest.ink`). Entry knots: `talk_<npc id>` and `look_<hotspot id>` (runs
 instead of a hotspot's static text). Tags: `# line:line_NN` plays the clip, `# speaker:<id>` or
 `# speaker:narrator`. Externals: `give_item`, `take_item`, `has_item`, `set_flag`, `get_flag`,
-`play_line`. Items are in `game/data/items.json`. Compile after every edit:
-`python3 scripts/ink.py` (inklecate from the official ink release, at
+`play_line`, `roll`, `skill_value`, `skill_add`. Items are in `game/data/items.json`. Compile after
+every edit: `python3 scripts/ink.py` (inklecate from the official ink release, at
 `~/.cache/inklecate/inklecate`); `game.py check` fails on a stale `main.json`.
+
+### Skills, checks and the journal
+
+The six skills are in `game/data/skills.json`: `perception` (Sentry's Eye), `empathy` (Folk
+Sense), `authority` (Bearing), `logic` (Tally), `composure` (Backbone) and `stonework` (The Rock,
+the old castle's voice). The story names a skill by its id. A check is two six-sided dice plus the
+skill against a difficulty; two sixes always succeed, two ones always fail. A difficulty is a
+number or a name: Trivial 6, Easy 8, Medium 10, Challenging 12, Formidable 13, Legendary 14,
+Heroic 15, Godly 16, Impossible 18.
+
+**A skill speaks** (passive check). Tags on a line of text:
+
+```ink
+The mortar here is newer than the wall around it. # skill:perception # passive:10
+The wall remembers a hard winter. # skill:stonework # passive:challenging
+He is not telling you everything. # skill:empathy
+```
+
+With `passive:` the line shows only when skill value + 6 reaches the number (no dice); otherwise
+it is not there at all. The log reads `SENTRY'S EYE [Medium: Success] — text` in the skill's
+colour (the bracket names the difficulty the number falls in). Without `passive:` the skill always
+speaks. The line is unvoiced; `# line:<clip>` on it plays `game/assets/skills/<id>/<clip>.wav`.
+
+**A choice is a check.** The check is a tag inside the choice's brackets, and the body of the choice
+makes the roll with the external `roll(skill, difficulty, kind)`, which answers true or false:
+
+```ink
++ [Press him until he gives way. #check:authority:12:white] -> press
++ [Order him to open the stores. #check:authority:13:red] -> order
+
+=== press ===
+{ roll("authority", 12, "white"): He gives way. | He does not. }
+-> hub
+```
+
+`#check:<skill>:<difficulty>:<white|red>[:<flag>]`. The option shows `[Bearing · Challenging 12 · 17%]`
+(white for a white check, red for a red one), the roll goes into the log (`BEARING [Challenging 12:
+Failure] — Rolled 4 + 3, plus 2 = 9 against 12.`). The `roll(...)` arguments must match the tag. A
+result is kept in the save under the knot of the choice, the skill, the difficulty and the kind, so
+give two checks of one knot different difficulties or kinds.
+
+- **white**: after a failure the option is locked (greyed, struck through, with the reason in its
+  tag) until the skill has risen (`skill_add`) or the flag named last in the tag has been set since the
+  failure (a story variable or `set_flag`); then it is rolled again.
+- **red**: made once. A failure locks the option for good.
+- A passed check stays passed; asking again returns the same result without dice.
+- `roll` may also be called in plain text without a tagged choice; its result is kept under the
+  knot, and a failed white one is retried only when the skill has risen.
+
+`skill_value("logic")` answers the current value (for conditions); `skill_add("logic", 1)` raises a
+skill and shows a notice.
+
+**The journal.** `# journal:<task>:<text>` on a line adds the task or replaces its text, and
+`# journal_done:<task>` closes it. The tag may stand on a line of its own above a text or above the
+choices. A notice shows the change; the J panel lists open tasks, then done ones, each with its
+latest text. The task's title is `game/data/journal.json` -> `quests.<task>.title`; without one the
+task id is shown.
 
 Never reuse words of the voice reference in a line: Drama 3 copies them. A line that opens with a
 two-word sentence ("Linen. Greasy linen.") often breaks: reword it.
@@ -118,9 +175,17 @@ python3 scripts/fetch_character_assets.py      # once: MPFB + CC0 assets + CMU B
 python3 scripts/make_character.py <id> [--preview]   # Blender, sandbox off -> game/assets/characters/<id>.glb
 ```
 
-npc.gd picks it by `"model"`; without a GLB the procedural figure coloured by `palette` is
+npc.gd picks it by `"model"`; `"idle_clip"` picks the standing clip (Hedda `stir`, Tam `sleep`), `hit_height`/`hit_half_width` size the click box (a lying figure); without a GLB the procedural figure coloured by `palette` is
 used. Licences: MPFB code GPL (local tool only, not shipped); base mesh, targets, rigs, skins CC0;
 CMU mocap free for commercial use — credit "The data used in this project was obtained from
 mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217." Blender 5.2's glTF
 exporter writes vertex colours only for the first material that uses them: keep the cloth in
 material slot 0 and paint beards into the skin texture.
+
+Recipe facts: female bodies use `macro.gender` 0, `cupsize`, `firmness` and a female CC0 skin; age
+0.84 ≈ 67 years, 0.38 ≈ 19. `skin` takes `hair`, `brows`, `flush`, `beard`, `floor`, `despeckle`.
+Garments: `skin.forearms`, tunic `sleeves: "elbow"`, `hem_above_ankle`, `apron`, `kerchief`,
+`hair`, `cloak`; long dresses want `thigh_share` 0.7 and `side_bias` 0. Clip types: `stand`
+(`amplitude`, `rate`), `walk`, `rest` (lying); extra clip names are exported. CMU clips in use:
+07_01 walk, 18_08 idle/talk, 77_02 idle, 79_13 stir, 77_18 sleep. The recipe keys are in the
+`characters/build_human.py` docstring.

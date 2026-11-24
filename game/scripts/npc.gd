@@ -9,6 +9,8 @@
 ##   knot       the story's entry knot (default talk_<id>)
 ##   fallback   {location, position, face, stand}: where the person stands instead while the
 ##              location above has no export
+##   idle_clip  the model's clip played while standing (default "idle"; "stir", "sleep")
+##   hit_height, hit_half_width  the click box in metres (default 1.85 and 0.35); a sleeper lies low
 ## Without assets the person talks in text only. Source material for the clips: characters/<id>/.
 extends Node3D
 
@@ -33,6 +35,7 @@ func setup(m, d: Dictionary) -> void:
 	name = def.id
 	figure = preload("res://scripts/player.gd").new()
 	figure.model = def.get("model", "")      # characters/<model>/recipe.json; "" keeps the procedural figure
+	figure.idle_clip = def.get("idle_clip", "idle")
 	for k in def.get("palette", {}):
 		figure.palette[k] = Color(def.palette[k][0], def.palette[k][1], def.palette[k][2])
 	figure.nav = main.nav
@@ -63,8 +66,8 @@ func head() -> Vector3:
 ## True when screen px falls on the figure (a box from the feet to the top of the head).
 func hit(px: Vector2) -> bool:
 	var feet: Vector2 = main.screen_of(figure.global_position)
-	var top: Vector2 = main.screen_of(figure.global_position + Vector3(0, 1.85, 0))
-	var half: float = (main.screen_of(figure.global_position + main.cam.global_basis.x * HIT_HALF_WIDTH_M) - feet).length()
+	var top: Vector2 = main.screen_of(figure.global_position + Vector3(0, float(def.get("hit_height", 1.85)), 0))
+	var half: float = (main.screen_of(figure.global_position + main.cam.global_basis.x * float(def.get("hit_half_width", HIT_HALF_WIDTH_M))) - feet).length()
 	return px.x > feet.x - half and px.x < feet.x + half and px.y > top.y and px.y < feet.y + 4.0
 
 
@@ -83,6 +86,9 @@ func talk() -> void:
 
 
 ## Plays the voice clip and the talking portrait of one line; false when there is no clip.
+var _speak_until := 0.0
+
+
 func speak(clip: String) -> bool:
 	_frames.clear()
 	_clip_t = -1.0
@@ -97,11 +103,14 @@ func speak(clip: String) -> bool:
 	_frames = _sequence(dir)
 	voice.play()
 	_clip_t = 0.0
+	_speak_until = Time.get_ticks_msec() / 1000.0 + voice.stream.get_length() + 0.2
 	return true
 
 
+## True while the line plays. Also ends after the clip's length: with the Dummy audio driver
+## (headless checks) a player never reports that it finished.
 func is_speaking() -> bool:
-	return voice.playing
+	return voice.playing and Time.get_ticks_msec() / 1000.0 < _speak_until
 
 
 func stop_speaking() -> void:

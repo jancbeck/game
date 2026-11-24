@@ -1,4 +1,4 @@
-## F1: the quest state without a journal. Where the figure is, what it carries, and every story
+## F1: the quest state. Where the figure is, what it carries, the skill values, and every story
 ## variable and quest flag with its value (the same store main.quest reads and the save keeps).
 extends CanvasLayer
 
@@ -49,7 +49,8 @@ func describe() -> String:
 			" x%d" % s.inventory.count(id) if s.inventory.count(id) > 1 else ""])
 	var lines: Array[String] = ["QUEST STATE",
 		"location  %s  (been to: %s)" % [s.location, ", ".join(s.visited.keys())],
-		"carrying  %s" % (", ".join(carried) if not carried.is_empty() else "nothing")]
+		"carrying  %s" % (", ".join(carried) if not carried.is_empty() else "nothing"),
+		"skills    %s" % ", ".join(s.skills.ids().map(func(id): return "%s %d" % [id, s.skills.value(id)]))]
 	var vars: Dictionary = s.quest.all()
 	for k in vars:
 		lines.append("  %s = %s" % [k, var_to_str(vars[k]) if vars[k] is Array or vars[k] is Dictionary else str(vars[k])])

@@ -1,12 +1,13 @@
 ## The player's progress and how it moves between worlds: the location, the satchel, the quest
-## flags and the visited places; the save file; and the change of location.
+## flags, the skills and the rolls made against them, the journal and the visited places; the save
+## file; and the change of location.
 ##
 ## The world of a location (view, compositor, navmesh, people) is built once by main.gd, so a change
 ## of location fades out, puts everything that must survive into a dictionary, and builds main.gd
 ## again from it. A save is that dictionary in user://save.json, so F9 and a door are one path.
 ##
 ## Save file: {version, location, player {pos, yaw}, inventory {id: n}, vars {flag: value},
-## visited {location: true}, ink "<Ink state json>"}. A location change drops `player` and adds
+## visited {location: true}, ink "<Ink state json>", skills {seed, values, rolls}, journal {entries}}. A location change drops `player` and adds
 ## spawn {from, via}: the player arrives at the door of the new location that leads back to `from`.
 extends Node
 
@@ -14,6 +15,8 @@ const SceneData := preload("res://scripts/scene_data.gd")
 const Locations := preload("res://scripts/locations.gd")
 const Inventory := preload("res://scripts/inventory.gd")
 const Quest := preload("res://scripts/quest.gd")
+const Skills := preload("res://scripts/skills.gd")
+const Journal := preload("res://scripts/journal.gd")
 
 const VERSION := 1
 const PENDING_KEY := "game_pending_state"
@@ -26,6 +29,8 @@ var main
 var location := ""
 var inventory
 var quest
+var skills
+var journal
 var visited := {}
 var skip_intro := false       # a world built from a save or a door starts at zoom 1
 var traveling := false
@@ -51,6 +56,12 @@ func setup(m, data: SceneData, pending: Dictionary) -> void:
 	inventory = Inventory.new()
 	inventory.load_defs(data.config.get("items", "data/items.json"))
 	quest = Quest.new()
+	skills = Skills.new()
+	skills.load_defs(data.config.get("skills", "data/skills.json"))
+	skills.from_dict(pending.get("skills", {}))
+	journal = Journal.new()
+	journal.load_titles(data.config.get("journal", "data/journal.json"))
+	journal.from_dict(pending.get("journal", {}))
 	inventory.from_dict(pending.get("inventory", {}))
 	quest.extra = _ints(pending.get("vars", {}))
 	visited = pending.get("visited", {})
@@ -141,6 +152,8 @@ func capture() -> Dictionary:
 		vars = quest.extra.duplicate(),
 		visited = visited.duplicate(),
 		ink = main.story.state_json(),
+		skills = skills.to_dict(),
+		journal = journal.to_dict(),
 	}
 	var p: Vector3 = main.player.global_position
 	d.player = {pos = [p.x, p.y, p.z], yaw = main.player.rotation.y}

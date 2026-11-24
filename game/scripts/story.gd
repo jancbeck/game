@@ -51,21 +51,45 @@ func can_continue() -> bool:
 	return ink != null and ink.can_continue
 
 
-## {text, tags}: the next line of output; tags is {key: value} from `# key:value` tags.
+## {text, tags, all}: the next line of output. tags is {key: value} from `# key:value` tags (the
+## first of a key); all is every tag in order, [[key, value], ...].
 func next_line() -> Dictionary:
 	var text: String = ink.continue_story()
+	var all: Array = ink.current_tags.map(_split_tag)
 	var tags := {}
-	for t in ink.current_tags:
-		var i: int = t.find(":")
-		if i < 0:
-			tags[t.strip_edges()] = ""
-		else:
-			tags[t.substr(0, i).strip_edges()] = t.substr(i + 1).strip_edges()
-	return {text = text.strip_edges(), tags = tags}
+	for kv in all:
+		if not tags.has(kv[0]):
+			tags[kv[0]] = kv[1]
+	return {text = text.strip_edges(), tags = tags, all = all}
+
+
+## "key:value" -> [key, value]; a tag without a colon has an empty value.
+static func _split_tag(t: String) -> Array:
+	var i: int = t.find(":")
+	if i < 0:
+		return [t.strip_edges(), ""]
+	return [t.substr(0, i).strip_edges(), t.substr(i + 1).strip_edges()]
 
 
 func choices() -> Array:
 	return ink.current_choices.map(func(c): return c.text)
+
+
+## The choices with their tags: [{text, tags {key: value}, knot}]. Tags are the ones written inside
+## the brackets of the choice, `+ [Say it #check:logic:8:white]`; knot is the knot the choice is in.
+func choice_list() -> Array:
+	return ink.current_choices.map(func(c):
+		var tags := {}
+		for t in (c.tags if c.tags != null else []):
+			var kv := _split_tag(t)
+			tags[kv[0]] = kv[1]
+		return {text = c.text.strip_edges(), tags = tags, knot = str(c.source_path).split(".")[0]})
+
+
+## The knot the story is running in ("" when it has no position).
+func current_knot() -> String:
+	var p = ink.state.current_path_string
+	return str(p).split(".")[0] if p != null else ""
 
 
 func choose(i: int) -> void:

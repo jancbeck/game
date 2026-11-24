@@ -144,10 +144,11 @@ func _on_took_off(crow) -> void:
 	crow.add_child(p)
 	var length: float = p.stream.get_length()
 	p.play(rng.randf_range(0.0, maxf(0.0, length - 2.0)))
-	get_tree().create_timer(rng.randf_range(1.0, 1.8)).timeout.connect(func():
-		var tw := p.create_tween()
-		tw.tween_property(p, "volume_db", -40.0, 0.3)
-		tw.tween_callback(p.queue_free))
+	# a tween on the player stops with it, when a location change frees the crow first
+	var tw := p.create_tween()
+	tw.tween_interval(rng.randf_range(1.0, 1.8))
+	tw.tween_property(p, "volume_db", -40.0, 0.3)
+	tw.tween_callback(p.queue_free)
 
 
 ## Next solo flight now (capture runs).

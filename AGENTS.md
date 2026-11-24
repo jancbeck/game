@@ -16,6 +16,9 @@ to do a task* is in a project skill (`.claude/skills/`, table at the end).
   frame's depth. Zoom goes from 0.5 (wide intro) to 2 (close on an object).
 - **Storytelling.** Disco Elysium style: a dialogue column with a talking portrait per line
   (InfiniteTalk clips of an AI portrait with a designed or cloned voice). No 3D lip sync.
+  Six skills (`game/data/skills.json`) speak as inner voices (passive checks), gate responses
+  with white and red dice checks, and fill a journal; C opens the character sheet, J the journal.
+  The Ink tags and externals are in `npc-pipeline`.
 - **Locations.** One folder per place in `locations/<name>/`. Today: the courtyard, and the
   cookhouse interior. Later: a village, a mine, a river port.
 - **Input.** Mouse, and an Xbox controller (left stick walks, the D-pad cycles interactables).
@@ -101,6 +104,7 @@ goes through `scripts/gpu.py run`.
 | `scene-build` | The Blender scene: locations, plan, props, materials, terrain, look, previews, videos |
 | `game-export` | Blender → Godot export steps, `game.py` tiers and stale steps, the data contract |
 | `godot-runtime` | The Godot game code: modules, debug keys and flags, checks, performance |
+| `story-bible` | The world, people, arc, tone, inner voices and writing rules; read before writing any line |
 | `npc-pipeline` | A new character: portrait, designed or cloned voice, lines, talking clips, dialogue |
 | `sound-effects` | Stable Audio 3 sound effects, footsteps, normalisation, `sounds.json` |
 

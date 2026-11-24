@@ -6,6 +6,7 @@
 ##   B                back: close the dialogue or the satchel, else drop the selection
 ##   LB or X (held)   highlight everything, like Tab
 ##   Y or Menu        the satchel
+##   View, RB         the character sheet, the journal (D-pad up/down: next skill, scroll)
 ##   D-pad up/down    in a conversation, move through the responses; A picks
 ##
 ## Logic asks for actions (actions.gd), never for raw buttons. The mouse cursor is hidden while the
@@ -48,7 +49,7 @@ func use_pad(on: bool) -> void:
 # ---------- the stick walks ----------
 
 func _blocked() -> bool:
-	return main.ui.busy or main.ui.is_open() or main.portals.busy or main.inventory_ui.is_open() or main.session.traveling
+	return main.ui.busy or main.ui.is_open() or main.portals.busy or main.inventory_ui.is_open() or main.sheet_ui.is_open() or main.session.traveling
 
 
 func _physics_process(delta: float) -> void:
@@ -152,6 +153,12 @@ func _process(_delta: float) -> void:
 	if main.session.traveling or main.ui.busy:
 		return
 	var ui = main.ui
+	if main.sheet_ui.is_open():
+		if Input.is_action_just_pressed("menu_up") or Input.is_action_just_pressed("pick_up"):
+			main.sheet_ui.move(-1)
+		elif Input.is_action_just_pressed("menu_down") or Input.is_action_just_pressed("pick_down"):
+			main.sheet_ui.move(1)
+		return
 	if main.inventory_ui.is_open():
 		if Input.is_action_just_pressed("menu_left") or Input.is_action_just_pressed("pick_left"):
 			main.inventory_ui.move(-1)

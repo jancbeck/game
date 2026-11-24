@@ -46,6 +46,12 @@ func _finish() -> void:
 		if main.get(part) == null:
 			problems.append("main.%s is missing" % part)
 	var hotspots: int = data.hotspots.size() if data != null else 0
+	# the sound of the place: rain outside; inside no rain, a room tone, and the fire of its own hearth
+	var inside: bool = data != null and data.scene.get("rain", true) == false
+	var au = main.get("audio")
+	if au != null and (au.interior != inside or (au.room != null) != inside or (au.bed != null) == inside or au.fire_player == null):
+		problems.append("audio: %s should have %s" % ["an interior" if inside else "the open yard",
+			"a room tone and a fire but no rain bed" if inside else "the rain bed and a fire but no room tone"])
 	# the systems check plays the courtyard (Marl, the bell, the cookhouse door); other locations
 	# loaded with --data= get the load checks above only
 	var other := Array(OS.get_cmdline_user_args()).any(func(a): return a.begins_with("--data="))

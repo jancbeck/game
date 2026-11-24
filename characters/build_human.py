@@ -4,9 +4,43 @@ CMU animations, and a GLB for the game.
     scripts/make_character.py <id>        # the normal entry point (sets up Blender and MPFB)
 
 Inside Blender: blender --background --factory-startup --python characters/build_human.py -- <recipe.json>
+
+Recipe keys (see characters/hedda, marl, tam, player for whole recipes):
+
+  height_m, macro     the body: MPFB sliders 0..1 (gender 0 woman, 1 man; age 0.5 = 25 years, 1 = 90;
+                      weight, muscle, proportions, height, cupsize and firmness for women, race)
+  skin                name of an MPFB skin (old_caucasian_female, young_caucasian_male, ...), tint
+                      (multiplies the texture), size, floor (the darkest the texture may be, default
+                      0.24), despeckle (window radius in pixels, default 3, 0 = off: pulls pores, moles
+                      and nostril dots, single black specks at game size, back to the skin), and
+                      features painted into the texture:
+                      beard, hair (above a hairline and at the temples), brows, flush (cheeks, nose)
+  eyes                brown, blue or grey
+  garments            each is cut from the body's own surface, so it fits any body:
+      skin            forearms: bare forearms below elbow-length sleeves
+      tunic, skirt    bodice with sleeves (sleeves "elbow" ends them above the elbow with a rolled cuff),
+                      and the skirt lofted from its hem (hem_above_knee or hem_above_ankle; stride_total,
+                      thigh_share and side_bias set how it follows the legs)
+      apron           a bib and skirt panel following the dress, with a waist tie; wear.stain
+      hose, boots     leggings; boots of any height (a shoe at 0.09, riding boots at 0.40)
+      hood, kerchief  a deep hood; a linen kerchief tied under the chin
+      hair            hair as a thin cap with a fringe
+      cloak           a shell over the back and shoulders, open in front, with a lofted hem
+      jerkin, belt, coif, satchel
+      Every garment takes color (sRGB) and wear {dirt, wet, stain}; keys other than these are
+      the garment's own, documented at its function in garments.py.
+  wear, detail        defaults for wear; Decimate ratio per part
+  animations          one entry per clip, by name (idle, talk and walk are required):
+      stand           loops range_s of a CMU clip on the spot (rate < 1 slows it, amplitude < 1 damps
+                      its swings about their mean: a drier gesture)
+      walk            cuts one gait cycle at the game's walking speed
+      rest            holds one pose of a clip at time t as a lying pose with the chest breathing
+                      (period_s, breaths, breath_deg; tweaks {bone: [x, y, z degrees]} turn bones about
+                      their own axes); the figure lies on the floor at the origin, head toward head_dir
 """
 
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -16,6 +50,7 @@ sys.path.insert(0, str(HERE))
 
 import bmesh  # noqa: E402
 import bpy  # noqa: E402
+import numpy as np  # noqa: E402
 from mathutils import Vector, noise  # noqa: E402
 
 import garments  # noqa: E402
@@ -79,10 +114,32 @@ def cloth_material(name, roughness=0.88):
     return mat
 
 
-def scaled_image(path, size, tint=(1.0, 1.0, 1.0), out_dir=None, name=None, splats=(), splat_colour=(0.6, 0.6, 0.6)):
-    """Load an image, scale it to size x size, multiply by tint, paint the splats (u, v, amount) in
-    splat_colour, save as JPEG, return the Blender image."""
-    import numpy as np
+def box_blur(a, radius):
+    """Mean over a (2 radius + 1) square window, edges repeated, of an H x W x C array."""
+    k = 2 * radius + 1
+    padded = np.pad(a, ((radius, radius), (radius, radius), (0, 0)), mode="edge")
+    c = np.cumsum(padded, axis=0)
+    c = np.concatenate([np.zeros_like(c[:1]), c], axis=0)
+    rows = (c[k:] - c[:-k])
+    c = np.cumsum(rows, axis=1)
+    c = np.concatenate([np.zeros_like(c[:, :1]), c], axis=1)
+    return (c[:, k:] - c[:, :-k]) / (k * k)
+
+
+def remove_specks(px, radius=3, drop=0.10):
+    """Pull pixels that are much darker than their surroundings back to the local mean: the skin
+    textures carry pores, moles and nostril dots that are single black specks at game size."""
+    blur = box_blur(px[:, :, :3], radius)
+    dark = (blur.mean(axis=2) - px[:, :, :3].mean(axis=2) - drop) / drop
+    k = np.clip(dark, 0.0, 1.0)[:, :, None]
+    px[:, :, :3] = px[:, :, :3] * (1.0 - k) + blur * k
+
+
+def scaled_image(path, size, tint=(1.0, 1.0, 1.0), out_dir=None, name=None, layers=(), floor=0.0, despeckle=0):
+    """Load an image, scale it to size x size, multiply by tint, lift every pixel darker than `floor`
+    (a mean of 0..1) up to it, pull dark specks back to their surroundings (despeckle: window radius in
+    pixels), paint the layers [(splats, colour)] (splats are (u, v, amount): a soft
+    dot of the colour), save as JPEG, return the Blender image."""
     img = bpy.data.images.load(str(path), check_existing=False)
     img.scale(size, size)
     px = np.empty(len(img.pixels), dtype=np.float32)
@@ -91,12 +148,19 @@ def scaled_image(path, size, tint=(1.0, 1.0, 1.0), out_dir=None, name=None, spla
     px[:, 0] *= tint[0]
     px[:, 1] *= tint[1]
     px[:, 2] *= tint[2]
-    if splats:
-        px = px.reshape(size, size, 4)
+    px = px.reshape(size, size, 4)
+    if despeckle:
+        remove_specks(px, radius=despeckle)
+    if floor:
+        # the skin textures paint the nostrils, the mouth and the eye corners almost black: at game
+        # size those are single dark specks on the face
+        lum = px[:, :, :3].mean(axis=2, keepdims=True)
+        px[:, :, :3] += np.maximum(0.0, floor - lum)
+    r = max(2, size // 160)
+    ys, xs = np.mgrid[-r:r + 1, -r:r + 1]
+    kernel = np.exp(-(xs * xs + ys * ys) / (0.5 * r * r)).astype(np.float32)
+    for splats, splat_colour in layers:
         mask = np.zeros((size, size), dtype=np.float32)
-        r = max(2, size // 160)
-        ys, xs = np.mgrid[-r:r + 1, -r:r + 1]
-        kernel = np.exp(-(xs * xs + ys * ys) / (0.5 * r * r)).astype(np.float32)
         for u, v, k in splats:
             x, y = int(u * (size - 1)), int(v * (size - 1))
             y0, y1, x0, x1 = max(0, y - r), min(size, y + r + 1), max(0, x - r), min(size, x + r + 1)
@@ -104,7 +168,7 @@ def scaled_image(path, size, tint=(1.0, 1.0, 1.0), out_dir=None, name=None, spla
             mask[y0:y1, x0:x1] = np.maximum(mask[y0:y1, x0:x1], patch)
         for c in range(3):
             px[:, :, c] = px[:, :, c] * (1.0 - mask) + splat_colour[c] * mask
-        px = px.reshape(-1, 4)
+    px = px.reshape(-1, 4)
     img.pixels.foreach_set(px.ravel())
     out = Path(out_dir) / f"{name or Path(path).stem}.jpg"
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -143,20 +207,30 @@ def linear(c):
 
 
 def cloth_colour(base, wear, seed):
-    """Wool colour with mud toward the hem and the knees, wet darkening and weave-scale mottling."""
+    """Wool colour with mud toward the hem and the knees, wet darkening, weave-scale mottling and,
+    where wear has "stain", greasy blotches that gather low on the front (an apron)."""
     dirt = wear.get("dirt", 0.3)
     wet = wear.get("wet", 0.15)
+    stain = wear.get("stain", 0.0)
     base = linear(base)
+    mudc = linear((0.20, 0.16, 0.11))
+    stainc = linear(wear.get("stain_colour", (0.22, 0.14, 0.08)))
 
     def fn(p):
         n = noise.fractal(Vector((p.x * 9 + seed, p.y * 9, p.z * 9)), 0.5, 2.0, 3)
         mottle = 1.0 + 0.16 * n
         mud = dirt * smoothstep(0.75, 0.15, p.z) * (0.6 + 0.8 * abs(noise.fractal(Vector((p.x * 5, p.y * 5, p.z * 3 + seed)), 0.5, 2.0, 2)))
         k = mottle * (1.0 - wet) * (1.0 - 0.55 * min(1.0, mud))
-        mudc = linear((0.20, 0.16, 0.11))
         r, g, b = (base[0] * k, base[1] * k, base[2] * k)
         mix = min(0.5, mud * 0.5)
-        return (r * (1 - mix) + mudc[0] * mix, g * (1 - mix) + mudc[1] * mix, b * (1 - mix) + mudc[2] * mix)
+        r, g, b = (r * (1 - mix) + mudc[0] * mix, g * (1 - mix) + mudc[1] * mix, b * (1 - mix) + mudc[2] * mix)
+        if stain:
+            blot = noise.fractal(Vector((p.x * 7 + seed * 3, p.y * 7, p.z * 7)), 0.5, 2.0, 3)
+            low = 0.6 + 0.4 * smoothstep(1.1, 0.5, p.z)
+            s_ = stain * low * smoothstep(0.02, 0.30, blot + 0.12)
+            r, g, b = (r * (1 - s_ * 0.8) + stainc[0] * s_ * 0.8, g * (1 - s_ * 0.8) + stainc[1] * s_ * 0.8,
+                       b * (1 - s_ * 0.8) + stainc[2] * s_ * 0.8)
+        return (r, g, b)
 
     return fn
 
@@ -178,16 +252,63 @@ def beard_amount(p, m, cfg):
     return cfg.get("strength", 0.7) * edge * (0.6 + 0.4 * n)
 
 
-def beard_splats(skin_obj, m, cfg):
-    """[(u, v, amount)] for the skin vertices that carry a beard, from the full-resolution head."""
+def hair_amount(p, m, cfg):
+    """0..1: how much hair covers the skin at p: above the hairline and beside the eyes at the temples."""
+    line = m.brow_z + cfg.get("hairline", 0.030) + cfg.get("widow", 0.022) * min(1.0, (abs(p.x) / 0.08) ** 2)
+    top = smoothstep(line - 0.006, line + 0.006, p.z)
+    temple = smoothstep(0.062, 0.074, abs(p.x)) * smoothstep(m.eye_z - 0.045, m.eye_z - 0.005, p.z)
+    n = 0.5 + 0.5 * noise.fractal(Vector((p.x * 80, p.y * 80, p.z * 80)), 0.5, 2.0, 2)
+    return cfg.get("strength", 0.8) * max(top, temple) * (0.7 + 0.3 * n)
+
+
+def face_splats(skin_obj, m, amount_fn, grid=3):
+    """[(u, v, amount)] over the skin where amount_fn(point) > 0: each polygon is sampled on a
+    grid x grid lattice, so a feature thinner than the polygons still gets painted."""
     mesh = skin_obj.data
     uv = mesh.uv_layers.active.data
-    splats = []
-    for loop in mesh.loops:
-        k = beard_amount(mesh.vertices[loop.vertex_index].co, m, cfg)
-        if k > 0.02:
-            splats.append((uv[loop.index].uv[0], uv[loop.index].uv[1], k))
-    return splats
+    out = []
+    steps = [(i + 0.5) / grid for i in range(grid)]
+    for poly in mesh.polygons:
+        if poly.loop_total != 4:
+            continue
+        pts = [mesh.vertices[mesh.loops[i].vertex_index].co for i in poly.loop_indices]
+        uvs = [uv[i].uv for i in poly.loop_indices]
+        for a in steps:
+            for b in steps:
+                w = ((1 - a) * (1 - b), a * (1 - b), a * b, (1 - a) * b)
+                p = sum((pt * wk for pt, wk in zip(pts, w)), Vector())
+                k = amount_fn(p)
+                if k > 0.02:
+                    out.append((sum(u[0] * wk for u, wk in zip(uvs, w)), sum(u[1] * wk for u, wk in zip(uvs, w)), k))
+    return out
+
+
+def brow_amount(m, cfg):
+    """Eyebrows: an arch above each eye, rising outward."""
+    thickness = cfg.get("thickness", 0.0055)
+
+    def fn(p):
+        if p.y > m.head_centre.y - 0.03 or not 0.014 < abs(p.x) < cfg.get("half_width", 0.064):
+            return 0.0
+        z0 = m.brow_z + cfg.get("raise", -0.004) + cfg.get("arch", 0.12) * (abs(p.x) - 0.014)
+        d = (p.z - z0) / thickness
+        return cfg.get("strength", 0.7) * math.exp(-d * d)
+    return fn
+
+
+def flush_amount(m, cfg):
+    """Ruddy cheeks and nose tip."""
+    spots = [((0.052, m.eye_z - 0.040), 0.030), ((-0.052, m.eye_z - 0.040), 0.030), ((0.0, m.eye_z - 0.050), 0.014)]
+
+    def fn(p):
+        if p.y > m.head_centre.y - 0.03:
+            return 0.0
+        k = 0.0
+        for (cx, cz), r in spots:
+            d2 = ((p.x - cx) ** 2 + (p.z - cz) ** 2) / (r * r)
+            k = max(k, math.exp(-d2))
+        return cfg.get("strength", 0.35) * k
+    return fn
 
 
 # ---------------------------------------------------------------- mesh helpers
@@ -278,40 +399,71 @@ def build(recipe, options):
 
     skin_obj = garments.skin(body, rig, m, spec.get("skin", {}))
     skin_ratio = recipe.get("detail", {}).get("skin", 0.14)
+    detail = recipe.get("detail", {})
     cloth_parts = []
+    dress = []
     if "tunic" in spec:
         tunic = garments.tunic(body, rig, m, spec["tunic"])
         skirt_spec = dict(spec["tunic"])
         skirt_spec.update(spec.get("skirt", {}))
         skirt = garments.skirt(body, rig, m, tunic, skirt_spec)
-        cloth_parts += [(tunic, recipe.get("detail", {}).get("tunic", 0.4)), (skirt, 1.0)]
+        cloth_parts += [(tunic, detail.get("tunic", 0.4)), (skirt, 1.0)]
+        dress = [tunic, skirt]
+    if "apron" in spec:
+        for o in garments.apron(body, rig, m, dress, spec["apron"]):
+            cloth_parts.append((o, detail.get("apron", 0.4)))
     if "hose" in spec:
         hose = garments.hose(body, rig, m, spec["hose"])
         garments.hose_trim(hose, m, m.knee_z + spec.get("tunic", {}).get("hem_above_knee", 0.07),
                            m.ankle_z + spec.get("boots", {}).get("height", 0.26))
-        cloth_parts.append((hose, recipe.get("detail", {}).get("hose", 0.35)))
+        cloth_parts.append((hose, detail.get("hose", 0.35)))
     if "boots" in spec:
-        cloth_parts.append((garments.boots(body, rig, m, spec["boots"]), recipe.get("detail", {}).get("boots", 0.22)))
+        cloth_parts.append((garments.boots(body, rig, m, spec["boots"]), detail.get("boots", 0.22)))
     if "coif" in spec:
-        cloth_parts.append((garments.coif(body, rig, m, spec["coif"]), recipe.get("detail", {}).get("coif", 0.4)))
+        cloth_parts.append((garments.coif(body, rig, m, spec["coif"]), detail.get("coif", 0.4)))
+    if "kerchief" in spec:
+        for o in garments.kerchief(body, rig, m, spec["kerchief"]):
+            cloth_parts.append((o, 1.0 if o.name.startswith("kerchief_ties") else detail.get("kerchief", 0.4)))
     if "hood" in spec:
-        cloth_parts.append((garments.hood(body, rig, m, spec["hood"]), recipe.get("detail", {}).get("hood", 0.3)))
+        cloth_parts.append((garments.hood(body, rig, m, spec["hood"]), detail.get("hood", 0.3)))
+    if "hair" in spec:
+        cloth_parts.append((garments.hair_cap(body, rig, m, spec["hair"]), detail.get("hair", 0.4)))
     if "jerkin" in spec:
-        cloth_parts.append((garments.jerkin(body, rig, m, spec["jerkin"]), recipe.get("detail", {}).get("jerkin", 0.35)))
+        cloth_parts.append((garments.jerkin(body, rig, m, spec["jerkin"]), detail.get("jerkin", 0.35)))
     if "belt" in spec:
-        cloth_parts.append((garments.belt(body, rig, m, spec["belt"]), recipe.get("detail", {}).get("belt", 0.6)))
+        cloth_parts.append((garments.belt(body, rig, m, spec["belt"]), detail.get("belt", 0.6)))
+    if "cloak" in spec:
+        shell, hem = garments.cloak(body, rig, m, spec["cloak"])
+        cloth_parts += [(shell, detail.get("cloak", 0.4)), (hem, 1.0)]
     if "satchel" in spec:
         for o in garments.satchel(body, rig, m, spec["satchel"]):
             cloth_parts.append((o, 1.0))
+    # the bare body, hidden and not exported: the floor under a lying figure is measured on it
+    ground = body.copy()
+    ground.data = body.data.copy()
+    ground.name = "ground_ref"
+    bpy.context.collection.objects.link(ground)
     bpy.data.objects.remove(body)
 
     # materials
     skin_cfg = recipe.get("skin", {})
-    beard = skin_cfg.get("beard")
-    splats = beard_splats(skin_obj, m, beard) if beard else ()
+    layers = []
+    if skin_cfg.get("flush"):
+        layers.append((face_splats(skin_obj, m, flush_amount(m, skin_cfg["flush"])),
+                       tuple(skin_cfg["flush"].get("color", (0.78, 0.40, 0.34)))))
+    if skin_cfg.get("hair"):
+        hair = skin_cfg["hair"]
+        layers.append((face_splats(skin_obj, m, lambda p: hair_amount(p, m, hair)), tuple(hair.get("color", (0.60, 0.59, 0.58)))))
+    if skin_cfg.get("brows"):
+        brows = skin_cfg["brows"]
+        layers.append((face_splats(skin_obj, m, brow_amount(m, brows)), tuple(brows.get("color", (0.45, 0.44, 0.43)))))
+    if skin_cfg.get("beard"):
+        beard = skin_cfg["beard"]
+        layers.append((face_splats(skin_obj, m, lambda p: beard_amount(p, m, beard)), tuple(beard.get("color", (0.62, 0.60, 0.58)))))
     skin_img = scaled_image(skin_texture_path(skin_cfg.get("name", "young_caucasian_male")),
                             skin_cfg.get("size", 1024), tuple(skin_cfg.get("tint", (1, 1, 1))), work, "skin",
-                            splats=splats, splat_colour=tuple(beard.get("color", (0.62, 0.60, 0.58))) if beard else (0, 0, 0))
+                            layers=layers, floor=skin_cfg.get("floor", 0.24),
+                            despeckle=skin_cfg.get("despeckle", 3))
     eye_img = scaled_image(eye_png, 128, (1, 1, 1), work, "eyes")
     skin_mat = image_material("skin", skin_img, 0.62)
     eyes_mat = image_material("eyes", eye_img, 0.18)
@@ -332,13 +484,16 @@ def build(recipe, options):
         decimate(obj, ratio)
         kind = obj.get("garment", "tunic")
         colour = obj.get("color", [0.3, 0.3, 0.3])
-        paint(obj, cloth_colour(colour, wear if kind not in ("leather",) else dict(wear, dirt=wear.get("dirt", 0.3) * 0.5), seed))
+        own = dict(wear, **json.loads(obj["wear"])) if "wear" in obj else dict(wear)
+        if kind == "leather":
+            own["dirt"] = own.get("dirt", 0.3) * 0.5
+        paint(obj, cloth_colour(colour, own, seed))
         seed += 1.7
         obj.data.materials.append(cloth_mat)
         all_objs.append(obj)
     all_objs += [skin_obj, eyes]       # cloth first: material slot 0 (see _vertex_colour)
     for o in all_objs:
-        for key in ("garment", "color"):
+        for key in ("garment", "color", "wear"):
             if key in o:
                 del o[key]
     mesh = join(all_objs)
@@ -397,11 +552,23 @@ def build_animations(recipe, rig, m):
             rt.reference(src)
         if c["type"] == "walk":
             frames, meta = retarget.walk_clip(src, rt, SPEED, fps_out=c.get("fps", 30))
+            frames = retarget.ground_clip(rt, frames, rig)
+        elif c["type"] == "rest":
+            # a lying or sitting pose: one source pose held, the chest breathing; lying clips are
+            # put on the floor by the bare body
+            from mathutils import Vector
+            frames, meta = retarget.rest_clip(
+                src, rt, c["t"], period_s=c.get("period_s", 9.0), breaths=c.get("breaths", 2),
+                breath_deg=c.get("breath_deg", 2.5), fps_out=c.get("fps", 30),
+                head_dir=Vector(c.get("head_dir", (0, -1, 0))), tweaks=c.get("tweaks"))
+            frames, extent = retarget.lying_ground(rt, rig, bpy.data.objects["ground_ref"], frames)
+            meta.update(extent)
         else:
             a, b = c["range_s"]
             frames, meta = retarget.clip_from_range(src, rt, int(a * src.fps), int(b * src.fps), fps_out=c.get("fps", 30),
-                                                    loop_overlap_s=c.get("overlap_s", 0.5), rate=c.get("rate", 1.0))
-        frames = retarget.ground_clip(rt, frames, rig)
+                                                    loop_overlap_s=c.get("overlap_s", 0.5), rate=c.get("rate", 1.0),
+                                                    amplitude=c.get("amplitude", 1.0))
+            frames = retarget.ground_clip(rt, frames, rig)
         meta["source"] = c["bvh"]
         retarget.make_action(rig, rt, clip, frames, fps=meta["fps"])
         if c["type"] == "walk":
@@ -443,6 +610,7 @@ def main():
     recipe = load_recipe(recipe_path)
     mesh, rig, m, out_dir, work = build(recipe, options)
     info = {} if options.get("no-anim") else build_animations(recipe, rig, m)
+    bpy.data.objects.remove(bpy.data.objects["ground_ref"])
     if not options.get("no-export"):
         export(recipe, mesh, rig, out_dir, info, m)
     if options.get("preview"):

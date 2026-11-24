@@ -20,6 +20,8 @@
 ##   session.gd       location, satchel, quest flags, save and load, change of location
 ##   pad.gd           the Xbox pad: stick walking, selection, buttons
 ##   inventory_ui.gd  the satchel strip; quest_panel.gd: quest state under F1
+##   skills.gd, journal.gd  the six skills and the checks against them, the journal's tasks
+##   sheet_ui.gd      the character sheet (C) and the journal (J)
 ##   perf.gd          F3 frame-time overlay; logs/perf.csv with 5 s windows and hitches
 extends Node
 
@@ -30,8 +32,12 @@ const Cursor := preload("res://scripts/cursor.gd")
 const Session := preload("res://scripts/session.gd")
 const Story := preload("res://scripts/story.gd")
 
-const AMBIENT := Color(0.45, 0.55, 0.8)
+const AMBIENT := Color(0.50, 0.56, 0.74)
 const AMBIENT_ENERGY := 2.0
+## Inside (a scene.json with "rain": false) there is no moon and the sky fill is a neutral warm
+## bounce, so the side of a figure away from the fire is brown or grey, not navy.
+const AMBIENT_INTERIOR := Color(0.56, 0.54, 0.56)
+const AMBIENT_INTERIOR_ENERGY := 2.4
 const START := Vector3(-2.0, 0.0, 2.2)
 
 var data: SceneData
@@ -57,9 +63,12 @@ var audio
 var session                    # session.gd: location, satchel, quest flags, save and load
 var inventory                  # main.inventory.add(id) / has(id) / remove(id)
 var quest                      # main.quest.set_flag(name) / flag(name) / get_flag(name)
+var skills                     # main.skills.value("logic") / add(id, n); skills.gd
+var journal                    # main.journal.update(task, text) / finish(task); journal.gd
 var story                      # story.gd
 var dialogue
 var inventory_ui
+var sheet_ui
 var quest_panel
 var pad
 var clock := 0.0
@@ -77,6 +86,8 @@ func _ready() -> void:
 	session.setup(self, data, pending)
 	inventory = session.inventory
 	quest = session.quest
+	skills = session.skills
+	journal = session.journal
 	perf = preload("res://scripts/perf.gd").new()
 	add_child(perf)
 	view = preload("res://scripts/view.gd").new()
@@ -113,6 +124,9 @@ func _ready() -> void:
 	inventory_ui = preload("res://scripts/inventory_ui.gd").new()
 	add_child(inventory_ui)
 	inventory_ui.setup(self, inventory, ui.font)
+	sheet_ui = preload("res://scripts/sheet_ui.gd").new()
+	add_child(sheet_ui)
+	sheet_ui.setup(self, ui.font)
 	quest_panel = preload("res://scripts/quest_panel.gd").new()
 	add_child(quest_panel)
 	quest_panel.setup(self)
@@ -148,7 +162,7 @@ func _ready() -> void:
 		add_child(preload("res://scripts/clip.gd").new())
 	elif "--snap" in OS.get_cmdline_user_args():
 		add_child(preload("res://scripts/snap.gd").new())
-	elif "--npc-check" in OS.get_cmdline_user_args():
+	elif Array(OS.get_cmdline_user_args()).any(func(a): return a.begins_with("--npc-check")):
 		add_child(preload("res://scripts/npc_check.gd").new())
 	elif "--perf-check" in OS.get_cmdline_user_args():
 		add_child(preload("res://scripts/perf_check.gd").new())
@@ -210,8 +224,9 @@ func _setup_environment() -> void:
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.ambient_light_sky_contribution = 0.0
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = AMBIENT
-	env.ambient_light_energy = AMBIENT_ENERGY
+	var interior: bool = data.scene.get("rain", true) == false
+	env.ambient_light_color = AMBIENT_INTERIOR if interior else AMBIENT
+	env.ambient_light_energy = AMBIENT_INTERIOR_ENERGY if interior else AMBIENT_ENERGY
 	# linear, scaled down so nothing clips before the view transform (view.gd scales it back)
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	env.tonemap_exposure = 1.0 / view.PRESCALE
@@ -222,7 +237,7 @@ func _setup_environment() -> void:
 	var moon := DirectionalLight3D.new()
 	var m: Dictionary = amb.moon
 	moon.light_color = Color(m.color[0], m.color[1], m.color[2])
-	moon.light_energy = 0.12
+	moon.light_energy = 0.0 if interior else 0.12
 	var d := SceneData.v3(amb.moon_direction)
 	world.add_child(moon)
 	moon.look_at_from_position(Vector3.ZERO, d, Vector3.UP if absf(d.y) < 0.99 else Vector3.FORWARD)
@@ -356,7 +371,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if ui.busy or session.traveling:
 		return
 	if event.is_action_pressed("back"):
-		if inventory_ui.is_open():
+		if sheet_ui.is_open():
+			sheet_ui.close()
+		elif inventory_ui.is_open():
 			inventory_ui.close()
 		elif ui.is_open():
 			ui.close()
@@ -364,7 +381,14 @@ func _unhandled_input(event: InputEvent) -> void:
 			interaction.set_selected(null)
 		return
 	if event.is_action_pressed("inventory"):
+		sheet_ui.close()
 		inventory_ui.toggle()
+		return
+	if event.is_action_pressed("sheet"):
+		sheet_ui.toggle("sheet")
+		return
+	if event.is_action_pressed("journal"):
+		sheet_ui.toggle("journal")
 		return
 	if event.is_action_pressed("quick_save"):
 		inventory_ui.toast("Not in the middle of a conversation" if ui.is_open() else "Saved" if session.save() else "Could not save")
@@ -373,7 +397,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if not session.load_save():
 			inventory_ui.toast("Nothing to load")
 		return
-	if inventory_ui.is_open():
+	if inventory_ui.is_open() or sheet_ui.is_open():
 		return
 	if event is InputEventMouseMotion:
 		interaction.update_hover(event.position)

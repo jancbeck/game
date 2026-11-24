@@ -2,6 +2,8 @@
  "_doc": "Hedda, the garrison cook, at her hearth in the cookhouse. Fields as in marl.json; the fallback places her by the cookhouse in the yard when the cookhouse has no export. Source material: characters/hedda/.",
  "id": "hedda",
  "name": "Hedda",
+ "model": "hedda",
+ "idle_clip": "stir",
  "location": "cookhouse",
  "position": [
   -1.3,
