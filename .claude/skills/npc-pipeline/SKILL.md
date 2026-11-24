@@ -190,6 +190,11 @@ Garments: `skin.forearms`, tunic `sleeves: "elbow"`, `hem_above_ankle`, `apron`,
 07_01 walk, 18_08 idle/talk, 77_02 idle, 79_13 stir, 77_18 sleep. The recipe keys are in the
 `characters/build_human.py` docstring.
 
+`make_character.py <id> --sketch` gives fast Workbench stills (`--show-ao`, `--no-fit`,
+`--no-ao`); `characters/posefit.py` writes the hem-fit and drape shape keys (recipe `fit`:
+`mode: clear | drape`, `keys`; skirt `fold_amp`, `fold_count`). The commander has seated clips
+(`sit`, `sit_talk`, CMU 86_15, seat 0.50 m) for when his room gets a chair.
+
 ## Inner voices
 
 One designed narrator speaks every skill line (`characters/narrator/`, voice `narrator`). Tag a

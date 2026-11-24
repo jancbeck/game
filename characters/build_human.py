@@ -5,7 +5,7 @@ CMU animations, and a GLB for the game.
 
 Inside Blender: blender --background --factory-startup --python characters/build_human.py -- <recipe.json>
 
-Recipe keys (see characters/hedda, marl, tam, player for whole recipes):
+Recipe keys (see characters/hedda, marl, tam, player, commander for whole recipes):
 
   height_m, macro     the body: MPFB sliders 0..1 (gender 0 woman, 1 man; age 0.5 = 25 years, 1 = 90;
                       weight, muscle, proportions, height, cupsize and firmness for women, race)
@@ -20,7 +20,8 @@ Recipe keys (see characters/hedda, marl, tam, player for whole recipes):
       skin            forearms: bare forearms below elbow-length sleeves
       tunic, skirt    bodice with sleeves (sleeves "elbow" ends them above the elbow with a rolled cuff),
                       and the skirt lofted from its hem (hem_above_knee or hem_above_ankle; stride_total,
-                      thigh_share and side_bias set how it follows the legs)
+                      thigh_share and side_bias set how it follows the legs; fold_amp and fold_count give it
+                      pleats). A slim rest shape is right: the "fit" keys push it out of the legs in a stride
       apron           a bib and skirt panel following the dress, with a waist tie; wear.stain
       hose, boots     leggings; boots of any height (a shoe at 0.09, riding boots at 0.40)
       hood, kerchief  a deep hood; a linen kerchief tied under the chin
@@ -30,9 +31,18 @@ Recipe keys (see characters/hedda, marl, tam, player for whole recipes):
       Every garment takes color (sRGB) and wear {dirt, wet, stain}; keys other than these are
       the garment's own, documented at its function in garments.py.
   wear, detail        defaults for wear; Decimate ratio per part
+  fit                 free cloth that follows the pose (posefit.py): {"walk": {"mode": "clear", "keys": 30},
+                      "sleep": {"mode": "drape"}, "sit": {"mode": "drape", "floor": "seat"}}. A "clear" clip
+                      gets one shape key per frame (at most `keys`), which moves the skirt or cloak hem out of
+                      the legs; a "drape" clip gets one key that lets the loft fall onto the body, the floor
+                      (`floor`: a height in metres, or "seat" for the sitter's own thighs). The game switches
+                      the keys on with the clips (game/scripts/player.gd) and <id>.json lists them under "fit".
+                      The skirt of a garment (garments.skirt) and the cloak hem are the free cloth.
   animations          one entry per clip, by name (idle, talk and walk are required):
       stand           loops range_s of a CMU clip on the spot (rate < 1 slows it, amplitude < 1 damps
-                      its swings about their mean: a drier gesture)
+                      its swings about their mean: a drier gesture). A seated clip is a stand clip cut from
+                      a sitting stretch (CMU 86_15, seat 0.50 m): the pelvis follows the clip, so the
+                      figure sits on a seat of that height (fit.<clip>.seat_height_m in <id>.json)
       walk            cuts one gait cycle at the game's walking speed
       rest            holds one pose of a clip at time t as a lying pose with the chest breathing
                       (period_s, breaths, breath_deg; tweaks {bone: [x, y, z degrees]} turn bones about
@@ -53,8 +63,10 @@ import bpy  # noqa: E402
 import numpy as np  # noqa: E402
 from mathutils import Vector, noise  # noqa: E402
 
+import finish  # noqa: E402
 import garments  # noqa: E402
 import mpfb_body  # noqa: E402
+import posefit  # noqa: E402
 import retarget  # noqa: E402
 
 SPEED = 1.75  # m/s, game/scripts/player.gd
@@ -185,12 +197,13 @@ def scaled_image(path, size, tint=(1.0, 1.0, 1.0), out_dir=None, name=None, laye
 # ---------------------------------------------------------------- vertex colours
 
 def paint(obj, fn):
-    """Set the colour attribute 'Col' of obj: fn(vertex position) -> (r, g, b)."""
+    """Set the colour attribute 'Col' of obj: fn(vertex position) -> (r, g, b), linear. The attribute holds
+    the colour encoded as sRGB: Godot keeps a vertex colour in 8 bits, and figure.gdshader decodes it."""
     mesh = obj.data
     attr = mesh.color_attributes.get("Col") or mesh.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
     data = []
     for v in mesh.vertices:
-        r, g, b = fn(v.co)
+        r, g, b = finish.srgb_encode(fn(v.co))
         data.extend((r, g, b, 1.0))
     attr.data.foreach_set("color", data)
     mesh.color_attributes.active_color = attr
@@ -202,8 +215,8 @@ def smoothstep(a, b, x):
 
 
 def linear(c):
-    """Recipe colours are sRGB, like Godot's Color constants; vertex colours are linear."""
-    return tuple(max(0.0, x) ** 2.2 for x in c)
+    """Recipe colours are sRGB, like Godot's Color constants; the mixing below is in linear light."""
+    return tuple(x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in (max(0.0, v) for v in c))
 
 
 def cloth_colour(base, wear, seed):
@@ -487,10 +500,17 @@ def build(recipe, options):
         own = dict(wear, **json.loads(obj["wear"])) if "wear" in obj else dict(wear)
         if kind == "leather":
             own["dirt"] = own.get("dirt", 0.3) * 0.5
+        if obj.name != "skirt":              # the skirt's shape is fitted to the legs (posefit.py)
+            garments.wrinkle(obj, kind, seed)
         paint(obj, cloth_colour(colour, own, seed))
+        finish.set_attribute(obj, "kind", finish.KIND_CODE.get(kind, 0.0))
+        if kind == "hair":
+            finish.hair_edge(obj)
         seed += 1.7
         obj.data.materials.append(cloth_mat)
         all_objs.append(obj)
+    for o in (skin_obj, eyes):
+        finish.set_attribute(o, "kind", 0.0)
     all_objs += [skin_obj, eyes]       # cloth first: material slot 0 (see _vertex_colour)
     for o in all_objs:
         for key in ("garment", "color", "wear"):
@@ -579,8 +599,33 @@ def build_animations(recipe, rig, m):
     return info
 
 
+def fit_cloth(recipe, mesh, rig, info):
+    """Shape keys of the free cloth (posefit.py) for the clips the recipe's "fit" names:
+    {"walk": {"mode": "clear", "keys": 8}, "sleep": {"mode": "drape"}, "sit": {"mode": "drape", "floor": "seat"}}"""
+    ground = bpy.data.objects["ground_ref"]
+    result = {}
+    for clip, cfg in recipe.get("fit", {}).items():
+        action = bpy.data.actions.get(clip)
+        if action is None or "fit" not in mesh.data.attributes:
+            continue
+        got = posefit.fit_clip(mesh, rig, ground, action, cfg.get("mode", "clear"), keys=cfg.get("keys"),
+                               floor_z=cfg.get("floor", 0.0))
+        if got:
+            if cfg.get("mode", "clear") == "clear":
+                worst, share = posefit.penetration_report(mesh, rig, ground, action)
+                got["unfitted_penetration_m"] = round(worst, 4)
+                log("  unfitted cloth: deepest %.3f m, %d %% of the frames over 5 mm" % (worst, share * 100))
+                worst, share = posefit.penetration_report(mesh, rig, ground, action, fits={clip: got})
+                got["fitted_penetration_m"] = round(worst, 4)
+                log("  fitted cloth:   deepest %.3f m, %d %% of the frames over 5 mm" % (worst, share * 100))
+            result[clip] = got
+    rig.animation_data.action = None
+    return result
+
+
 def export(recipe, mesh, rig, out_dir, info, m):
     out_dir.mkdir(parents=True, exist_ok=True)
+    fit = info.pop("_fit", {})
     glb = out_dir / f"{recipe['id']}.glb"
     for o in bpy.context.selected_objects:
         o.select_set(False)
@@ -592,13 +637,15 @@ def export(recipe, mesh, rig, out_dir, info, m):
         export_image_format="JPEG", export_jpeg_quality=85, export_yup=True, export_skins=True,
         export_animations=True, export_animation_mode="ACTIONS", export_force_sampling=True,
         export_optimize_animation_size=True, export_vertex_color="MATERIAL", export_all_vertex_colors=False,
-        export_cameras=False, export_lights=False, export_morph=False, export_texcoords=True,
-        export_normals=True, export_tangents=False, export_def_bones=False)
+        export_cameras=False, export_lights=False, export_morph=bool(fit), export_morph_normal=True,
+        export_texcoords=True, export_normals=True, export_tangents=False, export_def_bones=False)
     meta = {
         "id": recipe["id"],
         "height_m": m.height,
+        "radius_m": round(m.hip_radius, 3),
         "speed_m_s": SPEED,
         "animations": info,
+        "fit": fit,
         "triangles": tri_count(mesh),
     }
     (out_dir / f"{recipe['id']}.json").write_text(json.dumps(meta, indent=1, default=lambda o: list(o)))
@@ -610,12 +657,27 @@ def main():
     recipe = load_recipe(recipe_path)
     mesh, rig, m, out_dir, work = build(recipe, options)
     info = {} if options.get("no-anim") else build_animations(recipe, rig, m)
+    fits = {} if options.get("no-anim") or options.get("no-fit") else fit_cloth(recipe, mesh, rig, info)
+    if info:
+        idle = bpy.data.actions.get("idle")
+        if idle and not options.get("no-ao"):
+            occ = finish.bake_occlusion(mesh, rig, idle)
+            finish.write_uv2(mesh, occ)
+            if options.get("show-ao"):         # debugging: the occlusion as the vertex colour, for --sketch
+                attr = mesh.data.color_attributes["Col"]
+                attr.data.foreach_set("color", [c for v in occ for c in (1 - min(1, v * 1.35),) * 3 + (1.0,)])
+        rig.animation_data.action = None
     bpy.data.objects.remove(bpy.data.objects["ground_ref"])
+    if fits:
+        info["_fit"] = fits
     if not options.get("no-export"):
         export(recipe, mesh, rig, out_dir, info, m)
     if options.get("preview"):
         import preview
         preview.preview(rig, str(work / "preview"))
+    if options.get("sketch"):
+        import preview
+        preview.sketch(rig, str(work / "sketch"), clips=options.get("clips"), fits=fits)
 
 
 if __name__ == "__main__":

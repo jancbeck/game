@@ -147,3 +147,52 @@ def preview(rig, out_dir):
         if lying:
             lit_still(rig, action, f"{out_dir}/{clip}_still.png")
             setup()
+
+
+def sketch(rig, out_dir, clips=None, frames=6, views=((90, "side"), (35, "q"), (180, "back")), res=(360, 560), fits=None):
+    """Fast Workbench stills (vertex colours, studio light, no GPU queue) of the rest pose and of
+    each clip's frames from a few yaws: for judging shapes (a skirt in a stride, a cloak on the
+    floor). `clips` limits the clips; lying clips are shot from above at an angle."""
+    import os
+    os.makedirs(out_dir, exist_ok=True)
+    sc = setup(res=res)
+    sc.render.engine = "BLENDER_WORKBENCH"
+    sh = sc.display.shading
+    sh.light = "STUDIO"
+    sh.color_type = "VERTEX"
+    sh.show_cavity = True
+    sc.render.film_transparent = False
+    sc.world.color = (0.35, 0.37, 0.42)
+    rig.animation_data_create()
+    rig.animation_data.action = None
+    for pb in rig.pose.bones:
+        pb.rotation_mode = "QUATERNION"
+        pb.rotation_quaternion = (1, 0, 0, 0)
+        pb.location = (0, 0, 0)
+    for yaw, name in views:
+        shot(f"{out_dir}/rest_{name}.png", yaw)
+    top = max(v.co.z for v in rig.children[0].data.vertices) if rig.children else 1.8
+    for yaw, name in ((0, "front"), (50, "q"), (130, "back")):
+        shot(f"{out_dir}/head_{name}.png", yaw, center=(0, 0, top - 0.11), ortho=0.42)
+    for action in list(bpy.data.actions):
+        clip = action.name
+        if clips and clip not in clips:
+            continue
+        lying = clip.startswith(("sleep", "rest"))
+        rig.animation_data.action = action
+        start, end = action.frame_range
+        for k in range(frames):
+            frame = int(start + (end - start) * k / frames)
+            bpy.context.scene.frame_set(frame)
+            if fits is not None:
+                import posefit
+                posefit.apply_weights(rig.children[0], fits, clip, frame)
+                bpy.context.view_layer.update()
+            if lying:
+                shot(f"{out_dir}/{clip}_side_{k}.png", 90, center=(0, 0, 0.3), ortho=2.4, pitch=25)
+                shot(f"{out_dir}/{clip}_top_{k}.png", 35, center=(0, 0, 0.3), ortho=2.4, pitch=55)
+                shot(f"{out_dir}/{clip}_cam_{k}.png", 160, center=(0, 0, 0.25), ortho=2.6, pitch=38)
+                shot(f"{out_dir}/{clip}_cam2_{k}.png", 20, center=(0, 0, 0.25), ortho=2.6, pitch=38)
+            else:
+                for yaw, name in views:
+                    shot(f"{out_dir}/{clip}_{name}_{k}.png", yaw, center=(0, 0, 0.8), ortho=2.2)

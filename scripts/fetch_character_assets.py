@@ -76,6 +76,7 @@ CMU_CLIPS = [
     (7, 1),
     (79, 13), (79, 14), (79, 10),                  # mixing batter, making dough, chopping onions (a cook's hands)
     (77, 2), (77, 16), (77, 17), (77, 18),         # standing; laying down on the back and getting up
+    (86, 15),                                      # sitting on a chair with hand motions (the commander at his desk)
 ]
 
 

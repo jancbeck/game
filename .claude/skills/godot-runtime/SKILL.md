@@ -85,6 +85,17 @@ modules.
 - Figures: `player.gd` loads `assets/characters/<model>.glb` (MPFB, AnimationTree blending idle,
   walk, talk; walk playback follows ground speed) and falls back to the procedural figure.
 
+## Figure look
+
+`figure.gdshader` + `figure_look.gd` make the MPFB figures sit in the photograph: matte wool with a
+grazing sheen, skin wrap and translucency, a sky rim, hair strands, cloth chroma kept at 70 % with a
+white balance (fire light plus the post's lift otherwise turns brown wool red-magenta), lamp
+irradiance compressed above a knee of 5, floor bounce and room-indirect terms, baked occlusion in
+UV2, and a depth-tested floor shadow (`figure_shadow.gdshader`) from the three strongest lamps.
+`lights.gd` feeds each figure its lamps every frame. GLB contract: COLOR_0 is sRGB; TEXCOORD_1 =
+(occlusion or hair edge, 1 − kind); shape keys `<clip>_<NN>` (hem fit per walk frame) and
+`<clip>` (drape). NPC JSON: `idle_clip`, `talk_clip`. Flags `--npc-walk`, `--swatches`.
+
 ## Title, saves and settings
 
 - `menu_ui.gd`: the title (Continue, New game, Load, Settings, Quit) over the live wide view; Esc/B

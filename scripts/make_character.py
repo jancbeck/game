@@ -37,6 +37,10 @@ def main():
     ap.add_argument("--preview", action="store_true")
     ap.add_argument("--no-anim", action="store_true")
     ap.add_argument("--no-export", action="store_true")
+    ap.add_argument("--no-fit", action="store_true", help="skip the cloth shape keys (characters/posefit.py)")
+    ap.add_argument("--no-ao", action="store_true", help="skip the baked occlusion")
+    ap.add_argument("--show-ao", action="store_true", help="paint the occlusion as the vertex colour (for --sketch)")
+    ap.add_argument("--sketch", action="store_true", help="fast Workbench stills of every clip to renders/characters/<id>/sketch/")
     args = ap.parse_args()
     path = Path(args.recipe)
     if not path.suffix:
@@ -51,7 +55,7 @@ def main():
     (VENDOR / "blender" / "res").mkdir(parents=True, exist_ok=True)
     cmd = [BLENDER, "--background", "--factory-startup", "--python", str(ROOT / "characters" / "build_human.py"), "--",
            str(path.resolve())]
-    cmd += [f"--{name}" for name in ("preview", "no-anim", "no-export") if getattr(args, name.replace("-", "_"))]
+    cmd += [f"--{name}" for name in ("preview", "no-anim", "no-export", "sketch", "no-fit", "no-ao", "show-ao") if getattr(args, name.replace("-", "_"))]
     result = subprocess.run(cmd, env=env, cwd=ROOT)
     sys.exit(result.returncode)
 

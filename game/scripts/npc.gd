@@ -9,7 +9,8 @@
 ##   knot       the story's entry knot (default talk_<id>)
 ##   fallback   {location, position, face, stand}: where the person stands instead while the
 ##              location above has no export
-##   idle_clip  the model's clip played while standing (default "idle"; "stir", "sleep")
+##   idle_clip  the model's clip played while standing (default "idle"; "stir", "sleep", "sit")
+##   talk_clip  the clip blended in while a line plays (default "talk"; "sit_talk" for a person in a chair)
 ##   hit_height, hit_half_width  the click box in metres (default 1.85 and 0.35); a sleeper lies low
 ## Without assets the person talks in text only. Source material for the clips: characters/<id>/.
 extends Node3D
@@ -36,6 +37,7 @@ func setup(m, d: Dictionary) -> void:
 	figure = preload("res://scripts/player.gd").new()
 	figure.model = def.get("model", "")      # characters/<model>/recipe.json; "" keeps the procedural figure
 	figure.idle_clip = def.get("idle_clip", "idle")
+	figure.talk_clip = def.get("talk_clip", "talk")
 	for k in def.get("palette", {}):
 		figure.palette[k] = Color(def.palette[k][0], def.palette[k][1], def.palette[k][2])
 	figure.nav = main.nav

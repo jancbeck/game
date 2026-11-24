@@ -1,5 +1,5 @@
 {
- "_doc": "Tam, the courier, asleep on the landing under the timber watch hood by the north-west tower door (top of the stair beside the cookhouse). Fields as in marl.json. Source material: characters/tam/.",
+ "_doc": "Tam, the courier, asleep on the landing under the timber watch hood by the north-west tower door (top of the stair beside the cookhouse). He lies along his own Z axis, head toward the stair; the stand point is the open floor of the landing beside his chest, not his head. Fields as in marl.json. Source material: characters/tam/.",
  "id": "tam",
  "name": "Tam",
  "location": "courtyard",
@@ -15,9 +15,9 @@
   -1.8
  ],
  "stand": [
-  -9.8,
+  -10.95,
   6.0,
-  -1.9
+  -1.72
  ],
  "palette": {
   "wool": [

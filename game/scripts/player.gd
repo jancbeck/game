@@ -16,6 +16,7 @@ const STEP_M := 0.78        # step length at SPEED (a brisk walk for a 1.8 m man
 const CLIMB := 0.6          # m/s on a ladder (a link with little horizontal run)
 const TURN_RATE := 10.0
 const SceneData := preload("res://scripts/scene_data.gd")
+const FigureLook := preload("res://scripts/figure_look.gd")
 const CHARACTER_DIR := "assets/characters/"
 const BLEND_S := 0.22       # seconds to blend between idle, talk and walk
 const LEAN_PER_YAW_RATE := 0.012   # rad of lean into a turn per rad/s of yaw rate, at most MAX_LEAN
@@ -24,6 +25,7 @@ const MAX_LEAN := 0.07
 var nav                     # navigation.gd
 var model := "player"       # characters/<model>/recipe.json; "" for the procedural figure
 var idle_clip := "idle"     # the clip played when standing: "stir" for a cook, "sleep" for a sleeper
+var talk_clip := "talk"     # the clip blended in while a line plays: "sit_talk" for a person at a desk
 ## Colours for the procedural figure: wool, jerkin, hose, skin, hood. A skinned figure takes its
 ## colours from its recipe; palette.tint (a Color) multiplies the cloth.
 var palette := {}
@@ -47,27 +49,124 @@ var _yaw_rate := 0.0
 var _last_yaw := 0.0
 var _speed_ratio := 1.0     # distance covered this tick over SPEED * delta: 1 on the flat, less on a ladder
 
+# floor shadow (shaders/figure_shadow.gdshader); lights.gd feeds it the lamps near the figure
+var shadow_mat: ShaderMaterial
+var body_height := 1.7
+var body_radius := 0.2
+
+# free cloth (characters/posefit.py): shape keys of the skirt or cloak, switched on with the clips
+var _fit := {}              # <id>.json "fit": clip -> {keys, frames, frame_count, mode}
+var _fit_mesh: MeshInstance3D
+var _fit_index := {}        # shape key name -> blend shape index
+var _idle_name := "idle"
+var _talk_name := "talk"
+var _skins: Array[ShaderMaterial] = []     # the figure shader materials, for per-frame parameters
+
 
 func has_model() -> bool:
 	return _visual != null
 
 
 func _ready() -> void:
+	add_to_group("figures")
 	if "--procedural-figures" in OS.get_cmdline_user_args():
 		model = ""
 	if model == "" or not _load_model():
 		_build_body()
-	var blob := MeshInstance3D.new()
+	_build_shadow()
+	if _visual != null:
+		_size_shadow()
+
+
+## The floor shadow: a quad on the floor under the figure, depth-tested against the frame.
+func _build_shadow() -> void:
 	var quad := QuadMesh.new()
-	quad.size = Vector2(0.9, 0.9)
+	quad.size = Vector2(4.4, 4.4)
 	quad.orientation = PlaneMesh.FACE_Y
+	var blob := MeshInstance3D.new()
+	blob.name = "FloorShadow"
 	blob.mesh = quad
-	var mat := ShaderMaterial.new()
-	mat.shader = load("res://shaders/blob_shadow.gdshader")
-	blob.material_override = mat
+	shadow_mat = ShaderMaterial.new()
+	shadow_mat.shader = load("res://shaders/figure_shadow.gdshader")
+	shadow_mat.set_shader_parameter("shade", Vector3(FigureLook.shade.r, FigureLook.shade.g, FigureLook.shade.b))
+	blob.material_override = shadow_mat
 	blob.position.y = 0.02
 	blob.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	blob.extra_cull_margin = 4.0
 	add_child(blob)
+
+
+## The mesh with the shape keys of the free cloth, and their indices.
+func _find_fit_keys(node: Node) -> void:
+	if node is MeshInstance3D and _fit_mesh == null:
+		var mi: MeshInstance3D = node
+		if mi.mesh != null and mi.mesh.get_blend_shape_count() > 0:
+			_fit_mesh = mi
+			for i in mi.mesh.get_blend_shape_count():
+				_fit_index[String(mi.mesh.get_blend_shape_name(i))] = i
+			return
+	for c in node.get_children():
+		_find_fit_keys(c)
+
+
+## Shape keys of the cloth for the clips playing: a standing clip with a drape key has it on, the walk
+## clip blends its two keys nearest the phase of the stride.
+func _update_fit() -> void:
+	if _fit_mesh == null or _fit.is_empty():
+		return
+	var weights := {}
+	var standing := 1.0 - _w_walk
+	_fit_hold(_idle_name, (1.0 - _w_talk) * standing, weights)
+	_fit_hold(_talk_name, _w_talk * standing, weights)
+	var wf: Dictionary = _fit.get("walk", {})
+	if not wf.is_empty() and _w_walk > 0.001:
+		var keys: Array = wf.keys
+		var n := keys.size()
+		var period: float = _meta.get("animations", {}).get("walk", {}).get("period_s", 0.8)
+		var phase := fposmod(_walk_clock, period) / period * float(n)
+		var i0 := int(floorf(phase)) % n
+		var f := phase - floorf(phase)
+		var a: String = keys[i0]
+		var b: String = keys[(i0 + 1) % n]
+		weights[a] = float(weights.get(a, 0.0)) + (1.0 - f) * _w_walk
+		weights[b] = float(weights.get(b, 0.0)) + f * _w_walk
+	for key in _fit_index:
+		_fit_mesh.set_blend_shape_value(_fit_index[key], float(weights.get(key, 0.0)))
+
+
+func _fit_hold(clip: String, w: float, weights: Dictionary) -> void:
+	var f: Dictionary = _fit.get(clip, {})
+	if f.get("mode", "") == "drape":
+		var k: String = f.keys[0]
+		weights[k] = float(weights.get(k, 0.0)) + w
+
+
+## A lying figure (a clip with a footprint) casts a pool on the floor, not a standing shadow.
+func _size_shadow() -> void:
+	var clip: Dictionary = _meta.get("animations", {}).get(idle_clip, {})
+	if clip.has("footprint_m"):
+		var fp: Array = clip.footprint_m
+		body_height = 0.0
+		shadow_mat.set_shader_parameter("pool_size", Vector2(float(fp[0]) * 0.55, float(fp[1]) * 0.55))
+		shadow_mat.set_shader_parameter("pool", 0.5)
+
+
+## Called by lights.gd every frame: the light the floor under the figure throws back up at it.
+func set_bounce(c: Color, fill: Color) -> void:
+	for m in _skins:
+		m.set_shader_parameter("bounce", Vector3(c.r, c.g, c.b))
+		m.set_shader_parameter("fill", Vector3(fill.r, fill.g, fill.b))
+
+
+## Called by lights.gd every frame: the lamps (xyz, weight) whose light this figure blocks.
+func set_shadow_lamps(a: Vector4, b: Vector4, c: Vector4) -> void:
+	shadow_mat.set_shader_parameter("foot", global_position)
+	shadow_mat.set_shader_parameter("pool_yaw", rotation.y)
+	shadow_mat.set_shader_parameter("body_height", body_height)
+	shadow_mat.set_shader_parameter("body_radius", body_radius)
+	shadow_mat.set_shader_parameter("lamp_a", a)
+	shadow_mat.set_shader_parameter("lamp_b", b)
+	shadow_mat.set_shader_parameter("lamp_c", c)
 
 
 ## Walk the navmesh path to target; returns false when there is no path.
@@ -165,6 +264,9 @@ func _load_model() -> bool:
 	var meta_path := SceneData.res(CHARACTER_DIR + model + ".json")
 	if FileAccess.file_exists(meta_path):
 		_meta = JSON.parse_string(FileAccess.get_file_as_string(meta_path))
+	body_height = float(_meta.get("height_m", body_height))
+	body_radius = float(_meta.get("radius_m", body_radius * 0.9)) * 1.1
+	_fit = _meta.get("fit", {})
 	var root: Node3D = doc.generate_scene(state)
 	var anim: AnimationPlayer = root.find_child("AnimationPlayer", true, false)
 	if anim == null or not anim.has_animation("walk") or not anim.has_animation("idle"):
@@ -180,6 +282,7 @@ func _load_model() -> bool:
 		anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR
 	_setup_tree(root, anim)
 	_style_materials(root)
+	_find_fit_keys(root)
 	return true
 
 
@@ -190,8 +293,12 @@ func _setup_tree(root: Node3D, anim: AnimationPlayer) -> void:
 	var names := ["idle", "talk", "walk"]
 	for n in names:
 		var node := AnimationNodeAnimation.new()
-		var clip: String = idle_clip if n == "idle" else n
+		var clip: String = idle_clip if n == "idle" else (talk_clip if n == "talk" else n)
 		node.animation = clip if anim.has_animation(clip) else "idle"
+		if n == "idle":
+			_idle_name = node.animation
+		elif n == "talk":
+			_talk_name = node.animation
 		bt.add_node(n, node)
 	var scale := AnimationNodeTimeScale.new()
 	bt.add_node("walk_scale", scale)
@@ -219,23 +326,18 @@ func _setup_tree(root: Node3D, anim: AnimationPlayer) -> void:
 	_tree.active = true
 
 
-## Wet wool: a little darker and shinier than dry, with a rim from lights behind the figure.
+## The figure shader for every surface (cloth, leather, linen, hair, skin, eyes): see figure.gdshader.
+## palette.tint (a Color) multiplies the cloth.
 func _style_materials(node: Node) -> void:
 	if node is MeshInstance3D:
 		var mi: MeshInstance3D = node
 		for s in mi.mesh.get_surface_count():
 			var src: Material = mi.mesh.surface_get_material(s)
 			if src is StandardMaterial3D:
-				var m: StandardMaterial3D = src.duplicate()
-				m.vertex_color_use_as_albedo = true
-				m.rim_enabled = true
-				m.rim = 0.45
-				m.rim_tint = 0.3
-				if m.resource_name == "cloth":
-					m.roughness = 0.72
-					if palette.has("tint"):
-						m.albedo_color = palette.tint
-				mi.set_surface_override_material(s, m)
+				var mat := FigureLook.material(src, palette.get("tint"))
+				_skins.append(mat)
+				mi.set_surface_override_material(s, mat)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	for c in node.get_children():
 		_style_materials(c)
 
@@ -264,6 +366,7 @@ func _animate_skinned(delta: float, moving: bool) -> void:
 	# the body leans into a turn (the visual is turned PI about Y, so its roll is mirrored)
 	var lean := clampf(_yaw_rate * LEAN_PER_YAW_RATE, -MAX_LEAN, MAX_LEAN) if moving else 0.0
 	_visual.rotation.z = lerpf(_visual.rotation.z, -lean, minf(1.0, delta * 8.0))
+	_update_fit()
 
 
 ## True when the clip time passed `at` (seconds into the cycle) between a and b.

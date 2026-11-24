@@ -9,6 +9,7 @@ All heights come from the rig's own joints, so a tall or a heavy body needs no n
 """
 
 import json
+import math
 
 import bmesh
 import bpy
@@ -38,6 +39,14 @@ class Measures:
         # the crotch is the lowest vertex on the centre line between the legs
         centre = [v.co.z for v in body.data.vertices if abs(v.co.x) < 0.012 and 0.4 * self.height < v.co.z < self.pelvis_z]
         self.crotch_z = min(centre) if centre else self.pelvis_z - 0.1
+        # the body's half width and half depth at the hips, for the floor shadow's width
+        hips = [v.co for v in body.data.vertices if abs(v.co.z - self.pelvis_z) < 0.06 and abs(v.co.x) < 0.30]
+        if hips:
+            wx = max(p.x for p in hips) - min(p.x for p in hips)
+            wy = max(p.y for p in hips) - min(p.y for p in hips)
+            self.hip_radius = 0.5 * 0.5 * (wx + wy)
+        else:
+            self.hip_radius = 0.17
         head_top = self.height
         lips = [v.co for v in body.data.vertices if "lips" in body.vertex_groups
                 and any(g.group == body.vertex_groups["lips"].index and g.weight > 0.3 for g in v.groups)]
@@ -111,6 +120,13 @@ def to_object(bm, name, material=None):
 def copy_groups(src, dst):
     for g in src.vertex_groups:
         dst.vertex_groups.new(name=g.name)
+
+
+def mark_fit(obj):
+    """Mark every vertex of obj as free cloth: posefit.py moves these vertices out of the legs in a stride,
+    or drapes them over a body that lies or sits (attribute 'fit', kept by the join)."""
+    attr = obj.data.attributes.new("fit", "FLOAT", "POINT")
+    attr.data.foreach_set("value", [1.0] * len(obj.data.vertices))
 
 
 def tag(obj, kind, color, wear=None):
@@ -359,6 +375,8 @@ def skirt(body, rig, m, tunic_obj, spec):
     stride_total = spec.get("stride_total")        # the whole extra room at the hem, instead
     thigh_share = spec.get("thigh_share", 0.45)    # of the hem's weight, the part carried by the thighs
     side_bias = spec.get("side_bias", 1.0)         # 1: each side follows its own thigh; 0: both thighs alike
+    fold_amp = spec.get("fold_amp", 0.0)           # radial folds of the cloth, as a share of the radius at the hem
+    fold_count = spec.get("fold_count", 7)
     bm = bmesh.new()
     bm.from_mesh(tunic_obj.data)
     deform = bm.verts.layers.deform.verify()
@@ -404,6 +422,10 @@ def skirt(body, rig, m, tunic_obj, spec):
                 r = max(r_prev + flare * (t * t - t_prev * t_prev), reach + stride_room * t * (0.4 + 0.6 * front_back))
             else:       # the extra room is spread over the rows, whatever their number
                 r = max(r_prev + flare * (t * t - t_prev * t_prev) + stride_total * (t - t_prev) * (0.4 + 0.6 * front_back), reach)
+            if fold_amp:
+                # pleats: a wave around the skirt that grows toward the hem, a little different per row
+                theta = math.atan2(direction.y, direction.x)
+                r *= 1.0 + fold_amp * t * t * math.sin(fold_count * theta + 1.7 * t)
             v.co = Vector((centre.x + direction.x * r, centre.y + direction.y * r, z))
             # the hem follows the thigh on its own side: left of the middle with the left leg, right with the
             # right, blended across the middle so the front and back do not tear
@@ -428,6 +450,7 @@ def skirt(body, rig, m, tunic_obj, spec):
     for poly in obj.data.polygons:
         poly.use_smooth = True
     tag(obj, spec.get("kind", "tunic"), spec["color"], spec.get("wear"))
+    mark_fit(obj)
     return obj
 
 
@@ -644,7 +667,50 @@ def hair_cap(body, rig, m, spec):
     cap_spec.setdefault("open_top", 0.050)
     cap_spec.setdefault("face_half_width", 0.082)
     cap_spec["kind"] = "hair"
-    return hood(body, rig, m, cap_spec)
+    obj = hood(body, rig, m, cap_spec)
+    roughen_hair(obj, spec.get("ragged", 0.010), spec.get("bumpy", 0.004))
+    return obj
+
+
+WRINKLES = {   # garment kind -> (amplitude in metres, spatial frequency per metre)
+    "tunic": (0.0035, 11.0), "hose": (0.0015, 12.0), "hood": (0.0060, 9.0), "cloak": (0.0060, 8.0),
+    "linen": (0.0090, 11.0), "apron": (0.0045, 12.0), "coif": (0.0020, 14.0),
+}
+
+
+def wrinkle(obj, kind, seed=0.0):
+    """Soft wrinkles on a cloth garment: noise along the normals, a few millimetres, so wool is not a
+    perfectly smooth shell. Leather, boots and hair are left alone."""
+    if kind not in WRINKLES:
+        return
+    from mathutils import noise
+    amp, freq = WRINKLES[kind]
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    bm.normal_update()
+    for v in bm.verts:
+        n = noise.fractal(v.co * freq + Vector((seed, 2.0 * seed, 0.5 * seed)), 0.5, 2.0, 2)
+        v.co += v.normal * (amp * n)
+    bm.to_mesh(obj.data)
+    bm.free()
+
+
+def roughen_hair(obj, ragged, bumpy):
+    """Take the perfect smoothness off a hair cap: a few millimetres of noise along the surface, and a
+    hairline that wanders by `ragged` metres, so the cap is not a swim cap."""
+    from mathutils import noise
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    bm.normal_update()
+    for v in bm.verts:
+        p = v.co * 46.0
+        n = noise.fractal(p, 0.5, 2.0, 3)
+        v.co += v.normal * (bumpy * n)
+        if any(e.is_boundary for e in v.link_edges):
+            w = noise.fractal(v.co * 70.0 + Vector((9.0, 3.0, 1.0)), 0.5, 2.0, 2)
+            v.co.z += ragged * w
+    bm.to_mesh(obj.data)
+    bm.free()
 
 
 def cloak(body, rig, m, spec):

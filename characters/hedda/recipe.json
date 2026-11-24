@@ -34,9 +34,9 @@
    "collar_rise": 0.01,
    "wear": {"dirt": 0.35, "wet": 0.05}
   },
-  "skirt": {"flare": 0.05, "rows": 8, "stride_total": 0.14, "thigh_share": 0.7, "side_bias": 0.0},
+  "skirt": {"flare": 0.03, "rows": 8, "stride_total": 0.04, "thigh_share": 0.7, "side_bias": 0.0, "fold_amp": 0.05, "fold_count": 7},
   "apron": {
-   "color": [0.52, 0.47, 0.38],
+   "color": [0.46, 0.41, 0.33],
    "hem_above_floor": 0.26,
    "bib_half_width": 0.15,
    "skirt_half_width": 0.29,
@@ -45,14 +45,16 @@
    "tie_color": [0.44, 0.39, 0.3],
    "wear": {"dirt": 0.15, "wet": 0.0, "stain": 0.85, "stain_colour": [0.24, 0.15, 0.08]}
   },
+  "hose": {"color": [0.26, 0.23, 0.21]},
   "boots": {"color": [0.22, 0.16, 0.12], "height": 0.085, "ease": 0.016},
   "kerchief": {
-   "color": [0.58, 0.55, 0.47],
+   "color": [0.50, 0.46, 0.38],
    "wear": {"dirt": 0.1, "wet": 0.0}
   }
  },
  "wear": {"dirt": 0.3, "wet": 0.04},
  "detail": {"skin": 0.14, "tunic": 0.2, "apron": 0.35, "boots": 0.15, "kerchief": 0.35, "belt": 0.6},
+ "fit": {"walk": {"mode": "clear", "keys": 30}},
  "animations": {
   "idle": {"type": "stand", "bvh": "77_02", "range_s": [3.0, 7.4], "rate": 0.8},
   "talk": {"type": "stand", "bvh": "18_08", "range_s": [11.0, 16.6], "rate": 0.85, "amplitude": 0.55},
