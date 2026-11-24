@@ -73,3 +73,30 @@ Read `references/data-contract.md` before changing anything the game reads: coor
 (`godot = (x, z, -y)` of Blender), `scene.json` keys (camera, depth, layers, masks, views,
 flipbooks, crows, walk, proxy, lights), `hotspots.json`, `sounds.json`, `config.json`, and what
 `check` validates.
+
+## Release build
+
+The dev game reads raw EXRs. A release converts them to GPU-compressed textures and exports a
+Mac app (no GPU needed for the build):
+
+```bash
+python3 scripts/release.py build [--format astc|bc6h] [--force]   # ~100 s for ASTC, incremental, into game/release/
+python3 scripts/release.py export     # build if needed, export, add the data pack, thin to arm64, ad-hoc sign -> dist/Courtyard.app
+python3 scripts/release.py measure    # queue jobs: raw against release (load, video memory, frame times)
+.venv/bin/python scripts/release.py compare                       # frame difference raw vs release
+```
+
+- ASTC 4x4 HDR is the default (Apple GPUs; ~5 s per layer). BC6H is ~30 % more accurate but
+  takes ~50 s per layer (about 2 h for all); use it for Windows/Linux builds.
+- Each EXR becomes `release/<path>.gtx` (20-byte header + mip chain, zstd when it pays), each
+  depth `.f32` a lossless RGBA8 PNG. `SceneData` uses release data only when
+  `release/manifest.json` matches every source file's size and mtime; otherwise it falls back to
+  raw with a warning. `--raw` forces raw files.
+- `.gdignore` folders are invisible to Godot's export filters, so the app's data is a second pack
+  (`courtyard_data.pck`, built by `game/scripts/release_build.gd` with PCKPacker) mounted at start.
+- Measured (M1 Pro): video memory 1983 → 880 MB, process peak 2.8 → 1.1 GB, tile upload 26–36 →
+  7–10 ms, no hitches in the perf check, layer disk 1.5 GB → 0.47 GB; mean error 0.3–0.4 display
+  codes, no banding in the darks.
+- Export templates for the installed Godot (4.7.2) live in
+  `~/Library/Application Support/Godot/export_templates/4.7.2.stable/` (`release.py templates`
+  downloads and verifies them from the official GitHub release).

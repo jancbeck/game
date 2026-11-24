@@ -16,3 +16,4 @@ audio/.venvs/
 audio/.weights/
 audio/.work/
 scene/textures/
+dist/

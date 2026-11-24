@@ -51,6 +51,27 @@ modules.
 - `audio.gd`: rain bed and fire loop on an "Ambience" bus with a low-pass that follows the zoom,
   footsteps by surface (puddle mask under the figure), clicks, hotspot sounds, doors. No reverb.
 
+## Controls, story and state
+
+- Mouse, keyboard and Xbox pad share InputMap actions (`actions.gd`). Pad: left stick walks,
+  D-pad or right stick selects the nearest interactable in that direction, A interacts or
+  confirms (and skips a line being spoken), B closes, hold LB or X highlights all, Y or Menu
+  opens the satchel; in dialogue D-pad up/down picks a response. The mouse cursor (a quill drawn
+  in `cursor.gd`) hides while the pad is in use. Nothing is drawn where the player clicks.
+- Dialogue is Ink through inkgd (`game/addons/inkgd`, `story.gd`); see `npc-pipeline` for the
+  story files, tags and externals. inkgd registers global classes: a fresh checkout needs one
+  `Godot --headless --path game --import` (`game.py check` does it).
+- `inventory.gd` (satchel, `I`), items in `data/items.json`; `quest.gd` keeps flags and Ink
+  variables; F5 quick-saves and F9 quick-loads `user://save.json` (refused during a
+  conversation; a location change autosaves). Saves hold Ink state, so a story edit can break an
+  old save.
+- Locations: `config.json` `start`; any other location loads
+  `locations/<name>/data/scene.json`. An exit or portal with `target`/`to` fades, rebuilds the
+  world and places the figure at the door leading back. `"rain": false` in a scene.json turns off
+  rain for interiors. NPC JSON `location` and `fallback` decide where a person stands.
+- Figures: `player.gd` loads `assets/characters/<model>.glb` (MPFB, AnimationTree blending idle,
+  walk, talk; walk playback follows ground speed) and falls back to the procedural figure.
+
 ## Debug keys and flags
 
 | Key / flag | Does |
@@ -67,6 +88,10 @@ modules.
 | `--clip=rain1\|rain2\|intro\|interact` | Clips under Movie Maker (`--write-movie shots/clip/<n>/f.png --fixed-fps 24`) |
 | `--npc-check` | Talks to the first person, saves screenshots |
 | `--perf-check` | Loads four tiles and zooms onto each, for `logs/perf.csv` |
+| `--ui-check` | Satchel, F1 quest panel, pad selection, a pad-highlighted dialogue (screenshots) |
+| `--char-check` | Figure screenshots at zoom 1 and 2 into `game/shots/chars/` |
+| `--raw` | Read raw EXRs even when release data exists |
+| `--release-shot=<dir>` | Frozen frames plus frame times, for comparing raw and release |
 
 `game/logs/perf.csv` (not in git) gets one row per 5 s (mean, p99, worst, fps, 1 % low, video
 MB) and one per hitch over 50 ms, blamed on the last `perf.mark(event)`. Steady state is about

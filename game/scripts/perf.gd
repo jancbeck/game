@@ -1,7 +1,8 @@
 ## Frame-time overlay and log. F3 shows or hides the overlay; the log runs always.
 ##
 ## Overlay: fps, mean and worst frame time and the 1% low over the last 5 s, draw calls, video
-## memory, and the last hitch. Log: logs/perf.csv (game/logs/, not in git), one row per 5 s
+## memory, and the last hitch. Log: logs/perf.csv (game/logs/, not in git; the user folder in an
+## exported app), one row per 5 s
 ## (mean, p99, worst frame, fps, 1% low fps, video memory) plus one row per hitch, a frame over
 ## HITCH_MS, with the last event that was marked (e.g. "tile forge").
 extends CanvasLayer
@@ -29,7 +30,8 @@ func _ready() -> void:
 	label.add_theme_constant_override("outline_size", 6)
 	label.visible = false
 	add_child(label)
-	var dir := ProjectSettings.globalize_path("res://logs")
+	# an exported app cannot write beside its data: its log goes to the user folder
+	var dir := ProjectSettings.globalize_path("res://logs" if OS.has_feature("editor") else "user://logs")
 	DirAccess.make_dir_recursive_absolute(dir)
 	var path := dir.path_join("perf.csv")
 	var fresh := not FileAccess.file_exists(path)
@@ -40,6 +42,12 @@ func _ready() -> void:
 			_log.store_line("time,kind,mean_ms,p99_ms,worst_ms,fps,low1_fps,video_mb,event")
 		_log.store_line("%s,start,,,,,,,%s" % [Time.get_datetime_string_from_system(),
 			"%dx%d" % [get_viewport().get_visible_rect().size.x, get_viewport().get_visible_rect().size.y]])
+
+
+## One "startup" row: ms since the engine started when loading finished (mean column) and when
+## the first frame was drawn (p99 column), and the video memory then.
+func startup(loaded_ms: int, first_frame_ms: int, vram_mb: float) -> void:
+	_row("startup", loaded_ms, first_frame_ms, first_frame_ms, "", 0.0, 0.0, vram_mb)
 
 
 ## Names what just happened, so a hitch in the next second can be blamed on it.

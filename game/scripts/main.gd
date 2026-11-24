@@ -156,6 +156,22 @@ func _ready() -> void:
 		add_child(preload("res://scripts/ui_check.gd").new())
 	elif "--char-check" in OS.get_cmdline_user_args():
 		add_child(preload("res://scripts/char_check.gd").new())
+	elif Array(OS.get_cmdline_user_args()).any(func(a): return a.begins_with("--release-shot=")):
+		add_child(preload("res://scripts/release_shot.gd").new())
+	_log_startup.call_deferred()
+
+
+## Logs when loading finished and when the first frame was drawn, in ms since the engine started,
+## and the video memory ten frames later.
+func _log_startup() -> void:
+	var loaded := Time.get_ticks_msec()
+	await RenderingServer.frame_post_draw
+	var first := Time.get_ticks_msec()
+	for i in 10:                    # the monitor updates once per frame
+		await RenderingServer.frame_post_draw
+	var vram := Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0
+	print("startup: loaded at %d ms, first frame at %d ms, video memory %.0f MB" % [loaded, first, vram])
+	perf.startup(loaded, first, vram)
 
 
 func _module(script: String, name: String) -> Node3D:

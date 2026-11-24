@@ -36,6 +36,7 @@ var tile_mix := 0.0
 var _tile_task := -1
 var _tile_pending := {}
 var _slot := {}                   # the tile textures: base, groups (array), depth, ids, puddle, wet
+var slot_format := Image.FORMAT_RGBAH   # of the HDR textures in the slot
 var _stage: Array[Callable] = []  # upload steps of the tile being swapped in, one per frame
 var _upload_us := 0
 var perf                          # perf.gd, to blame hitches on tile uploads
@@ -121,17 +122,13 @@ func setup(data: SceneData) -> void:
 	update(0.0)
 
 
-## Loads half-float images on worker threads, with mipmaps; keeps the order of paths (null on error).
+## Loads HDR layers on worker threads, with mipmaps (half-float, or GPU-compressed in release
+## data); keeps the order of paths (null on error).
 static func load_hdr_parallel(paths: Array) -> Array:
 	var out := []
 	out.resize(paths.size())
 	var job := func(i: int):
-		var img := SceneData.image(paths[i])
-		if img:
-			if img.get_format() != Image.FORMAT_RGBAH:
-				img.convert(Image.FORMAT_RGBAH)
-			img.generate_mipmaps()
-		out[i] = img
+		out[i] = SceneData.hdr_image(paths[i])
 	var task := WorkerThreadPool.add_group_task(job, paths.size(), -1, true, "load layers")
 	WorkerThreadPool.wait_for_group_task_completion(task)
 	return out
@@ -140,6 +137,8 @@ static func load_hdr_parallel(paths: Array) -> Array:
 func _fit(img: Image, fs: Vector2i, path: String) -> Image:
 	if img.get_size() != fs:
 		push_warning("%s is %s, expected %s" % [path, img.get_size(), fs])
+		if img.is_compressed():
+			img.decompress()
 		img.resize(fs.x, fs.y, Image.INTERPOLATE_BILINEAR)
 		img.generate_mipmaps()
 	return img
@@ -232,13 +231,18 @@ func tile_ready(hotspot_id: String) -> bool:
 
 
 ## The tile textures, allocated once at the tile size with blank images (the upload of blank
-## layers happens during loading, not in play).
+## layers happens during loading, not in play). The HDR textures have the format of the release
+## data's tiles (compressed), or half-float for raw EXRs.
 func _alloc_tile_slot() -> void:
 	if tile_defs.is_empty():
 		return
 	var d: Dictionary = tile_defs.values()[0]
 	var size := Vector2i(Vector2(d.rect[2], d.rect[3]) * float(d.get("scale", 2)))
-	var hdr := Image.create(size.x, size.y, true, Image.FORMAT_RGBAH)
+	var format := Image.FORMAT_RGBAH
+	if SceneData.release_active():
+		format = SceneData.gtx_header(SceneData.gtx_path(d.base)).get("format", format)
+	slot_format = format
+	var hdr := Image.create_empty(size.x, size.y, true, format)
 	var layers: Array[Image] = []
 	for i in TILE_LAYERS:
 		layers.append(hdr)
@@ -307,7 +311,7 @@ func _poll_tile() -> void:
 	_tile_task = -1
 	var r := _tile_pending
 	_tile_pending = {}
-	if r.has("base") and r.base.get_size() == _slot.size:
+	if r.has("base") and r.base.get_size() == _slot.size and r.base.get_format() == slot_format:
 		_stage_upload(r)
 	elif r.has("next"):
 		request_tile(r.next)
@@ -333,8 +337,7 @@ func _stage_upload(r: Dictionary) -> void:
 		_stage.append(func(): _slot[key].update(m if m and m.get_size() == size else blank))
 	_stage.append(func():
 		r.erase("group_imgs")
-		r.erase("base")
-		r.erase("depth")
+		r.erase("base")   # depth stays: depth_at() reads it while the tile is shown
 		print("tile %s: %d groups, decoded in %d ms on a worker, uploaded over %d frames (%.0f ms on the main thread)" % [
 			r.id, r.group_ids.size(), r.ms, 5 + r.group_ids.size(), _upload_us / 1000.0])
 		_use_tile(r)
