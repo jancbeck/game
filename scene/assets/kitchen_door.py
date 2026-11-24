@@ -3,14 +3,18 @@
 Origin: center of the opening on the wall face at floor level. The wall face is the XZ plane at
 y = 0, the wall lies toward +Y and the room toward -Y; the door opens inward. The opening is 1.0 m
 wide and 2.05 m high, cut into the wall block named in `BLOCK`. The leaf is turned 34 degrees about
-its left hinge, so a strip of the yard shows. The leaf is the object `kitchen_door_leaf`.
+its left hinge, so a strip of the yard shows. The leaf is the object `kitchen_door_leaf`. A cool point light
+stands in the opening: the blue dusk of the yard coming in.
 """
 
 import math
 
 import bpy
 
+from . import _lights
+
 LIGHTS = []
+LIGHT = dict(pos=(0.0, 0.35, 1.25), color=(0.42, 0.58, 1.0), watts=100.0, radius=0.35, specular=0.1)
 BLOCK = "block_north_wall"
 W, H = 1.0, 2.05
 WALL = 0.8
@@ -19,6 +23,7 @@ OPEN_DEG = 34
 
 def build(kit, mats, rng):
     root = kit.group("kitchen_door")
+    _lights.add(root, "kitchen_door", **LIGHT)
     from .gate_door import _dressed
     dressed = _dressed(mats["stone_wall"])
     block = bpy.data.objects.get(BLOCK)

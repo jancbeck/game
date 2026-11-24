@@ -3,14 +3,17 @@
 Origin: center of the opening's sill on the wall face. The wall face is the XZ plane at y = 0, the
 wall lies toward +Y and the room toward -Y. The opening is 0.42 m wide and 0.7 m high, cut through the
 wall block named in `BLOCK`, with a dressed stone case and a shutter leaf standing open against the
-reveal.
+reveal. A cool point light stands in the opening: dusk coming through the bars.
 """
 
 import math
 
 import bpy
 
+from . import _lights
+
 LIGHTS = []
+LIGHT = dict(pos=(0.0, 0.3, 0.38), color=(0.42, 0.58, 1.0), watts=55.0, radius=0.18, specular=0.1)
 BLOCK = "block_north_wall"
 W, H = 0.42, 0.7
 WALL = 0.8
@@ -18,6 +21,7 @@ WALL = 0.8
 
 def build(kit, mats, rng):
     root = kit.group("kitchen_window")
+    _lights.add(root, "kitchen_window", **LIGHT)
     from .gate_door import _dressed
     dressed = _dressed(mats["stone_wall"])
     block = bpy.data.objects.get(BLOCK)

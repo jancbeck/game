@@ -3,7 +3,7 @@
 
     scripts/game.py check   [--location courtyard] [--no-build]     # about a minute, no GPU
     scripts/game.py preview [--view ref|eye|plan] [--percent 50] [--check-scale]   # EEVEE still
-    scripts/game.py draft   [step ...] [--full-frame] [--to-game]   # every step at reduced quality, into renders/draft/
+    scripts/game.py draft   [step ...] [--full-frame] [--all-tiles] [--to-game]   # every step at reduced quality, into renders/draft/
     scripts/game.py final   [step ...]          # the full game export; only stale steps run
     scripts/game.py status  [--tier final]      # which steps are stale, and why
     scripts/game.py adopt                       # take the game/ export as current (see below)
@@ -14,7 +14,8 @@ game/. `final` runs them at full quality into game/ (location.game_dir()). The s
 layers, ids, wide, tiles, flipbooks, fire, lut, export (the game-export skill).
 
 A draft is a quarter of the frame by default, which is enough to look at. `--full-frame` renders the whole
-2560 x 1440 frame at the draft's samples, so the export validates, and `--to-game` writes the draft into
+2560 x 1440 frame at the draft's samples, so the export validates, `--all-tiles` renders the tile of every hotspot (the draft
+renders the first one only), and `--to-game` writes the draft into
 the location's game folder (game/ for the first location, game/locations/<name>/ for the others), where the
 stamps mark it as a draft: `final` renders those steps again.
 
@@ -105,17 +106,20 @@ ORDER = list(STEPS)
 TIERS = ("draft", "final")
 SHARED_STEPS = ("lut",)         # written once into game/luts, not per location
 FULL_FRAME = False              # draft arguments render the whole frame (set by --full-frame)
+ALL_TILES = False               # the draft tiles step renders every hotspot, not only the first (--all-tiles)
 
 
 def tier_args(args, tier, loc):
     """The arguments of a step's run for a tier: `{first_hotspot}` is the location's first hotspot, and a
-    full-frame draft renders 100 percent instead of 25."""
+    full-frame draft renders 100 percent instead of 25, and an all-tiles draft renders every hotspot's tile."""
     out = list(args[tier])
     if "{first_hotspot}" in out:
         first = json.loads((ROOT / "locations" / loc / "location.json").read_text())["hotspots"][0]["id"]
         out = [first if a == "{first_hotspot}" else a for a in out]
     if FULL_FRAME and tier == "draft" and "--percent" in out:
         out[out.index("--percent") + 1] = "100"
+    if ALL_TILES and tier == "draft" and "--only" in out:
+        del out[out.index("--only"):out.index("--only") + 2]
     return out
 
 
@@ -740,6 +744,8 @@ def main():
         t.add_argument("--force", action="store_true", help="run the steps even when they are up to date")
         if tier == "draft":
             t.add_argument("--full-frame", action="store_true", help="render the whole frame at the draft's samples")
+            t.add_argument("--all-tiles", action="store_true",
+                           help="the tiles step renders the tile of every hotspot (default: the first only)")
             t.add_argument("--to-game", action="store_true",
                            help="write into the location's game folder (not for the first location)")
     sub.add_parser("adopt", help="take the existing game/ export as up to date")
@@ -754,8 +760,9 @@ def main():
     if args.cmd == "preview":
         preview(loc, args.view, args.percent, args.check_scale, args.force)
     elif args.cmd in TIERS:
-        global FULL_FRAME
+        global FULL_FRAME, ALL_TILES
         FULL_FRAME = getattr(args, "full_frame", False)
+        ALL_TILES = getattr(args, "all_tiles", False)
         to_game = getattr(args, "to_game", False)
         if to_game and loc == DEFAULT:
             sys.exit("--to-game would overwrite the first location's export in game/; use it for another location")

@@ -60,6 +60,19 @@ trace.json (the cookhouse frames 12.8 m at 200 px/m). Its export goes to
 rooms export `"rain": false`. Check views: `game.py preview --view a,b,c` renders several keys of
 location.json `views` from one build (perspective needs `lens`, orthographic `ortho_scale`).
 
+Room recipe (from the cookhouse):
+- The camera per location lives in trace.json (`elevation_deg`, `yaw_deg`, `width_m`,
+  `center_px`); a room wants a steeper, squarer camera (cookhouse 46°/5°, 13.4 m wide) and should
+  fill ~80–90 % of the frame, with solid surroundings (yard paving, the wall behind), never void.
+- An invisible ceiling slab (`visible_camera` off) keeps moon and sky out; light with POINT lights
+  only (only point lights reach the game's live figures): warm at hearth and oven, cool at
+  window and door, soft fills far in front. A light must sit below a pot, never above its rim.
+- `layout.json` `rain: {count: 0, sheltered: [box]}` dries wood and iron indoors; `stone_wall` ignores it.
+- `cobble_wet` breaks in a room (NaN ground maps): use `yard_paving` or `flagstone`. Coals must
+  keep the material name base `embers` for anim.py.
+- Proxy geometry comes from plan blocks, not boolean cuts: a doorway is separate blocks
+  (partition plus lintel with `base`). A hotspot without `volume` uses the prop's whole footprint.
+
 Walk slabs on wall-walks are built at `WALK_TOP` (game_walk.py): the few-mm `h_offset` between
 blocks otherwise splits one walk into disconnected pieces.
 

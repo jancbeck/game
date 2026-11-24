@@ -68,6 +68,35 @@ SPECS = {
     # smoke above fires; scene/mats/smoke.py turns it into a volume
     "smoke": {"kind": "noise", "a": (0.05, 0.05, 0.05), "b": (0.12, 0.12, 0.12),
               "scale": 3.0, "rough": (1.0, 1.0), "bump": 0.0},
+    # the kitchen: coals that glow in spots, cast iron, soup, milk, flour, ash, crusty bread
+    "coals": {"kind": "noise", "a": (0.01, 0.01, 0.01), "b": (0.05, 0.04, 0.04),
+              "scale": 20.0, "rough": (0.9, 1.0), "bump": 0.3},
+    "cast_iron": {"kind": "noise", "a": (0.010, 0.010, 0.012), "b": (0.040, 0.038, 0.038),
+                  "scale": 22.0, "rough": (0.45, 0.7), "bump": 0.1, "metallic": 0.6},
+    "broth": {"kind": "noise", "a": (0.030, 0.021, 0.010), "b": (0.075, 0.052, 0.022),
+              "scale": 14.0, "rough": (0.10, 0.35), "bump": 0.05},
+    "milk": {"kind": "noise", "a": (0.30, 0.29, 0.26), "b": (0.42, 0.41, 0.37),
+             "scale": 6.0, "rough": (0.08, 0.2), "bump": 0.02},
+    "flour": {"kind": "noise", "a": (0.20, 0.19, 0.17), "b": (0.34, 0.32, 0.28),
+              "scale": 25.0, "rough": (0.9, 1.0), "bump": 0.3},
+    "ash": {"kind": "noise", "a": (0.015, 0.015, 0.016), "b": (0.07, 0.068, 0.065),
+            "scale": 30.0, "rough": (0.9, 1.0), "bump": 0.3},
+    "crust": {"kind": "noise", "a": (0.12, 0.065, 0.025), "b": (0.30, 0.17, 0.07),
+              "scale": 14.0, "rough": (0.8, 0.95), "bump": 0.25},
+    "crumb": {"kind": "noise", "a": (0.42, 0.34, 0.22), "b": (0.58, 0.48, 0.32),
+              "scale": 40.0, "rough": (0.9, 1.0), "bump": 0.2},
+    "clay": {"kind": "noise", "a": (0.10, 0.045, 0.022), "b": (0.22, 0.11, 0.055),
+             "scale": 16.0, "rough": (0.55, 0.85), "bump": 0.1},
+    # the yard around the cookhouse: wet flagstones (scene/mats/yard_paving.py builds them)
+    "yard_paving": {"kind": "noise", "a": (0.05, 0.05, 0.05), "b": (0.1, 0.1, 0.1), "scale": 4.0, "rough": (0.3, 0.8), "bump": 0.2},
+    # a table top scrubbed pale with sand and lye
+    "scrubbed": {"kind": "noise", "a": (0.11, 0.085, 0.055), "b": (0.26, 0.20, 0.135),
+                 "scale": 12.0, "rough": (0.7, 0.9), "bump": 0.35},
+    # sacks in a store: dull dark brown burlap
+    "sacking": {"kind": "noise", "a": (0.045, 0.034, 0.020), "b": (0.095, 0.072, 0.042),
+                "scale": 60.0, "rough": (0.85, 1.0), "bump": 0.3},
+    "cheese": {"kind": "noise", "a": (0.20, 0.12, 0.04), "b": (0.34, 0.22, 0.08),
+               "scale": 10.0, "rough": (0.55, 0.8), "bump": 0.1},
 }
 
 

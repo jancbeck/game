@@ -190,6 +190,13 @@
       "anchor": "lit_door",
       "stand": [3.55, 1.0],
       "text": "Lit from inside: the guardroom hearth. Off-watch men sleep in there in their boots. The door sticks in wet weather and has to be shouldered, so it is left a hand open, and the yard can hear the dice."
+    },
+    {
+      "id": "nw_tower_stair",
+      "name": "Tower stair",
+      "anchor": "wall_stair",
+      "stand": [-9.8, -4.9],
+      "text": "Twenty-four steps of wet stone up the west curtain, worn to a dish in the middle of every tread, and no rail on the drop side. It starts at the flank of the cookhouse and ends at the north-west tower door, where a lamp is lit. The watch hood on the roof above keeps the rain off whoever is up there, and nobody has come down in an hour."
     }
   ]
 }

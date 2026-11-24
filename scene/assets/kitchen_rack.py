@@ -4,6 +4,7 @@ Free-standing. The rail runs along Y, 1.4 m long and 1.9 m high, on two posts 1.
 foot board under each. Origin: center of the footprint on the floor.
 """
 
+from . import _kitchen
 from . import _shed_props as props
 
 LIGHTS = []
@@ -31,7 +32,7 @@ def build(kit, mats, rng):
         kit.beam(f"rack_ladle_{n}", (0.02, y, H - 0.04), (0.02, y + 0.03, H - 0.5), (0.016, 0.016), wo, parent=root)
         kit.cylinder(f"rack_ladle_bowl_{n}", 0.05, 0.05, (0.02, y + 0.03, H - 0.52), mat=iron, radius_top=0.07,
                      segments=10, parent=root)
-    p = props.Provisions(rng)
+    p = _kitchen.Provisions(rng)
     p.sausages(0.0, 0.88, H, 4)
     p.onions(0.0, -1.0, H, 6)
     p.herbs(0.0, 1.1, H, 3)
