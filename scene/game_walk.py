@@ -42,6 +42,7 @@ from assets import gallows as G
 from assets import gate_door as GD
 from assets import lit_door as LD
 from assets import wall_stair as WS
+import location
 from planlib import inside_polygon as _inside
 
 SURFACES = ("cobble", "mud", "straw", "stone_stair", "stone_walk", "wood")
@@ -233,12 +234,16 @@ def exits(plan, gate_y1):
     shed = plan["props"]["shed"]["pos"]
     stable = plan["props"]["stable"]["pos"]
     guard = plan["mounted"]["lit_door"]["pos"]
-    return [
+    out = [
         dict(id="gate_out", pos=(-1.15, gate_y1 - 0.25, 0.0), label="Out to the road", target="road"),
         dict(id="guardroom_door", pos=(guard[0], guard[1] - 0.75, 0.0), label="Guardroom", target="guardroom"),
         dict(id="cookhouse", pos=(shed[0] + 0.6, shed[1] - 2.15 - 0.35, 0.0), label="Cookhouse", target="cookhouse"),
         dict(id="stable", pos=(stable[0] - 2.0, stable[1], 0.0), label="Stable", target="stable"),
     ]
+    # exits of location.json's `exits` table: doors that are not tied to a prop (the way to the commander's tower)
+    for e in location.load("location.json").get("exits", {}).get("list", []):
+        out.append(dict(id=e["id"], pos=(e["pos"][0], e["pos"][1], 0.0), label=e["label"], target=e["target"]))
+    return out
 
 
 # ---------- door cases, wall-walks, portals ----------

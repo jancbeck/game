@@ -73,6 +73,22 @@ Room recipe (from the cookhouse):
 - Proxy geometry comes from plan blocks, not boolean cuts: a doorway is separate blocks
   (partition plus lintel with `base`). A hotspot without `volume` uses the prop's whole footprint.
 
+The commander's chamber (`locations/tower/`) is the room recipe on an upper floor: the third floor of the
+tower (floor z = 0 here, 5.8 m over the yard), 5.6 x 4.2 m inside, thick walls, a timber floor, hanging over
+`ground.apron` at z = -9 with the `valley` material (mist, tree crowns, a pale river). What the 46 degree / 5 degree
+camera (10.6 m frame) shows decides the layout:
+- Only faces turned to the camera read. Put what must be seen (door, windows, hearth, map, niche) in the back wall; the side
+  wall's inner face shows as a 0.4 m strip, so a door or window in it is invisible except for a leaf standing out square.
+- A back-wall window shows little of the outside: a ray descends 1.04 m per metre of wall, so only the lower part of the throat
+  looks out. `assets/_tower.window` builds the splayed embrasure with a throat of 0.28 m (0.75 m wall, 1.4 m high, 0.9 m shows),
+  a timber lintel, a mullion and leaves folded into the reveals (negative angle). `tower_view` puts a ledge and a pine in that
+  slice, and the river runs through the strip of valley the throat looks at.
+- The invisible ceiling slab covers only the room, so the wall tops stay in the moon's light; the moon comes from the north
+  (`direction_euler` 44, 0, -150) and does not enter the room.
+- The stair door is three blocks of the back wall plus a lintel block; its prop cuts the passage through `stair_turret` and sets
+  steps down into the dark. `export_game.NOT_OBSTACLES` lists it (its leaf must not block the doorway).
+- Candles and the shrine lamp are `lamp` sources (`anim.KINDS`: `tower_desk`, `tower_shrine`): their flames stay in the static frame.
+
 Walk slabs on wall-walks are built at `WALK_TOP` (game_walk.py): the few-mm `h_offset` between
 blocks otherwise splits one walk into disconnected pieces.
 

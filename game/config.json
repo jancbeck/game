@@ -18,7 +18,8 @@
   "fire": "assets/audio/brazier_t1_loop.wav",
   "fire_group": [
    "fire_basket",
-   "cookhouse_hearth"
+   "cookhouse_hearth",
+   "tower_hearth"
   ],
   "room": "assets/audio/room_tone_loop.wav",
   "crows": [

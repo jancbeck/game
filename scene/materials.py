@@ -97,6 +97,25 @@ SPECS = {
                 "scale": 60.0, "rough": (0.85, 1.0), "bump": 0.3},
     "cheese": {"kind": "noise", "a": (0.20, 0.12, 0.04), "b": (0.34, 0.22, 0.08),
                "scale": 10.0, "rough": (0.55, 0.8), "bump": 0.1},
+    # the commander's chamber: wool, parchment, candle wax, pewter, a mail shirt, the painted map, the misty valley below the window
+    "wool": {"kind": "noise", "a": (0.050, 0.046, 0.040), "b": (0.115, 0.105, 0.088),
+             "scale": 70.0, "rough": (0.9, 1.0), "bump": 0.3},
+    "wool_red": {"kind": "noise", "a": (0.045, 0.012, 0.010), "b": (0.115, 0.030, 0.024),
+                 "scale": 60.0, "rough": (0.9, 1.0), "bump": 0.3},
+    "parchment": {"kind": "noise", "a": (0.20, 0.17, 0.115), "b": (0.34, 0.29, 0.20),
+                  "scale": 16.0, "rough": (0.7, 0.9), "bump": 0.1},
+    "candle": {"kind": "noise", "a": (0.34, 0.30, 0.20), "b": (0.50, 0.45, 0.32),
+               "scale": 20.0, "rough": (0.45, 0.65), "bump": 0.05},
+    "pewter": {"kind": "noise", "a": (0.07, 0.07, 0.075), "b": (0.20, 0.20, 0.21),
+               "scale": 24.0, "rough": (0.35, 0.6), "bump": 0.1, "metallic": 0.8},
+    "mail": {"kind": "noise", "a": (0.03, 0.03, 0.034), "b": (0.12, 0.115, 0.115),
+             "scale": 60.0, "rough": (0.4, 0.7), "bump": 0.3, "metallic": 0.85},
+    "map_board": {"kind": "noise", "a": (0.2, 0.17, 0.115), "b": (0.34, 0.29, 0.2),
+                  "scale": 16.0, "rough": (0.7, 0.9), "bump": 0.1},
+    "water": {"kind": "noise", "a": (0.012, 0.018, 0.024), "b": (0.030, 0.040, 0.050),
+              "scale": 5.0, "rough": (0.03, 0.10), "bump": 0.03},
+    "valley": {"kind": "noise", "a": (0.01, 0.015, 0.012), "b": (0.03, 0.04, 0.035),
+               "scale": 1.0, "rough": (0.9, 1.0), "bump": 0.0},
 }
 
 

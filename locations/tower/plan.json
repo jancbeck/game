@@ -1,0 +1,65 @@
+{
+  "_doc": "The commander's chamber, third floor of the residential tower (scene/assets/palas.py), in metres, X east, Y north, Z up, the floor at z = 0 (the tower's own floor is 5.8 over the courtyard). A room of 5.6 x 4.2 m (x -2.8 .. 2.8, y -2.1 .. 2.1) between thick walls: the back wall (y 2.1 .. 2.85) is the cliff side with the paired window, the hearth and the niche. The camera looks from the south, so the south wall is a sill, the west wall (left) and the east wall (right) stand full height and the back wall too. Outside lies nothing but air: the valley floor is the apron, 9 m down, in mist. kind 'room': the export builds a walk mesh of platform.walk with the prop footprints cut out, and exits and people from location.json.",
+  "kind": "room",
+  "heights": {
+    "wall": 2.8,
+    "low_wall": 0.4,
+    "lower_ward": -1.6
+  },
+  "merlon": {
+    "w": 0.75,
+    "h": 0.75,
+    "gap": 0.55,
+    "depth": 0.6,
+    "broken": 0.14,
+    "parapet": 1.0,
+    "missing": 0.05,
+    "leaning": 0.2,
+    "coping": 0.6
+  },
+  "blocks": {
+    "_doc": "Masonry boxes from `base` (default lower_ward) up to h. center [x, y], size [w, d]. The back wall is three blocks, so the doorway of the stair is open in the proxy geometry too, and the stair turret stands behind it; the windows, the passage and the niche are cut into the blocks by their props.",
+    "back_wall_w": {"center": [-0.7125, 2.475], "size": [5.175, 0.75], "h": "wall", "rot_z": 0},
+    "back_wall_e": {"center": [3.0625, 2.475], "size": [0.675, 0.75], "h": "wall", "h_offset": -0.004, "rot_z": 0},
+    "back_lintel": {"center": [2.3, 2.475], "size": [0.85, 0.75], "base": 2.1, "h": "wall", "h_offset": -0.008, "rot_z": 0},
+    "stair_turret": {"center": [2.3, 3.45], "size": [1.5, 1.2], "h": "wall", "h_offset": -0.012, "rot_z": 0},
+    "west_wall": {"center": [-3.05, -0.15], "size": [0.5, 4.5], "h": "wall", "h_offset": -0.004, "rot_z": 0},
+    "east_wall": {"center": [3.1, -0.15], "size": [0.6, 4.5], "h": "wall", "h_offset": -0.006, "rot_z": 0},
+    "south_wall": {"center": [0.05, -2.25], "size": [6.7, 0.3], "h": "low_wall", "rot_z": 0}
+  },
+  "ground": {
+    "terrain": false,
+    "floor": "wood_dark",
+    "apron": {"size": [150.0, 150.0], "z": -9.0, "material": "valley"}
+  },
+  "platform": {
+    "_doc": "polygon: the floor of the room (z = 0) with its wall footings. walk: where a person may walk, the inside of the room. surface: the footstep surface of the floor.",
+    "polygon": [[-3.3, -2.4], [3.4, -2.4], [3.4, 2.85], [-3.3, 2.85]],
+    "walk": [[-2.7, -2.0], [2.7, -2.0], [2.7, 2.0], [-2.7, 2.0]],
+    "surface": "wood"
+  },
+  "props": {
+    "_doc": "pos [x, y] on the floor, rot_z degrees (0 = front faces south, the room is toward -y of the prop). Back wall from the left: the window, the map, the hearth, the niche, the stair door. The east wall (rot_z -90): the side window. The weapon rack and the mail shirt stand in the front right corner. The bed stands along the west wall, the desk in the middle.",
+    "tower_floor": {"pos": [0.0, 0.0], "rot_z": 0},
+    "tower_ceiling": {"pos": [0.0, 0.0], "rot_z": 0},
+    "tower_view": {"pos": [0.0, 0.0], "rot_z": 0},
+    "tower_window": {"pos": [-2.0, 2.1], "rot_z": 0},
+    "tower_window_side": {"pos": [2.8, 0.7], "rot_z": -90},
+    "tower_map": {"pos": [-0.7, 2.1], "rot_z": 0},
+    "tower_hearth": {"pos": [0.5, 2.1], "rot_z": 0},
+    "tower_shrine": {"pos": [1.5, 2.1], "rot_z": 0},
+    "tower_rack": {"pos": [1.75, -0.9], "rot_z": 0},
+    "tower_stair_door": {"pos": [2.3, 2.1], "rot_z": 0},
+    "tower_desk": {"pos": [-0.2, 0.15], "rot_z": 0},
+    "tower_bed": {"pos": [-2.325, 1.1], "rot_z": 0},
+    "tower_chest": {"pos": [-2.5, -0.75], "rot_z": 90},
+    "tower_stool": {"pos": [-1.6, 1.75], "rot_z": 0},
+    "tower_rushes": {"pos": [0.0, 0.0], "rot_z": 0}
+  },
+  "mounted": {},
+  "crows": {"seed": 1, "perched": 0, "perch_region": [[-3, 3], [-3, 3]], "flying": [], "points": [], "scale": 1.15},
+  "humans": {
+    "_doc": "1.8 m scale figures, rendered only by --check-scale.",
+    "points": [[-0.3, 0.95, 180], [-0.2, -0.65, 0]]
+  }
+}

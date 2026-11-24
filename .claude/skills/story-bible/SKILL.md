@@ -31,12 +31,27 @@ cheap and unguarded.
 | **Sergeant Marl** | under the gate shelter by the fire basket | Keep the gate, the men and his dignity; thirty-one winters on this rock | Leonard (cloned): dry, tired, wry |
 | **Hedda**, the cook | the cookhouse, at her hearth | Feed eleven men, protect her sister's boy, be right | Designed: smoky, raspy, mocking; has cooked for three commanders and buried two |
 | **Tam**, the courier | asleep in the timber watch hood of the north-west tower | Deliver his letter unopened; sleep | Not yet voiced: nineteen, earnest, scared |
-| **The commander** | the residential tower on the south-west cliff | Not yet written; recalled to the capital by the letter | — |
+| **The commander** | the chamber on the third floor of the residential tower on the south-west cliff, behind his desk | Not yet written; recalled to the capital by the letter | — |
 | The smith, the gate watch, nine other men | around the yard | — | — |
 | **The player** | arrived through the gate after dark | Unknown to the garrison: "either you're lost, or somebody sent you to count our spears" | Never voiced |
 
 Keep the player's identity open. Marl's suspicion (a counter of spears, an assessor from the
 capital) is the leading theory and may be true. Do not resolve it without the user.
+
+## The commander's chamber
+
+The third floor of the residential tower, `locations/tower/`, reached by a spiral stair of thirty-odd steps from the yard door. A soldier's
+room, not a lord's, on the cliff side: a paired window over a ten metre drop into a valley with a river. The commander stands behind
+the desk, and the player on the other side of it. What the room says about him, so that his lines can use it:
+
+- The muster roll has forty lines ruled and eleven names. The stores book is thinner and soft at the corners.
+- A letter with a crown seal, a month old and unanswered, lies under a river stone. The courier's letter is not here: Tam still has it.
+- The map of the march: the north road in red, the river in blue, the garrison as a black tower where they nearly cross, a pin
+  hole for every rider that came through. It is rubbed pale in the south, where the capital is.
+- A small hearth kept low, three candles on the desk, tallow counted. A niche with a saint rubbed smooth by thumbs and an oil lamp
+  that is never let go out; whose saint it is, the garrison argues about, and the commander says nothing.
+- A narrow bed with a grey wool blanket, a red curtain on a rail. Boots under the edge, toes out.
+- A mail shirt, oiled and mended at the left shoulder, not worn since the old king died; a sword on pegs, two boar spears, a shield.
 
 ## The arc so far
 

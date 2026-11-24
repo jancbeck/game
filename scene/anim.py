@@ -45,7 +45,8 @@ GLOW_ATTR = "anim_glow"   # object custom property that scales the emission of f
 
 # which flicker a prop's fire gets; props with flames that are not listed burn as an open fire
 KINDS = {"lit_window": "interior", "lit_door": "interior", "forge": "banked",
-         "lantern": "lamp", "lantern_standing": "lamp", "lantern_hanging": "lamp", "west_ditch": "lamp"}
+         "lantern": "lamp", "lantern_standing": "lamp", "lantern_hanging": "lamp", "west_ditch": "lamp",
+         "tower_desk": "lamp", "tower_shrine": "lamp"}
 TREES = {"tree": dict(amp=0.10, flutter=0.045), "treeline": dict(amp=0.16, flutter=0.06),
          "dead_bush": dict(amp=0.05, flutter=0.03)}
 

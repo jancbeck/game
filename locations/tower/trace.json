@@ -1,0 +1,10 @@
+{
+  "_doc": "Orthographic camera of the commander's chamber: elevation 46 deg and yaw 5 deg like the cookhouse's. The frame is width_m wide; center_px is where the world origin lands in the 1536 x 1024 still (0.05 m right of the centre and 1.43 m below it), so the room fills the frame: the back wall's top and the hearth's stack at the top, the floor's front edge at the bottom, the sill below it cut off.",
+  "camera": {
+    "elevation_deg": 46.0,
+    "yaw_deg": 5.0,
+    "px_per_m": 100.0,
+    "center_px": [763, 655],
+    "width_m": 10.6
+  }
+}

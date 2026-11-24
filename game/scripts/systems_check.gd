@@ -154,6 +154,8 @@ func _quest() -> void:
 	expect(m.story.get_var("tam_wants_commander"), "quest: Tam did not ask for the commander")
 	var f := _play(m, "talk_marl", ["Give him the letter"])
 	expect("Recalled" in f and not m.inventory.has("letter") and m.story.get_var("rider") == 6, "quest: Marl's ending did not run")
+	var c := _play(m, "talk_commander", ["I don't know"])
+	expect("Three waves" in c and m.story.get_var("letter_delivered"), "quest: the commander's scene did not run after Marl's ending")
 	m.story.restore(saved)
 	for id in ["broken_seal", "greasy_rag", "letter"]:
 		if m.inventory.has(id) and not id in had:

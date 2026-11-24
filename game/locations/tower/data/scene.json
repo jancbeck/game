@@ -1,0 +1,1254 @@
+{
+ "_doc": "Written by scene/export_game.py. Godot axes: godot (x, y, z) = blender (x, z, -y). Pixels: the 2560 x 1440 game frame, row 0 at the top.",
+ "conversion": {
+  "godot_from_blender": [
+   [
+    1.0,
+    0.0,
+    0.0
+   ],
+   [
+    0.0,
+    0.0,
+    1.0
+   ],
+   [
+    0.0,
+    -1.0,
+    0.0
+   ]
+  ],
+  "meters": 1.0
+ },
+ "camera": {
+  "_doc": "Orthographic game camera. basis columns are the camera's local +X (right), +Y (up), +Z (back; it looks along -Z), already in Godot axes. size is the frame width in meters (Godot keep_aspect = KEEP_WIDTH). The image-centre shift is baked into origin.",
+  "origin": [
+   -2.58499,
+   33.36365,
+   30.12029
+  ],
+  "basis_x": [
+   0.99619,
+   0.0,
+   0.08716
+  ],
+  "basis_y": [
+   0.06269,
+   0.69466,
+   -0.7166
+  ],
+  "basis_z": [
+   -0.06054,
+   0.71934,
+   0.69201
+  ],
+  "ortho_width_m": 10.6,
+  "ortho_height_m": 5.9625,
+  "px_per_m": 241.50943,
+  "resolution": [
+   2560,
+   1440
+  ],
+  "near": 1.0,
+  "far": 200.0,
+  "blender": {
+   "location": [
+    -2.5849931240081787,
+    -30.120290756225586,
+    33.363651275634766
+   ],
+   "rotation_euler_xyz": [
+    0.767944872379303,
+    0.0,
+    -0.0872664600610733
+   ],
+   "ortho_scale": 10.6,
+   "elevation_deg": 46.0,
+   "yaw_deg": 5.0,
+   "px_per_m": 241.50943396226415,
+   "world_origin_px": [
+    1267.92,
+    1065.36
+   ]
+  }
+ },
+ "depth": {
+  "_doc": "depth.f32: float32 little-endian, width*height, row 0 = top. Metres along the camera axis from the camera origin (orthographic). Sky pixels hold sky_m.",
+  "file": "locations/tower/assets/depth.f32",
+  "width": 2560,
+  "height": 1440,
+  "min_m": 41.150814056396484,
+  "max_m": 61.769386291503906,
+  "sky_m": 196.0,
+  "sky_fraction": 0.0
+ },
+ "background": "locations/tower/assets/layers/reference.png",
+ "layers": {
+  "color_space": "linear Rec.709, scene-referred, exposure already applied",
+  "view_transform": "AgX",
+  "look": "AgX - Punchy",
+  "exposure_applied_ev": 2.0,
+  "post": {
+   "_doc": "kuwahara: painterly brush size in px. bloom: glare strength above threshold. grade: lift/gamma/gain RGB. vignette: edge darkening 0..1.",
+   "kuwahara": 0,
+   "kuwahara_sharpness": 0.85,
+   "bloom": 0.6,
+   "bloom_threshold": 0.8,
+   "bloom_size": 0.6,
+   "grade": {
+    "lift": [
+     0.97,
+     0.975,
+     0.99
+    ],
+    "gamma": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "gain": [
+     1.0,
+     1.0,
+     1.02
+    ]
+   },
+   "vignette": 0.35,
+   "sharpen": 0,
+   "saturation": 0.9
+  },
+  "base": "locations/tower/assets/layers/base.exr",
+  "groups": [
+   {
+    "id": "tower_hearth",
+    "image": "locations/tower/assets/layers/lg_tower_hearth.exr",
+    "curve": "fire",
+    "seed": 13606736,
+    "prop": "tower_hearth",
+    "anchor": [
+     0.5,
+     0.41,
+     -1.35
+    ]
+   },
+   {
+    "id": "tower_lamp",
+    "image": "locations/tower/assets/layers/lg_tower_lamp.exr",
+    "curve": "lamp",
+    "seed": 6511623,
+    "prop": "tower_shrine",
+    "anchor": [
+     1.6,
+     1.52,
+     -2.18
+    ]
+   },
+   {
+    "id": "tower_candles",
+    "image": "locations/tower/assets/layers/lg_tower_candles.exr",
+    "curve": "lamp",
+    "seed": 8775613,
+    "prop": "tower_desk",
+    "anchor": [
+     0.4,
+     1.12,
+     -0.2
+    ]
+   }
+  ],
+  "reference": "locations/tower/assets/layers/reference.png",
+  "reference_post": "locations/tower/assets/layers/reference_post.png"
+ },
+ "masks": {
+  "puddle": "locations/tower/assets/masks/puddle.png",
+  "wet": "locations/tower/assets/masks/wet.png",
+  "normal": "locations/tower/assets/masks/normal.png",
+  "_doc": "normal: camera-space unit normal as rgb = n * 0.5 + 0.5 (x right, y up, z toward the camera). ids: 8-bit, 0 = nothing, k = hotspot k (1-based, hotspots.json order)",
+  "ids": "locations/tower/assets/masks/ids.png"
+ },
+ "views": {
+  "_doc": "Zoom views. wide: zoom 0.5, its own camera block (same direction and image centre, twice the coverage). tiles: zoom 2 around each hotspot; rect is in main-frame px [x0, y0, w, h], the tile images are rect * scale px. A tile lists only the light groups that reach it; the others are zero there (their faint rest is in its base). Images, depth, ids and masks follow the main frame's formats.",
+  "wide": {
+   "camera": {
+    "_doc": "Orthographic game camera. basis columns are the camera's local +X (right), +Y (up), +Z (back; it looks along -Z), already in Godot axes. size is the frame width in meters (Godot keep_aspect = KEEP_WIDTH). The image-centre shift is baked into origin.",
+    "origin": [
+     -2.58499,
+     33.36365,
+     30.12029
+    ],
+    "basis_x": [
+     0.99619,
+     0.0,
+     0.08716
+    ],
+    "basis_y": [
+     0.06269,
+     0.69466,
+     -0.7166
+    ],
+    "basis_z": [
+     -0.06054,
+     0.71934,
+     0.69201
+    ],
+    "ortho_width_m": 21.2,
+    "ortho_height_m": 11.925,
+    "px_per_m": 120.75472,
+    "resolution": [
+     2560,
+     1440
+    ],
+    "near": 1.0,
+    "far": 200.0,
+    "blender": {
+     "location": [
+      -2.5849931240081787,
+      -30.120290756225586,
+      33.363651275634766
+     ],
+     "rotation_euler_xyz": [
+      0.767944872379303,
+      0.0,
+      -0.0872664600610733
+     ],
+     "ortho_scale": 21.2,
+     "elevation_deg": 46.0,
+     "yaw_deg": 5.0,
+     "px_per_m": 120.75471698113208,
+     "world_origin_px": [
+      1273.96,
+      892.68
+     ]
+    }
+   },
+   "base": "locations/tower/assets/wide/base.exr",
+   "groups": [
+    {
+     "id": "tower_hearth",
+     "image": "locations/tower/assets/wide/lg_tower_hearth.exr"
+    },
+    {
+     "id": "tower_lamp",
+     "image": "locations/tower/assets/wide/lg_tower_lamp.exr"
+    },
+    {
+     "id": "tower_candles",
+     "image": "locations/tower/assets/wide/lg_tower_candles.exr"
+    }
+   ],
+   "depth": "locations/tower/assets/wide/depth.f32",
+   "depth_meta": {
+    "file": "locations/tower/assets/wide/depth.f32",
+    "width": 2560,
+    "height": 1440,
+    "min_m": 41.151123046875,
+    "max_m": 64.64634704589844,
+    "sky_m": 196.0,
+    "sky_fraction": 0.0
+   },
+   "ids": "locations/tower/assets/wide/ids.png",
+   "masks": {
+    "puddle": "locations/tower/assets/wide/puddle.png",
+    "wet": "locations/tower/assets/wide/wet.png"
+   },
+   "reference": "locations/tower/assets/wide/reference.png"
+  },
+  "tiles": [
+   {
+    "id": "desk",
+    "hotspot": "desk",
+    "rect": [
+     579,
+     586,
+     1280,
+     720
+    ],
+    "scale": 2,
+    "base": "locations/tower/assets/tiles/desk/base.exr",
+    "groups": [
+     {
+      "id": "tower_hearth",
+      "image": "locations/tower/assets/tiles/desk/lg_tower_hearth.exr"
+     },
+     {
+      "id": "tower_candles",
+      "image": "locations/tower/assets/tiles/desk/lg_tower_candles.exr"
+     }
+    ],
+    "depth": "locations/tower/assets/tiles/desk/depth.f32",
+    "ids": "locations/tower/assets/tiles/desk/ids.png",
+    "masks": {
+     "puddle": "locations/tower/assets/tiles/desk/puddle.png",
+     "wet": "locations/tower/assets/tiles/desk/wet.png"
+    },
+    "reference": "locations/tower/assets/tiles/desk/reference.png"
+   },
+   {
+    "id": "ledgers",
+    "hotspot": "ledgers",
+    "rect": [
+     470,
+     519,
+     1280,
+     720
+    ],
+    "scale": 2,
+    "base": "locations/tower/assets/tiles/ledgers/base.exr",
+    "groups": [
+     {
+      "id": "tower_hearth",
+      "image": "locations/tower/assets/tiles/ledgers/lg_tower_hearth.exr"
+     },
+     {
+      "id": "tower_candles",
+      "image": "locations/tower/assets/tiles/ledgers/lg_tower_candles.exr"
+     }
+    ],
+    "depth": "locations/tower/assets/tiles/ledgers/depth.f32",
+    "ids": "locations/tower/assets/tiles/ledgers/ids.png",
+    "masks": {
+     "puddle": "locations/tower/assets/tiles/ledgers/puddle.png",
+     "wet": "locations/tower/assets/tiles/ledgers/wet.png"
+    },
+    "reference": "locations/tower/assets/tiles/ledgers/reference.png"
+   },
+   {
+    "id": "map",
+    "hotspot": "map",
+    "rect": [
+     416,
+     122,
+     1280,
+     720
+    ],
+    "scale": 2,
+    "base": "locations/tower/assets/tiles/map/base.exr",
+    "groups": [
+     {
+      "id": "tower_hearth",
+      "image": "locations/tower/assets/tiles/map/lg_tower_hearth.exr"
+     },
+     {
+      "id": "tower_lamp",
+      "image": "locations/tower/assets/tiles/map/lg_tower_lamp.exr"
+     },
+     {
+      "id": "tower_candles",
+      "image": "locations/tower/assets/tiles/map/lg_tower_candles.exr"
+     }
+    ],
+    "depth": "locations/tower/assets/tiles/map/depth.f32",
+    "ids": "locations/tower/assets/tiles/map/ids.png",
+    "masks": {
+     "puddle": "locations/tower/assets/tiles/map/puddle.png",
+     "wet": "locations/tower/assets/tiles/map/wet.png"
+    },
+    "reference": "locations/tower/assets/tiles/map/reference.png"
+   },
+   {
+    "id": "window",
+    "hotspot": "window",
+    "rect": [
+     103,
+     142,
+     1280,
+     720
+    ],
+    "scale": 2,
+    "base": "locations/tower/assets/tiles/window/base.exr",
+    "groups": [
+     {
+      "id": "tower_hearth",
+      "image": "locations/tower/assets/tiles/window/lg_tower_hearth.exr"
+     },
+     {
+      "id": "tower_candles",
+      "image": "locations/tower/assets/tiles/window/lg_tower_candles.exr"
+     }
+    ],
+    "depth": "locations/tower/assets/tiles/window/depth.f32",
+    "ids": "locations/tower/assets/tiles/window/ids.png",
+    "masks": {
+     "puddle": "locations/tower/assets/tiles/window/puddle.png",
+     "wet": "locations/tower/assets/tiles/window/wet.png"
+    },
+    "reference": "locations/tower/assets/tiles/window/reference.png"
+   },
+   {
+    "id": "bed",
+    "hotspot": "bed",
+    "rect": [
+     58,
+     384,
+     1280,
+     720
+    ],
+    "scale": 2,
+    "base": "locations/tower/assets/tiles/bed/base.exr",
+    "groups": [
+     {
+      "id": "tower_hearth",
+      "image": "locations/tower/assets/tiles/bed/lg_tower_hearth.exr"
+     },
+     {
+      "id": "tower_candles",
+      "image": "locations/tower/assets/tiles/bed/lg_tower_candles.exr"
+     }
+    ],
+    "depth": "locations/tower/assets/tiles/bed/depth.f32",
+    "ids": "locations/tower/assets/tiles/bed/ids.png",
+    "masks": {
+     "puddle": "locations/tower/assets/tiles/bed/puddle.png",
+     "wet": "locations/tower/assets/tiles/bed/wet.png"
+    },
+    "reference": "locations/tower/assets/tiles/bed/reference.png"
+   },
+   {
+    "id": "weapon_rack",
+    "hotspot": "weapon_rack",
+    "rect": [
+     1020,
+     622,
+     1280,
+     720
+    ],
+    "scale": 2,
+    "base": "locations/tower/assets/tiles/weapon_rack/base.exr",
+    "groups": [
+     {
+      "id": "tower_hearth",
+      "image": "locations/tower/assets/tiles/weapon_rack/lg_tower_hearth.exr"
+     },
+     {
+      "id": "tower_candles",
+      "image": "locations/tower/assets/tiles/weapon_rack/lg_tower_candles.exr"
+     }
+    ],
+    "depth": "locations/tower/assets/tiles/weapon_rack/depth.f32",
+    "ids": "locations/tower/assets/tiles/weapon_rack/ids.png",
+    "masks": {
+     "puddle": "locations/tower/assets/tiles/weapon_rack/puddle.png",
+     "wet": "locations/tower/assets/tiles/weapon_rack/wet.png"
+    },
+    "reference": "locations/tower/assets/tiles/weapon_rack/reference.png"
+   },
+   {
+    "id": "shrine",
+    "hotspot": "shrine",
+    "rect": [
+     946,
+     18,
+     1280,
+     720
+    ],
+    "scale": 2,
+    "base": "locations/tower/assets/tiles/shrine/base.exr",
+    "groups": [
+     {
+      "id": "tower_hearth",
+      "image": "locations/tower/assets/tiles/shrine/lg_tower_hearth.exr"
+     },
+     {
+      "id": "tower_lamp",
+      "image": "locations/tower/assets/tiles/shrine/lg_tower_lamp.exr"
+     },
+     {
+      "id": "tower_candles",
+      "image": "locations/tower/assets/tiles/shrine/lg_tower_candles.exr"
+     }
+    ],
+    "depth": "locations/tower/assets/tiles/shrine/depth.f32",
+    "ids": "locations/tower/assets/tiles/shrine/ids.png",
+    "masks": {
+     "puddle": "locations/tower/assets/tiles/shrine/puddle.png",
+     "wet": "locations/tower/assets/tiles/shrine/wet.png"
+    },
+    "reference": "locations/tower/assets/tiles/shrine/reference.png"
+   },
+   {
+    "id": "stair_door",
+    "hotspot": "stair_door",
+    "rect": [
+     1126,
+     114,
+     1280,
+     720
+    ],
+    "scale": 2,
+    "base": "locations/tower/assets/tiles/stair_door/base.exr",
+    "groups": [
+     {
+      "id": "tower_hearth",
+      "image": "locations/tower/assets/tiles/stair_door/lg_tower_hearth.exr"
+     },
+     {
+      "id": "tower_lamp",
+      "image": "locations/tower/assets/tiles/stair_door/lg_tower_lamp.exr"
+     },
+     {
+      "id": "tower_candles",
+      "image": "locations/tower/assets/tiles/stair_door/lg_tower_candles.exr"
+     }
+    ],
+    "depth": "locations/tower/assets/tiles/stair_door/depth.f32",
+    "ids": "locations/tower/assets/tiles/stair_door/ids.png",
+    "masks": {
+     "puddle": "locations/tower/assets/tiles/stair_door/puddle.png",
+     "wet": "locations/tower/assets/tiles/stair_door/wet.png"
+    },
+    "reference": "locations/tower/assets/tiles/stair_door/reference.png"
+   }
+  ]
+ },
+ "flipbooks": [
+  {
+   "id": "tower_hearth_flame",
+   "atlas": "locations/tower/assets/flipbooks/tower_hearth_flame.png",
+   "cols": 6,
+   "rows": 4,
+   "frames": 24,
+   "fps": 24.0,
+   "loop": true,
+   "rect": [
+    1281,
+    553,
+    145,
+    200
+   ],
+   "cell": [
+    145,
+    200
+   ],
+   "blend": "premul",
+   "encoding": "srgb",
+   "scale": 13.5,
+   "depth": null,
+   "depth_m": 45.902,
+   "group": "tower_hearth",
+   "kind": "flame",
+   "density": 1,
+   "source": "mantaflow"
+  },
+  {
+   "id": "tower_hearth_flame@2",
+   "atlas": "locations/tower/assets/flipbooks/tower_hearth_flame@2.png",
+   "cols": 6,
+   "rows": 4,
+   "frames": 24,
+   "fps": 24.0,
+   "loop": true,
+   "rect": [
+    1281,
+    553,
+    145,
+    200
+   ],
+   "cell": [
+    290,
+    400
+   ],
+   "blend": "premul",
+   "encoding": "srgb",
+   "scale": 13.5,
+   "depth": null,
+   "depth_m": 45.902,
+   "group": "tower_hearth",
+   "kind": "flame",
+   "density": 2,
+   "source": "mantaflow"
+  },
+  {
+   "id": "tower_hearth_chimney_smoke",
+   "atlas": "locations/tower/assets/flipbooks/tower_hearth_chimney_smoke.png",
+   "cols": 2,
+   "rows": 3,
+   "frames": 6,
+   "fps": 8.0,
+   "loop": true,
+   "rect": [
+    1298,
+    0,
+    1195,
+    420
+   ],
+   "cell": [
+    1195,
+    420
+   ],
+   "blend": "premul",
+   "encoding": "srgb",
+   "scale": 1.0,
+   "depth": null,
+   "depth_m": 44.243,
+   "group": null,
+   "kind": "smoke"
+  },
+  {
+   "id": "tower_hearth_smoke",
+   "atlas": "locations/tower/assets/flipbooks/tower_hearth_smoke.png",
+   "cols": 2,
+   "rows": 3,
+   "frames": 6,
+   "fps": 8.0,
+   "loop": true,
+   "rect": [
+    1381,
+    225,
+    481,
+    371
+   ],
+   "cell": [
+    481,
+    371
+   ],
+   "blend": "premul",
+   "encoding": "srgb",
+   "scale": 1.0,
+   "depth": null,
+   "depth_m": 45.467,
+   "group": null,
+   "kind": "smoke"
+  },
+  {
+   "id": "tower_hearth_embers",
+   "atlas": "locations/tower/assets/flipbooks/tower_hearth_embers.png",
+   "cols": 3,
+   "rows": 2,
+   "frames": 6,
+   "fps": 24.7117,
+   "loop": true,
+   "rect": [
+    1326,
+    0,
+    41,
+    57
+   ],
+   "cell": [
+    41,
+    57
+   ],
+   "blend": "premul",
+   "encoding": "srgb",
+   "scale": 9.0,
+   "depth": null,
+   "depth_m": 44.165,
+   "group": "tower_hearth",
+   "kind": "embers"
+  }
+ ],
+ "crows": {
+  "_doc": "crow.glb faces Godot +Z (Blender -Y) at yaw 0, feet at the origin. Perch yaw is degrees about Godot +Y (the same angle as Blender rot_z). Nodes body, head, tail, wing_l, wing_r; the pivots sit at the neck, the tail base and the shoulders.",
+  "model": "locations/tower/assets/crow.glb",
+  "head_height_m": 0.31,
+  "perches": [],
+  "start": []
+ },
+ "walk": {
+  "_doc": "walk.glb: the room's walkable floor, prop footprints cut out, no agent radius. exits: walking into one leaves for the location named by target.",
+  "mesh": "locations/tower/assets/walk.glb",
+  "area_m2": 16.3,
+  "surfaces": [
+   "cobble",
+   "mud",
+   "straw",
+   "stone_stair",
+   "stone_walk",
+   "wood"
+  ],
+  "surface_area_m2": {
+   "wood": 16.3
+  },
+  "wall_walks": {},
+  "links": [],
+  "exits": [
+   {
+    "id": "courtyard",
+    "pos": [
+     2.3,
+     0.0,
+     -1.8
+    ],
+    "label": "Stairs down",
+    "target": "courtyard"
+   }
+  ],
+  "portals": []
+ },
+ "proxy": "locations/tower/assets/proxy.glb",
+ "proxy_counts": {
+  "walls": 7,
+  "prop_obstacles": 10
+ },
+ "ambient": {
+  "_doc": "blue-hour sky fill for real-time objects",
+  "color": [
+   0.03,
+   0.045,
+   0.09
+  ],
+  "moon": {
+   "direction_euler": [
+    44,
+    0,
+    -150
+   ],
+   "color": [
+    0.62,
+    0.74,
+    1.0
+   ],
+   "strength": 1.1,
+   "angle_deg": 25
+  },
+  "moon_direction": [
+   0.34733,
+   -0.71934,
+   0.60159
+  ]
+ },
+ "lights": [
+  {
+   "name": "light_tower_desk",
+   "position": [
+    0.4,
+    1.12,
+    -0.2
+   ],
+   "color": [
+    1.0,
+    0.52,
+    0.18
+   ],
+   "watts": 36.4,
+   "reach_m": 4.5,
+   "radius_m": 0.03,
+   "inside_wall": false,
+   "group": "tower_candles"
+  },
+  {
+   "name": "light_tower_fill_front",
+   "position": [
+    0.2,
+    4.4,
+    6.5
+   ],
+   "color": [
+    0.5,
+    0.64,
+    1.0
+   ],
+   "watts": 2100.0,
+   "reach_m": 12.0,
+   "radius_m": 2.6,
+   "inside_wall": false,
+   "group": "base"
+  },
+  {
+   "name": "light_tower_hearth",
+   "position": [
+    0.5,
+    0.42,
+    -1.8
+   ],
+   "color": [
+    1.0,
+    0.36,
+    0.07
+   ],
+   "watts": 182.0,
+   "reach_m": 7.0,
+   "radius_m": 0.12,
+   "inside_wall": false,
+   "group": "tower_hearth"
+  },
+  {
+   "name": "light_tower_hearth_floor",
+   "position": [
+    0.5,
+    0.4,
+    -0.9
+   ],
+   "color": [
+    1.0,
+    0.33,
+    0.06
+   ],
+   "watts": 44.8,
+   "reach_m": 5.0,
+   "radius_m": 0.3,
+   "inside_wall": false,
+   "group": "tower_hearth"
+  },
+  {
+   "name": "light_tower_shrine",
+   "position": [
+    1.6,
+    1.52,
+    -2.18
+   ],
+   "color": [
+    1.0,
+    0.52,
+    0.18
+   ],
+   "watts": 4.2,
+   "reach_m": 1.6,
+   "radius_m": 0.02,
+   "inside_wall": true,
+   "group": "tower_lamp"
+  },
+  {
+   "name": "light_tower_window",
+   "position": [
+    -2.0,
+    1.8,
+    -2.73
+   ],
+   "color": [
+    0.42,
+    0.58,
+    1.0
+   ],
+   "watts": 84.0,
+   "reach_m": 8.18,
+   "radius_m": 0.25,
+   "inside_wall": true,
+   "group": "base"
+  },
+  {
+   "name": "light_tower_window_side",
+   "position": [
+    2.5,
+    1.75,
+    -0.7
+   ],
+   "color": [
+    0.42,
+    0.58,
+    1.0
+   ],
+   "watts": 49.0,
+   "reach_m": 6.24,
+   "radius_m": 0.25,
+   "inside_wall": false,
+   "group": "base"
+  }
+ ],
+ "checks": {
+  "layers": {
+   "raw_groups_vs_noisy_combined_identity": "Cycles combined is denoised; raw groups are not",
+   "raw_sum_vs_combined": {
+    "mean_abs": 0.02841806970536709,
+    "p99_abs": 0.22460056841373444,
+    "max_abs": 40.50084686279297,
+    "mean_rel": 0.4637419879436493
+   },
+   "denoised_sum_vs_combined": {
+    "mean_abs": 0.016866978257894516,
+    "p99_abs": 0.17948785424232483,
+    "max_abs": 23.615116119384766,
+    "mean_rel": 0.2752447724342346
+   },
+   "display_8bit_vs_combined": {
+    "mean": 16.875196940104168,
+    "p99": 100.0,
+    "max": 117,
+    "share_over_4": 0.4355760814525463
+   }
+  },
+  "mask_stats": {
+   "depth_holes_filled": 0,
+   "puddle_fraction": 0.008805609809027778,
+   "wet_mean": 0.1705487202985047,
+   "rough_hist": [
+    39889,
+    13838,
+    34126,
+    277011,
+    669353,
+    559357,
+    311310,
+    150068,
+    98428,
+    1513883
+   ]
+  },
+  "render": {
+   "samples": 16,
+   "percent": 100,
+   "seconds": 81,
+   "resolution": [
+    2560,
+    1440
+   ],
+   "exr": "/private/tmp/claude-501/r24-scene/game/locations/tower/build/layers_exr/layers.exr"
+  },
+  "views": {
+   "wide": {
+    "checks": {
+     "raw_sum_vs_combined": {
+      "mean_abs": 0.03603331372141838,
+      "p99_abs": 0.19818115234375,
+      "max_abs": 53.0166015625,
+      "mean_rel": 0.5862456560134888
+     },
+     "denoised_sum_vs_combined": {
+      "mean_abs": 0.031638167798519135,
+      "p99_abs": 0.183258056640625,
+      "max_abs": 59.75725555419922,
+      "mean_rel": 0.5147386789321899
+     },
+     "display_8bit_vs_combined": {
+      "mean": 31.39421784577546,
+      "p99": 100.0,
+      "max": 117,
+      "share_over_4": 0.8085601128472222
+     }
+    },
+    "render": {
+     "data_seconds": 6,
+     "beauty_seconds": 28,
+     "samples": 8,
+     "data_samples": 2,
+     "regions": [
+      null
+     ],
+     "region_seconds": [
+      28
+     ]
+    },
+    "mask_stats": {
+     "depth_holes_filled": 0,
+     "puddle_fraction": 0.0035457356770833334,
+     "wet_mean": 0.06256202433964872,
+     "rough_hist": [
+      15476,
+      3926,
+      14381,
+      126326,
+      227867,
+      162326,
+      76563,
+      38793,
+      33312,
+      2982306
+     ]
+    }
+   },
+   "tiles": {
+    "render": {
+     "data_seconds": 44,
+     "beauty_seconds": 181,
+     "samples": 8,
+     "data_samples": 2,
+     "regions": [
+      [
+       1844,
+       0,
+       4860,
+       292
+      ],
+      [
+       68,
+       196,
+       4860,
+       2732
+      ]
+     ],
+     "region_seconds": [
+      11,
+      171
+     ]
+    },
+    "per_tile": {
+     "desk": {
+      "checks": {
+       "raw_sum_vs_combined": {
+        "mean_abs": 0.03578741103410721,
+        "p99_abs": 0.37103271484375,
+        "max_abs": 93.0,
+        "mean_rel": 0.5507665276527405
+       },
+       "denoised_sum_vs_combined": {
+        "mean_abs": 0.0031206293497234583,
+        "p99_abs": 0.03545677661895752,
+        "max_abs": 24.515914916992188,
+        "mean_rel": 0.04802633076906204
+       },
+       "display_8bit_vs_combined": {
+        "mean": 1.8231252712673611,
+        "p99": 14.0,
+        "max": 99,
+        "share_over_4": 0.10884874131944444
+       }
+      },
+      "folded_into_base": [
+       "tower_lamp"
+      ],
+      "ids_pixels": {
+       "desk": 269670,
+       "ledgers": 40372,
+       "window": 23,
+       "bed": 375087,
+       "weapon_rack": 280852,
+       "stair_door": 98159
+      }
+     },
+     "ledgers": {
+      "checks": {
+       "raw_sum_vs_combined": {
+        "mean_abs": 0.037542663514614105,
+        "p99_abs": 0.4027252197265625,
+        "max_abs": 93.0,
+        "mean_rel": 0.5680842995643616
+       },
+       "denoised_sum_vs_combined": {
+        "mean_abs": 0.0033626947551965714,
+        "p99_abs": 0.03656435012817383,
+        "max_abs": 24.515914916992188,
+        "mean_rel": 0.05088328570127487
+       },
+       "display_8bit_vs_combined": {
+        "mean": 2.0672593858506945,
+        "p99": 15.0,
+        "max": 99,
+        "share_over_4": 0.13675139250578705
+       }
+      },
+      "folded_into_base": [
+       "tower_lamp"
+      ],
+      "ids_pixels": {
+       "desk": 269670,
+       "ledgers": 40372,
+       "map": 30072,
+       "window": 11713,
+       "bed": 386113,
+       "weapon_rack": 223248,
+       "stair_door": 79004
+      }
+     },
+     "map": {
+      "checks": {
+       "raw_sum_vs_combined": {
+        "mean_abs": 0.03675263747572899,
+        "p99_abs": 0.3792163133621216,
+        "max_abs": 93.0,
+        "mean_rel": 0.6906766295433044
+       },
+       "denoised_sum_vs_combined": {
+        "mean_abs": 0.0034239599481225014,
+        "p99_abs": 0.04278373718261719,
+        "max_abs": 24.515914916992188,
+        "mean_rel": 0.06434502452611923
+       },
+       "display_8bit_vs_combined": {
+        "mean": 2.507715476707176,
+        "p99": 42.0,
+        "max": 103,
+        "share_over_4": 0.12410789207175926
+       }
+      },
+      "folded_into_base": [],
+      "ids_pixels": {
+       "desk": 18909,
+       "map": 135121,
+       "window": 260053,
+       "bed": 232082,
+       "weapon_rack": 3452,
+       "shrine": 51860,
+       "stair_door": 76288
+      }
+     },
+     "window": {
+      "checks": {
+       "raw_sum_vs_combined": {
+        "mean_abs": 0.03879455476999283,
+        "p99_abs": 0.29931640625,
+        "max_abs": 93.0,
+        "mean_rel": 0.6575695276260376
+       },
+       "denoised_sum_vs_combined": {
+        "mean_abs": 0.013626033440232277,
+        "p99_abs": 0.1287841796875,
+        "max_abs": 24.515914916992188,
+        "mean_rel": 0.2309619039297104
+       },
+       "display_8bit_vs_combined": {
+        "mean": 13.758804163049769,
+        "p99": 87.0,
+        "max": 95,
+        "share_over_4": 0.3280558268229167
+       }
+      },
+      "folded_into_base": [
+       "tower_lamp"
+      ],
+      "ids_pixels": {
+       "desk": 41351,
+       "ledgers": 4655,
+       "map": 135121,
+       "window": 260053,
+       "bed": 248657
+      }
+     },
+     "bed": {
+      "checks": {
+       "raw_sum_vs_combined": {
+        "mean_abs": 0.03557940945029259,
+        "p99_abs": 0.256622314453125,
+        "max_abs": 53.6640625,
+        "mean_rel": 0.5729871988296509
+       },
+       "denoised_sum_vs_combined": {
+        "mean_abs": 0.013555207289755344,
+        "p99_abs": 0.131500244140625,
+        "max_abs": 13.559823989868164,
+        "mean_rel": 0.21829931437969208
+       },
+       "display_8bit_vs_combined": {
+        "mean": 14.529495894820602,
+        "p99": 87.0,
+        "max": 95,
+        "share_over_4": 0.3837991898148148
+       }
+      },
+      "folded_into_base": [
+       "tower_lamp"
+      ],
+      "ids_pixels": {
+       "desk": 197225,
+       "ledgers": 40372,
+       "map": 135121,
+       "window": 90360,
+       "bed": 396737
+      }
+     },
+     "weapon_rack": {
+      "checks": {
+       "raw_sum_vs_combined": {
+        "mean_abs": 0.036883749067783356,
+        "p99_abs": 0.3515625,
+        "max_abs": 93.0,
+        "mean_rel": 0.5166924595832825
+       },
+       "denoised_sum_vs_combined": {
+        "mean_abs": 0.005726232659071684,
+        "p99_abs": 0.04208487272262573,
+        "max_abs": 24.515914916992188,
+        "mean_rel": 0.08021694421768188
+       },
+       "display_8bit_vs_combined": {
+        "mean": 5.710384476273148,
+        "p99": 38.0,
+        "max": 99,
+        "share_over_4": 0.23948296440972222
+       }
+      },
+      "folded_into_base": [
+       "tower_lamp"
+      ],
+      "ids_pixels": {
+       "desk": 261195,
+       "ledgers": 39419,
+       "weapon_rack": 298003,
+       "stair_door": 73795
+      }
+     },
+     "shrine": {
+      "checks": {
+       "raw_sum_vs_combined": {
+        "mean_abs": 0.0404839888215065,
+        "p99_abs": 0.334869384765625,
+        "max_abs": 20.5234375,
+        "mean_rel": 0.6860558390617371
+       },
+       "denoised_sum_vs_combined": {
+        "mean_abs": 0.013656374998390675,
+        "p99_abs": 0.19818115234375,
+        "max_abs": 3.1610631942749023,
+        "mean_rel": 0.2314257174730301
+       },
+       "display_8bit_vs_combined": {
+        "mean": 11.38909206814236,
+        "p99": 101.0,
+        "max": 115,
+        "share_over_4": 0.2453323025173611
+       }
+      },
+      "folded_into_base": [],
+      "ids_pixels": {
+       "map": 128454,
+       "shrine": 51860,
+       "stair_door": 376028
+      }
+     },
+     "stair_door": {
+      "checks": {
+       "raw_sum_vs_combined": {
+        "mean_abs": 0.038481250405311584,
+        "p99_abs": 0.3528900146484375,
+        "max_abs": 93.0,
+        "mean_rel": 0.6856746077537537
+       },
+       "denoised_sum_vs_combined": {
+        "mean_abs": 0.012650944292545319,
+        "p99_abs": 0.11358642578125,
+        "max_abs": 24.515914916992188,
+        "mean_rel": 0.22541970014572144
+       },
+       "display_8bit_vs_combined": {
+        "mean": 12.672480287905092,
+        "p99": 85.0,
+        "max": 114,
+        "share_over_4": 0.3243175817418982
+       }
+      },
+      "folded_into_base": [],
+      "ids_pixels": {
+       "desk": 8567,
+       "map": 28592,
+       "weapon_rack": 6509,
+       "shrine": 51860,
+       "stair_door": 376126
+      }
+     }
+    }
+   }
+  }
+ },
+ "people": [
+  {
+   "id": "commander",
+   "position": [
+    -0.3,
+    0.0,
+    -0.95
+   ],
+   "face": [
+    -0.3,
+    1.0,
+    0.65
+   ],
+   "stand": [
+    -0.2,
+    0.0,
+    0.65
+   ],
+   "plan": {
+    "position": [
+     -0.3,
+     0.95
+    ],
+    "face": [
+     -0.3,
+     -0.65
+    ],
+    "stand": [
+     -0.2,
+     -0.65
+    ]
+   }
+  }
+ ],
+ "rain": false
+}

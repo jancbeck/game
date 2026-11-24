@@ -45,6 +45,12 @@
     "nw_tower_merlon",
     "cookhouse_roof"
   ],
+  "exits": {
+    "_doc": "Exits of the yard that are not tied to a prop, added to the doors of scene/game_walk.py exits(): id, pos [x, y] on the walk mesh, label, target (a location). tower: the gap in the south parapet near the south-west corner, where a stair would lead down along the cliff to the door of the commander's tower (palas props.door, plan (-13.8, -14.8), east face). It takes effect with the next final render of the yard's export.",
+    "list": [
+      {"id": "tower", "pos": [-9.5, -12.55], "label": "Commander's tower", "target": "tower"}
+    ]
+  },
   "fires": {
     "_doc": "Mantaflow fire simulations of scene/game_fire.py, by light-group id. pad: domain around the fuel (-x, +x, -y, +y); below and height: under the fuel and above its top; voxel: cell size; wind: force-field strength; fuel, burn, beta, vort, flame_vort, noise, smoke: gas settings; peak: luminance of the brightest flame pixels before the exposure; emit_from: lowest emitter height; surf: emission distance; temp: temperature at flame 0 and 1; chamber: the fire burns in an oven chamber of that height, open to the front.",
     "fire_basket": {

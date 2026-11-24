@@ -97,7 +97,7 @@ STEPS = {
                        False)],
                 code=["bake_view_lut.py"], shared=False, outputs=["luts/agx__punchy.f32"], est={"final": 20, "draft": 20}),
     "export": dict(runs=[("export_game.py", {"final": [], "draft": []}, False)],
-                   code=["export_game.py", "game_walk.py"], tables=["perch_names", "hotspots"],
+                   code=["export_game.py", "game_walk.py"], tables=["perch_names", "hotspots", "exits", "people"],
                    after=["layers", "ids", "wide", "tiles", "flipbooks", "fire"],
                    audio=["rain_bed_t1_loop.wav", "brazier_t1_loop.wav"],
                    outputs=["data/scene.json", "data/hotspots.json"], est={"final": 100, "draft": 100}),

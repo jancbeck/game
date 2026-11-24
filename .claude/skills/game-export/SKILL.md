@@ -42,6 +42,13 @@ tiles, export; a prop or material → everything but the LUT.
 
 `data/sounds.json` is not written by Blender; see `sound-effects`.
 
+## Exits
+
+A location's doors to other places are `walk.exits` of scene.json: id, pos, label, target. A room lists them in `location.json`
+`exits.list` (`game_room.exits()`). The yard has the doors of `game_walk.exits()` and also reads its own `exits.list`, for doors
+that belong to no prop: `tower` at (-9.5, -12.55), the gap in the south parapet near the south-west corner, which is on the walk mesh.
+The export step is stale when `exits` or `people` change.
+
 ## Where a location's game data goes
 
 The courtyard exports into `game/` (`assets/`, `data/`, `build/`). Every other location

@@ -1,0 +1,19 @@
+{
+ "_doc": "Captain Orrin Vael, the commander, behind the desk in his chamber in the tower on the cliff (location tower, scene.json people). Fields as in marl.json. Source material: characters/commander/.",
+ "id": "commander",
+ "name": "Captain Vael",
+ "location": "tower",
+ "model": "commander",
+ "position": [-0.3, 0.0, -0.95],
+ "face": [-0.2, 0.0, 0.65],
+ "stand": [-0.2, 0.0, 0.65],
+ "palette": {
+  "wool": [0.16, 0.18, 0.22],
+  "hood": [0.16, 0.18, 0.22],
+  "jerkin": [0.18, 0.2, 0.25],
+  "skin": [0.58, 0.44, 0.37]
+ },
+ "assets": "assets/npcs/commander",
+ "portrait": "assets/npcs/commander/portrait.jpg",
+ "fps": 25
+}
