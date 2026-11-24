@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """One entry point for building, rendering, exporting and checking a location.
 
-    scripts/game.py check   [--location courtyard] [--no-build]     # about a minute, no GPU
+    scripts/game.py check   [--location courtyard] [--no-build]     # about a minute, no GPU; the courtyard run also plays the whole quest
     scripts/game.py preview [--view ref|eye|plan] [--percent 50] [--check-scale]   # EEVEE still
     scripts/game.py draft   [step ...] [--full-frame] [--all-tiles] [--to-game]   # every step at reduced quality, into renders/draft/
     scripts/game.py final   [step ...]          # the full game export; only stale steps run
@@ -491,8 +491,32 @@ def validate_skill_tags(game, src):
     return probs
 
 
+def validate_chapters(game, src):
+    """Problems in data/chapters.json against the story: every chapter the story ends with end_chapter(\"<id>\")
+    exists, has a title, and its summary rows read story variables that the story declares with VAR."""
+    probs = []
+    cfg = json.loads((game / "config.json").read_text())
+    path = game / cfg.get("chapters", "data/chapters.json")
+    ids = set(re.findall(r'\bend_chapter\(\s*"([^"]+)"', src)) - {"id"}
+    if not path.exists():
+        return [f"chapters: missing {path.relative_to(game)}"] if ids else []
+    chapters = json.loads(path.read_text()).get("chapters", {})
+    declared = set(re.findall(r"^VAR\s+(\w+)", src, re.M))
+    for cid in sorted(ids - set(chapters)):
+        probs.append(f"chapters: the story ends chapter '{cid}', which data/chapters.json does not have")
+    for cid, ch in chapters.items():
+        if not ch.get("title"):
+            probs.append(f"chapters.{cid}: no title")
+        for row in ch.get("summary", {}).get("lines", []):
+            if row.get("var") not in declared:
+                probs.append(f"chapters.{cid}: the row '{row.get('label')}' reads '{row.get('var')}', which the story does not declare with VAR")
+            if not row.get("label") or not isinstance(row.get("values", {}), dict):
+                probs.append(f"chapters.{cid}: a row needs a label and a values object: {row}")
+    return probs
+
+
 def validate_story(game):
-    """Problems in the Ink story and what it names: items, hotspots, people, a stale main.json."""
+    """Problems in the Ink story and what it names: items, hotspots, people, chapters, a stale main.json."""
     probs = []
     story = game / "data/story"
     if not (story / "main.ink").exists():
@@ -516,6 +540,7 @@ def validate_story(game):
         if d.get("knot", f"talk_{d['id']}") not in knots:
             probs.append(f"story: no knot {d.get('knot', 'talk_' + d['id'])} for {npc.name}")
     probs += validate_skill_tags(game, src)
+    probs += validate_chapters(game, src)
     if not (story / "main.json").exists():
         probs.append("story: main.json is missing; run scripts/ink.py")
     else:
@@ -731,7 +756,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--location", default=os.environ.get("GAME_LOCATION", "courtyard"))
     sub = ap.add_subparsers(dest="cmd", required=True)
-    c = sub.add_parser("check", help="build without rendering, validate the game data, run the game headless")
+    c = sub.add_parser("check", help="build without rendering, validate the game data, run the game headless (the courtyard run plays the quest through all locations)")
     c.add_argument("--no-build", action="store_true", help="skip the Blender scene build (seconds instead of a minute)")
     p = sub.add_parser("preview", help="EEVEE still of the location")
     p.add_argument("--view", default="ref", help="ref, or a name of location.json views (eye, plan, ...)")

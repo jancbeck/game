@@ -14,3 +14,8 @@ narrator: [quick, precise, close, inner voice] Up on the landing by the tower do
 narrator: [quick, precise, close, inner voice] The strap is loose. One hand rests on the buckle, not holding it.
 narrator: [dry, pleased with itself, inner voice] A ferryman at a ford, with time enough to read a letter. The fords belong to the Wardens of the Three Waters. So does that seal.
 narrator: [warm, soft, inner voice] He means it. He also hopes you will not take him up on it.
+narrator: [warm, soft, inner voice] The milk is fresh. She feeds the cat before she feeds eleven men, and she would deny it under oath.
+narrator: [dry, pleased with itself, inner voice] A month. He knew something was coming long before Tam rode in, and chose not to open the door to it.
+narrator: [quick, precise, close, inner voice] Where road meets river there is a ford, and somebody has pressed a thumbnail into the paint there until the board split.
+narrator: [slow, ancient, low, inner voice] The niche is older than the tower. Somebody built a soldier's house around a prayer, and the stone has kept it.
+narrator: [cool, a little vain, inner voice] Ten metres of dark air. Your stomach notices before you do. Breathe out. Step back.

@@ -23,6 +23,7 @@
 ##   skills.gd, journal.gd  the six skills and the checks against them, the journal's tasks
 ##   sheet_ui.gd      the character sheet (C) and the journal (J)
 ##   menu_ui.gd       the title screen, the pause menu (Esc), new game, load and save, settings
+##   chapter_ui.gd    the card and the page of the player's choices when the story ends a chapter
 ##   settings.gd, saves.gd, archetypes.gd   the player's settings, the save slots, the builds of a new game
 ##   perf.gd          F3 frame-time overlay; logs/perf.csv with 5 s windows and hitches
 extends Node
@@ -76,6 +77,7 @@ var inventory_ui
 var sheet_ui
 var quest_panel
 var menu                       # menu_ui.gd: title screen and pause menu
+var chapter                    # chapter_ui.gd: the card and the page of choices at the end of a chapter
 var pad
 var clock := 0.0
 var paused_clock := false
@@ -159,6 +161,10 @@ func _ready() -> void:
 	menu.name = "Menu"
 	add_child(menu)
 	menu.setup(self)
+	chapter = preload("res://scripts/chapter_ui.gd").new()
+	chapter.name = "Chapter"
+	add_child(chapter)
+	chapter.setup(self, ui.font)
 	if show_title:
 		menu.open_title()
 	rig.settled.connect(_on_view_settled)
@@ -190,6 +196,10 @@ func _ready() -> void:
 		add_child(preload("res://scripts/char_check.gd").new())
 	elif Array(OS.get_cmdline_user_args()).any(func(a): return a.begins_with("--release-shot=")):
 		add_child(preload("res://scripts/release_shot.gd").new())
+	elif "--playthrough-check" in OS.get_cmdline_user_args():
+		preload("res://scripts/playthrough_check.gd").start(get_tree(), "playthrough")
+	elif "--release-check" in OS.get_cmdline_user_args():
+		preload("res://scripts/playthrough_check.gd").start(get_tree(), "locations")
 	_log_startup.call_deferred()
 
 

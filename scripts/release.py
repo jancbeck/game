@@ -7,24 +7,32 @@
     scripts/release.py compare [--tiles forge,well,gate]
     scripts/release.py measure [--app dist/Courtyard.app]
     scripts/release.py run     [--app dist/Courtyard.app]
+    scripts/release.py check   [--app dist/Courtyard.app]
 
-build     Converts the export in game/assets/ to GPU-compressed release data in game/release/
+build     Converts the exports of every location (the courtyard in game/assets/, each other in
+          game/locations/<name>/assets/) to GPU-compressed release data in game/release/
           (game/scripts/release_build.gd): every EXR layer as a .gtx (ASTC 4x4 HDR by default,
-          BC6H with --format bc6h), every depth.f32 as a lossless PNG, and release/courtyard_data.pck
-          with those and every other runtime file. The export is not touched. Incremental: files
-          whose source did not change are skipped. No GPU needed.
+          BC6H with --format bc6h), every depth.f32 as a lossless PNG, and release/game_data.pck
+          with those and every other runtime file (characters, people's clips, skill and ambient
+          audio, the LUT). The exports are not touched. Incremental: files whose source did not
+          change are skipped, so a location that is re-rendered costs only its own layers on the
+          next build. No GPU needed.
 templates Downloads Godot_v<version>_export_templates.tpz from the godotengine GitHub release of
           the installed version, checks its SHA-512 against the release's SHA512-SUMS.txt and
           unpacks it to ~/Library/Application Support/Godot/export_templates/<version>/.
 export    Builds the data if needed, exports the project with the "macOS" preset of
           game/export_presets.cfg into dist/Courtyard.app (the official templates are universal;
-          the executable is thinned to arm64), puts courtyard_data.pck into the bundle and signs
-          it ad hoc.
+          the executable is thinned to arm64), puts game_data.pck into the bundle and signs
+          it ad hoc. The scene.json and hotspots.json of every location travel in the main pack
+          (include_filter `locations/*/data/*`).
 compare   Runs the game twice through the GPU queue, on the raw EXRs and on the release data,
           saves frames of the background alone into renders/release/{raw,release}/ and prints the
           difference (needs numpy and Pillow: run it with .venv/bin/python).
 measure   Startup, video memory, frame times, and disk size, raw against release, as queue jobs.
 run       Starts the exported app through the queue with the perf check and reports its startup.
+check     Starts the exported app through the queue with --release-check: the title, New game, then a
+          visit to every location (the courtyard and each locations/<name>/), which must all load from
+          the data pack. Prints how long each takes to appear; screenshots go to renders/release/app/.
 
 The game reads the release data on its own when it is current (scene_data.gd); `--raw` after `--`
 on the Godot command line reads the raw files instead.
@@ -52,7 +60,7 @@ RELEASE = GAME / "release"
 DIST = ROOT / "dist"
 APP_NAME = "Courtyard"
 PRESET = "macOS"
-DATA_PACK = "courtyard_data.pck"
+DATA_PACK = "game_data.pck"
 TEMPLATES = Path.home() / "Library/Application Support/Godot/export_templates"
 
 
@@ -292,6 +300,23 @@ def run_app(args):
     sys.exit(code)
 
 
+def check_app(args):
+    """The app (or the project, with --app "") through the title, a new game and every location."""
+    app = Path(args.app) if args.app else None
+    out = ROOT / "renders" / "release" / "app"
+    shutil.rmtree(out, ignore_errors=True)
+    out.mkdir(parents=True)
+    log = ROOT / "renders" / "release" / "app_check.log"
+    code, peak = run_job("release/app-check", game_cmd(["--release-check", f"--shots-dir={out}"], app), log)
+    text = log.read_text(errors="replace")
+    keep = ("PLAYTHROUGH", "data pack:", "hdr:", "startup:", "data: ")
+    for line in text.splitlines():
+        if line.startswith(keep) and not line.startswith("PLAYTHROUGH shot"):
+            print(line)
+    print(f"exit {code}; peak memory footprint {mb(peak) if peak else '?'}; log {log}; screenshots {out}")
+    sys.exit(code)
+
+
 # ---------- compare ----------
 
 def compare(args):
@@ -346,9 +371,11 @@ def main():
     m.add_argument("--app")
     r = sub.add_parser("run")
     r.add_argument("--app", default=f"dist/{APP_NAME}.app")
+    k = sub.add_parser("check")
+    k.add_argument("--app", default=f"dist/{APP_NAME}.app")
     args = ap.parse_args()
     {"build": build, "templates": templates, "export": export, "compare": compare,
-     "measure": measure, "run": run_app}[args.cmd](args)
+     "measure": measure, "run": run_app, "check": check_app}[args.cmd](args)
 
 
 if __name__ == "__main__":

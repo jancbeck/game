@@ -63,9 +63,12 @@ func setup(m, inventory, ui_font: SystemFont) -> void:
 	notice = _label(30, INK)
 	notice.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
 	notice.add_theme_constant_override("outline_size", 8)
-	notice.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	notice.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	notice.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	notice.offset_top = 70
+	notice.offset_left = 40
+	notice.offset_right = -40
 	notice.modulate.a = 0.0
 	add_child(notice)
 	inv.changed.connect(func(_id, _d): _rebuild())
@@ -163,6 +166,13 @@ func _slot(id: String, hot: bool) -> PanelContainer:
 		n.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 		p.add_child(n)
 	return p
+
+
+## The notice stays left of the dialogue column while that is open.
+func _process(_delta: float) -> void:
+	if notice.modulate.a > 0.01:
+		var right: int = main.ui.COLUMN_W + 2 * main.ui.COLUMN_EDGE if main.ui.is_open() else 40
+		notice.offset_right = -right
 
 
 ## A line near the top of the screen that fades out, e.g. "Taken: Gate key".

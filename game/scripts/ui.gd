@@ -10,7 +10,8 @@
 ## The log: the newest entry is at full brightness, the ones before it fade to a dim grey (FADE);
 ## a new entry appears at the player's text speed (settings.gd; `revealing()` is true meanwhile)
 ## and the log glides down to it. A click on the log asks for the next line (`advance_requested`),
-## the wheel and Page Up / Page Down scroll it.
+## the wheel and Page Up / Page Down scroll it. A dim line under the responses names what the mouse
+## and keys do, or the controller's buttons (settings.gd: hints), for the moment the column is in.
 extends CanvasLayer
 
 const Settings := preload("res://scripts/settings.gd")
@@ -38,6 +39,9 @@ const PANEL_BG := Color(0.035, 0.035, 0.04)
 ## it, the one before a little less, from the fourth on the grey the log always had.
 const FADE := [1.0, 0.8, 0.7, 0.62]
 const SCROLL_S := 0.35
+## The column's width and its distance from the screen edge (canvas px); notices keep out of it.
+const COLUMN_W := 640
+const COLUMN_EDGE := 40
 
 var font: SystemFont
 var font_bold: FontVariation
@@ -45,6 +49,7 @@ var hover: Label
 var panel: PanelContainer
 var log_text: RichTextLabel
 var option: RichTextLabel
+var hint_label: Label
 var history: Array[Dictionary] = []   # {head, color, bracket, bracket_color, text}
 var fade: ColorRect
 var card: Label
@@ -55,6 +60,7 @@ var choices: Array = []           # responses (see above); empty = the single [L
 var suspended := false            # a panel (character sheet, journal) is open over the column: no picking
 var pad_mode := false             # a controller is in use: the first response is highlighted
 var _on_choice: Callable
+var _hint_pad := false
 var _hot := -1
 var _reveal_pos := -1.0           # characters of the log shown so far while the newest entry appears; -1 when done
 var _reveal_total := 0
@@ -86,8 +92,8 @@ func _ready() -> void:
 	panel.anchor_right = 1.0
 	panel.anchor_top = 0.0
 	panel.anchor_bottom = 1.0
-	panel.offset_left = -680
-	panel.offset_right = -40
+	panel.offset_left = -(COLUMN_W + COLUMN_EDGE)
+	panel.offset_right = -COLUMN_EDGE
 	panel.offset_top = 40
 	panel.offset_bottom = -40
 	var sb := StyleBoxFlat.new()
@@ -130,6 +136,12 @@ func _ready() -> void:
 	option.meta_hover_started.connect(func(meta): _hot = int(str(meta)); _draw_option())
 	option.meta_hover_ended.connect(func(_meta): _hot = -1; _draw_option())
 	box.add_child(option)
+	hint_label = Label.new()
+	hint_label.add_theme_font_override("font", font)
+	hint_label.add_theme_font_size_override("font_size", 20)
+	hint_label.add_theme_color_override("font_color", DIM)
+	hint_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(hint_label)
 
 	fade = ColorRect.new()
 	fade.color = Color.BLACK
@@ -242,6 +254,18 @@ func say_skill(skill_name: String, color: Color, bracket: String, bracket_color:
 		bracket_color = bracket_color, text = text, voice = color.lerp(Color(INK), 0.4)})
 
 
+## What the mouse and keys do now, or the controller's buttons: responses to pick, or the next line to ask for.
+func _refresh_hint() -> void:
+	_hint_pad = Settings.pad_hints(pad_mode)
+	if option.visible and not choices.is_empty():
+		hint_label.text = "D-pad  choose        A  answer        B  leave" if _hint_pad \
+			else "Click or 1-%d  answer        Esc  leave" % mini(choices.size(), 9)
+	elif option.visible:
+		hint_label.text = "A or B  leave" if _hint_pad else "Click or Esc  leave"
+	else:
+		hint_label.text = "A  next line" if _hint_pad else "Click or Space  next line"
+
+
 func _log(entry: Dictionary) -> void:
 	history.append(entry)
 	_rebuild_log()
@@ -308,6 +332,8 @@ func finish_reveal() -> void:
 
 
 func _process(delta: float) -> void:
+	if panel.visible and Settings.pad_hints(pad_mode) != _hint_pad:
+		_refresh_hint()
 	if _reveal_pos < 0.0:
 		return
 	var cps := Settings.chars_per_second()
@@ -370,12 +396,14 @@ func set_options(labels: Array, on_choice: Callable) -> void:
 	_on_choice = on_choice
 	_hot = (0 if choices.is_empty() else _step_from(-1, 1)) if pad_mode else -1
 	_draw_option()
+	_refresh_hint()
 	_follow()
 
 
 ## The responses stay hidden while a speaker is still talking.
 func set_options_visible(on: bool) -> void:
 	option.visible = on
+	_refresh_hint()
 	_follow()
 
 
@@ -477,6 +505,7 @@ func close() -> void:
 		panel.visible = false
 		portrait.visible = false
 		option.visible = true
+		_refresh_hint()
 		choices = []
 		_on_choice = Callable()
 		closed.emit()

@@ -5,7 +5,8 @@
 ## auto-advance is off, a skill's clip ducks the ambience, settings persist, a slot save
 ## round-trips position, satchel, flags, skills, rolls and journal, the pad walks and selects, a
 ## change of location keeps the state and puts the figure at the matching door, a missing location
-## fails without leaving the world, and the title screen comes back.
+## fails without leaving the world, a chapter ends in a card and a page of choices that name what the
+## story did, the save made there loads to the card again, and the title screen comes back.
 ##
 ## Returns the problems found. It never touches the player's own saves or settings: Saves.dir and
 ## Settings.path point at scratch files.
@@ -20,6 +21,8 @@ const Ui := preload("res://scripts/ui.gd")
 const Dialogue := preload("res://scripts/dialogue.gd")
 const Saves := preload("res://scripts/saves.gd")
 const Settings := preload("res://scripts/settings.gd")
+const Chapters := preload("res://scripts/chapters.gd")
+const ChapterUI := preload("res://scripts/chapter_ui.gd")
 
 const SCRATCH_SAVES := "user://saves_check"
 const SCRATCH_SETTINGS := "user://settings_check.json"
@@ -49,6 +52,7 @@ func run(t: SceneTree) -> Array[String]:
 	await _pad()
 	await _save_round_trip()
 	await _locations()
+	await _chapter()
 	await _title()
 	_clean()
 	return problems
@@ -309,7 +313,7 @@ func _story_and_dialogue() -> void:
 	expect(m.story.ok(), "the Ink story did not load (run Godot --headless --path game --import once)")
 	if not m.story.ok():
 		return
-	for ext in ["give_item", "take_item", "has_item", "set_flag", "get_flag", "play_line", "roll", "skill_value", "skill_add"]:
+	for ext in ["give_item", "take_item", "has_item", "set_flag", "get_flag", "play_line", "roll", "skill_value", "skill_add", "end_chapter"]:
 		expect(m.story.ink._externals.has(ext), "external %s is not bound" % ext)
 	# a conversation: the greeting is voiced by its clip, a choice advances to the next knot
 	var marl = m.npc_by_id("marl")
@@ -611,6 +615,85 @@ func _locations() -> void:
 	var door: Vector3 = back.nav.exits.filter(func(e): return e.target == "cookhouse")[0].pos
 	expect(back.player.global_position.distance_to(door) < 2.5, "the figure did not arrive at the cookhouse door (%s, door %s)" % [back.player.global_position, door])
 	expect(back.npc_by_id("marl") != null, "Marl is not back in the courtyard")
+
+
+# ---------- the end of a chapter ----------
+
+## The text of every label of a page.
+func _texts(n: Node) -> String:
+	var out: String = n.text + "\n" if (n is Label or n is RichTextLabel) else ""
+	for c in n.get_children():
+		out += _texts(c)
+	return out
+
+
+## The title screen's button called `text`, or null.
+func _title_button(n: Node, text: String) -> Button:
+	for c in n.menu.column.get_children():
+		if c is Button and c.text == text:
+			return c
+	return null
+
+
+## end_chapter in a story: the lines before it are read, the screen goes dark and a card shows the
+## chapter's title; the autosave holds the card; Continue leads to the page of choices, which
+## names what the story variables and the rolls say; Back to the title ends it; the title's
+## Continue is off and Load shows the card again.
+func _chapter() -> void:
+	var m = main_node()
+	await _within(func(): return m.ui.fade.modulate.a < 0.001, 4.0)      # the courtyard's own fade-in is over
+	ChapterUI.fade_s = 0.05
+	ChapterUI.dwell_s = 0.1
+	Dialogue.chapter_read_s = 0.2
+	var def: Dictionary = m.chapter.chapters.def("night_one")
+	expect(not def.is_empty() and def.get("title", "") != "", "data/chapters.json has no chapter night_one")
+	# the page's rows follow the values of the story variables: a boolean by its word, a missing text leaves the row out
+	var vars := {letter_outcome = "marl", tam_woken = true, knows_ford = false, player_claim = "silent"}
+	var rows := Chapters.rows(def, func(n): return vars.get(n, ""))
+	expect(rows.size() >= 3 and rows.any(func(r): return r.text.begins_with("You gave Marl")) and rows.any(func(r): return r.text.begins_with("You woke")), "the chapter's rows do not follow the variables: %s" % [rows])
+	m.quest.set_flag("letter_outcome", "marl")
+	m.quest.set_flag("tam_woken", true)
+	m.quest.set_flag("player_claim", "silent")
+	m.skills.roll(Dialogue.check_key("chapter", "composure", 12, "red"), "composure", 12, "red")
+
+	var d := fixture_dialogue(m)
+	m.ui.begin_conversation(null)
+	d._begin("ending", "", "Test")
+	expect(await _within(func(): return "last line before the card" in m.ui.log_text.text, 3.0), "the line before end_chapter did not show")
+	expect(not m.chapter.active, "the chapter ended before the last line was read")
+	expect(await _within(func(): return m.chapter.page == "card", 6.0), "end_chapter did not bring the card")
+	expect(not "never shown" in m.ui.log_text.text, "a line after end_chapter was shown")
+	expect(m.session.chapter_end == "night_one" and m.ui.busy and m.ui.fade.modulate.a > 0.99 and not m.ui.is_open(), "the screen is not dark and held at the card")
+	expect(String(def.title).to_upper() in _texts(m.chapter.card_page).to_upper(), "the card does not show the chapter's title")
+	var saved := Saves.read(Saves.AUTO)
+	expect(saved.get("chapter_end") == "night_one" and Saves.latest().get("chapter") == "night_one", "the save made at the card does not say where it stands")
+	m.chapter._on_continue()
+	expect(await _within(func(): return m.chapter.page == "summary", 4.0), "Continue did not bring the page of choices")
+	var text := _texts(m.chapter.summary_page)
+	expect("You gave Marl the letter" in text and "held the captain's eye" in text, "the page of choices does not name what the story says")
+	expect(m.skills.skill_name("composure").to_upper() in text and ("Passed" in text or "Failed" in text), "the page of choices does not list the checks made")
+	d.queue_free()
+
+	# the page leads back to the title, whose Continue is off for the save at the end of the chapter
+	m.chapter._on_leave()
+	var n = await _next_main(m)
+	expect(n != null and n.menu.is_open() and n.menu.screen == "title", "the chapter did not lead back to the title")
+	if n == null:
+		return
+	var cont := _title_button(n, "Continue")
+	expect(cont != null and cont.disabled and "not yet written" in _texts(n.menu.column), "the title offers Continue after the end of a chapter")
+	# Load shows the card again, with the variables of the save
+	n.menu._load(Saves.AUTO)
+	var c = await _next_main(n)
+	expect(c != null and await _within(func(): return c.chapter.page == "card", 8.0), "the save made at the card did not load to the card")
+	if c == null:
+		return
+	expect(c.session.chapter_end == "night_one" and c.quest.get_flag("letter_outcome") == "marl" and c.ui.busy, "the loaded card lost the story's state")
+	c.chapter._on_continue()
+	expect(await _within(func(): return c.chapter.page == "summary", 4.0) and "You gave Marl the letter" in _texts(c.chapter.summary_page), "the loaded page of choices is not the same")
+	ChapterUI.fade_s = 1.4
+	ChapterUI.dwell_s = 2.4
+	Dialogue.chapter_read_s = 2.5
 
 
 ## "Quit to title" builds the world again with the title screen over it and the intro held.

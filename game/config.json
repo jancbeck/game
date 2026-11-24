@@ -7,6 +7,7 @@
  "items": "data/items.json",
  "skills": "data/skills.json",
  "journal": "data/journal.json",
+ "chapters": "data/chapters.json",
  "archetypes": "data/archetypes.json",
  "location_names": {
   "courtyard": "The courtyard",

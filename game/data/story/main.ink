@@ -42,6 +42,7 @@ INCLUDE hedda.ink
 INCLUDE quest.ink
 INCLUDE tam.ink
 INCLUDE commander.ink
+INCLUDE interiors.ink
 
 // The game binds these (scripts/story.gd). The bodies are for testing in Inky.
 EXTERNAL give_item(item)
@@ -53,6 +54,7 @@ EXTERNAL play_line(speaker, clip)
 EXTERNAL roll(skill, difficulty, kind)
 EXTERNAL skill_value(skill)
 EXTERNAL skill_add(skill, amount)
+EXTERNAL end_chapter(id)
 
 === function give_item(item) ===
 ~ return
@@ -71,4 +73,7 @@ EXTERNAL skill_add(skill, amount)
 === function skill_value(skill) ===
 ~ return 0
 === function skill_add(skill, amount) ===
+~ return
+
+=== function end_chapter(id) ===
 ~ return

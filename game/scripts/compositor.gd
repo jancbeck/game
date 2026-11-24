@@ -239,7 +239,7 @@ func _alloc_tile_slot() -> void:
 	var d: Dictionary = tile_defs.values()[0]
 	var size := Vector2i(Vector2(d.rect[2], d.rect[3]) * float(d.get("scale", 2)))
 	var format := Image.FORMAT_RGBAH
-	if SceneData.release_active():
+	if SceneData.uses_release(d.base):
 		format = SceneData.gtx_header(SceneData.gtx_path(d.base)).get("format", format)
 	slot_format = format
 	var hdr := Image.create_empty(size.x, size.y, true, format)

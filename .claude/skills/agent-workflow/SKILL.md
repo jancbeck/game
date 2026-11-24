@@ -35,8 +35,11 @@ for p in game/assets game/build scene/textures; do rm -rf "${d:?}/$p" && ln -s "
 
 ```bash
 python3 scripts/game.py check
-git add -A && git diff --cached HEAD > renders/<task>.diff
+git add -A -- . ':!game/assets' ':!game/build' ':!scene/textures'; git diff --cached HEAD > renders/<task>.diff
 ```
+
+  Exclude every symlinked data folder from `git add`, and join with `;`: git exits 1 on the
+  "ignored path" hint and `&&` would skip the diff. `git add` in a worktree needs the sandbox off.
 
   Report the diff path, moved/deleted files, commands run, measurements, image paths.
 

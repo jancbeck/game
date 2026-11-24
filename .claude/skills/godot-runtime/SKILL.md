@@ -112,6 +112,14 @@ UV2, and a depth-tested floor shadow (`figure_shadow.gdshader`) from the three s
 - GDScript pitfalls: a static `reload` shadows `Script.reload()`; headless runs never fire
   `frame_post_draw` (no screenshots); warnings are errors, so `:=` from a Variant fails.
 
+## Chapters
+
+`~ end_chapter("<id>")` in Ink (after the lines before it are read) fades to a chapter card from
+`data/chapters.json` (title, body), then a page of the player's choices (`summary.lines`: one row
+per story variable, text chosen by its value; `summary.checks` lists every roll), then the title.
+The save made at the card loads to the card; the title's Continue is disabled for it.
+`game.py check` validates chapter ids and row variables.
+
 ## Debug keys and flags
 
 | Key / flag | Does |
@@ -129,6 +137,8 @@ UV2, and a depth-tested floor shadow (`figure_shadow.gdshader`) from the three s
 | `--clip=rain1\|rain2\|intro\|interact` | Clips under Movie Maker (`--write-movie shots/clip/<n>/f.png --fixed-fps 24`) |
 | `--npc-check` | Talks to the first person, saves screenshots |
 | `--perf-check` | Loads four tiles and zooms onto each, for `logs/perf.csv` |
+| `--playthrough-check` | The whole quest from New game to the chapter card through real clicks, doors and portals; screenshots in `game/shots/playthrough/` (also headless, 4× speed, inside `game.py check`) |
+| `--release-check` | Used by `release.py check` in the exported app; `--shots-dir=<abs>` |
 | `--menu-check` | Screenshots of title, new game, settings, load, pause, save (scratch saves) |
 | `--ui-check` | Satchel, F1 quest panel, pad selection, a pad-highlighted dialogue, the character sheet, the journal, a conversation of skill voices and check options (screenshots) |
 | `--char-check` | Figure screenshots at zoom 1 and 2 into `game/shots/chars/` |

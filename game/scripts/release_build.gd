@@ -5,8 +5,13 @@
 ##          compressed to ASTC 4x4 HDR or BC6H, 8 bit per pixel, and stored zstd-packed.
 ##   depth  every depth.f32 as a lossless PNG of its float bytes (release/<path>.png), checked
 ##          by reading it back.
-##   pack   release/courtyard_data.pck: the files above plus every other runtime file of assets/
-##          and luts/, at their res:// paths, for the exported app (scripts/release.py export).
+##   pack   release/game_data.pck: the files above plus every other runtime file of assets/, luts/
+##          and the assets/ of every other location (locations/<name>/assets/), at their res://
+##          paths, for the exported app (scripts/release.py export).
+##
+## The locations are the start location of config.json (the courtyard) and every folder
+## locations/<name>/ that has data/scene.json. Each one's layers, wide view and tiles are converted;
+## release/ holds them side by side, at the path of their source.
 ##
 ## A .gtx file is a 20-byte little-endian header, then the pixels:
 ##   "GTX1", u32 Image.Format, u16 width, u16 height, u8 has mipmaps, u8 flags (1 = zstd),
@@ -27,6 +32,7 @@
 extends SceneTree
 
 const SceneData := preload("res://scripts/scene_data.gd")
+const Locations := preload("res://scripts/locations.gd")
 
 const FORMATS := {
 	"astc": [Image.COMPRESS_ASTC, Image.ASTC_FORMAT_4x4],
@@ -50,6 +56,7 @@ var depth_jobs: Array = []       # {src, dst, rel, w, h}
 var sources := {}                # src path -> [mtime, size]
 var old_sources := {}            # the manifest of the last build
 var failed := 0
+var location_names: Array[String] = []   # the start location first, then locations/<name>/ with an export
 
 
 func _initialize() -> void:
@@ -79,7 +86,9 @@ func _initialize() -> void:
 	var experiment := not only.is_empty() or not stats.is_empty() or out_root != ""
 	if out_root == "":
 		out_root = _abs(SceneData.RELEASE)
-	_collect(data.scene)
+	location_names = _locations(data)
+	for name in location_names:
+		_collect(data.scene if name == data.location else SceneData.new(name).scene)
 	DirAccess.make_dir_recursive_absolute(out_root)
 	var f := FileAccess.open(out_root.path_join(".gdignore"), FileAccess.WRITE)
 	if f:
@@ -99,6 +108,11 @@ static func _abs(path: String) -> String:
 	return ProjectSettings.globalize_path("res://" + path)
 
 
+## The manifest holds [mtime, size] as JSON, which reads back as floats: compare them as integers.
+static func _same_stamp(a: Array, b: Array) -> bool:
+	return a.size() == 2 and b.size() == 2 and int(a[0]) == int(b[0]) and int(a[1]) == int(b[1])
+
+
 func _stamp(src: String) -> Array:
 	var p := SceneData.res(src)
 	var f := FileAccess.open(p, FileAccess.READ)
@@ -106,6 +120,18 @@ func _stamp(src: String) -> Array:
 
 
 # ---------- what to convert ----------
+
+## The start location, then every other location that has an export (locations/<name>/data/scene.json).
+func _locations(start: SceneData) -> Array[String]:
+	var out: Array[String] = [start.location]
+	var names := DirAccess.get_directories_at(SceneData.res("locations"))
+	names.sort()
+	for name in names:
+		if name != start.location and Locations.exists(start.config, name):
+			out.append(name)
+	print("locations: %s" % ", ".join(out))
+	return out
+
 
 func _collect(scene: Dictionary) -> void:
 	var layers: Dictionary = scene.layers
@@ -171,7 +197,7 @@ func _convert_all() -> void:
 	for j in hdr_jobs + depth_jobs:
 		j.stamp = _stamp(j.src)
 		sources[j.src] = j.stamp
-		var current: bool = old_sources.get(j.src, []) == j.stamp and FileAccess.file_exists(j.dst)
+		var current: bool = _same_stamp(old_sources.get(j.src, []), j.stamp) and FileAccess.file_exists(j.dst)
 		j.skip = current and not _wants_stats(j.src)
 		if not j.skip:
 			todo.append(j)
@@ -330,15 +356,16 @@ func _print_stats(j: Dictionary) -> void:
 # ---------- manifest and pack ----------
 
 func _write_manifest() -> void:
-	var m := {format = format, zstd = zstd, built = Time.get_datetime_string_from_system(), sources = sources}
+	var m := {format = format, zstd = zstd, built = Time.get_datetime_string_from_system(), locations = location_names, sources = sources}
 	var f := FileAccess.open(out_root.path_join("manifest.json"), FileAccess.WRITE)
 	f.store_string(JSON.stringify(m, "\t"))
 	f.close()
 
 
 ## The data of the exported app, at the res:// paths the game reads: the converted files under
-## release/, every other file of assets/ and luts/. EXRs and depth files that were converted
-## stay out; so do the stills for comparing.
+## release/, every other file of assets/, luts/ and the assets/ of the other locations. EXRs and
+## depth files that were converted stay out; so do the stills for comparing. The scene.json,
+## hotspots.json and the rest of data/ go into the main pack (export_presets.cfg include_filter).
 func _pack() -> void:
 	var out := out_root.path_join(SceneData.DATA_PACK)
 	var packer := PCKPacker.new()
@@ -354,7 +381,11 @@ func _pack() -> void:
 		packer.add_file("res://" + j.rel, j.dst)
 		n += 1
 	var skipped := 0
-	for dir in ["assets", "luts"]:
+	var dirs: Array[String] = ["assets", "luts"]
+	for name in location_names:
+		if name != location_names[0]:
+			dirs.append("locations/%s/assets" % name)
+	for dir in dirs:
 		for rel in _walk(dir):
 			var name: String = rel.get_file()
 			if name in DEV_ONLY or (converted.has(rel) and rel.get_extension() in ["exr", "f32"]):
@@ -366,7 +397,7 @@ func _pack() -> void:
 		printerr("cannot write " + out)
 		failed += 1
 		return
-	print("pack: %d files (%d left out), %.0f MB, %s" % [n, skipped,
+	print("pack: %d files from %s (%d left out), %.0f MB, %s" % [n, ", ".join(dirs), skipped,
 		FileAccess.open(out, FileAccess.READ).get_length() / 1048576.0, out])
 
 

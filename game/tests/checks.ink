@@ -4,6 +4,7 @@
 EXTERNAL roll(skill, difficulty, kind)
 EXTERNAL skill_value(skill)
 EXTERNAL skill_add(skill, amount)
+EXTERNAL end_chapter(id)
 
 -> END
 
@@ -66,3 +67,10 @@ The wall at his back is older than his oath. # skill:stonework # passive:easy
 === show_count ===
 { roll("logic", 10, "white"): Eleven spears, and one of them is a broom. | You lose count at nine. }
 -> showcase
+
+// The end of a chapter: the lines before end_chapter are read, the ones after it never show.
+=== ending ===
+The last line before the card.
+~ end_chapter("night_one")
+This line is never shown.
+-> END

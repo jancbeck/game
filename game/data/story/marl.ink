@@ -22,6 +22,7 @@ He has not stood up. A sergeant who stays seated is telling you exactly what he 
 + {rider == 0} [Is there anything I can do?] -> marl_offer
 + {rider >= 1 and rider < 5 and not rag_found} [About the rider...] -> marl_progress
 + {rag_found and not marl_knows_hedda and rider < 5} [\[Show him the strip of linen from the bell.\]] -> marl_rag
++ {letter_delivered and get_flag("ferryman_horse") != true} [The commander wants me at the ford. I need a horse.] -> marl_horse
 + [\[Leave.\]] -> marl_bye
 
 === marl_who ===
@@ -93,4 +94,11 @@ He let you keep it. He also let you see him decide to. # skill:empathy # passive
 # journal_done:rider
 # journal:letter:I still carry the courier's letter. The commander lives in the tower on the cliff.
 You have the face of someone carrying more than they came in with. I'll not ask tonight. But I will ask. # line:line_11
+-> END
+
+=== marl_horse ===
+~ set_flag("ferryman_horse", true)
+A horse. For the ford. In this weather. The commander's idea, I suppose, and my mare. Bring her back with four legs and I'll forgive you the rest. # line:line_12 # journal:ferryman:Marl lent me his mare. The ford is two hours north in the rain. The ferryman will not be expecting company.
+He watches you go the way he watched the road all night: waiting for it to do something. # speaker:narrator
+~ end_chapter("night_one")
 -> END

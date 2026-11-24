@@ -8,9 +8,11 @@
 ##
 ## Save file (saves.gd keeps the slots): {version, location, player {pos, yaw}, inventory {id: n},
 ## vars {flag: value}, visited {location: true}, ink "<Ink state json>", skills {seed, archetype,
-## values, rolls}, journal {entries}, meta}. A location change drops `player` and adds
+## values, rolls}, journal {entries}, chapter_end, meta}. A location change drops `player` and adds
 ## spawn {from, via}: the player arrives at the door of the new location that leads back to `from`.
-## A change to the title screen is the dictionary {title: true}.
+## A change to the title screen is the dictionary {title: true}. `chapter_end` is the id of the chapter
+## the game was saved at the end of (chapter_ui.gd): such a save loads to the chapter's card, not
+## into the world.
 extends Node
 
 const SceneData := preload("res://scripts/scene_data.gd")
@@ -37,6 +39,7 @@ var archetypes                # archetypes.gd: the builds a new game offers
 var visited := {}
 var skip_intro := false       # a world built from a save or a door starts at zoom 1
 var traveling := false
+var chapter_end := ""         # the chapter whose card the game stands at (chapter_ui.gd), "" in play
 var placed := false           # the figure stands where it enters (it waits for the navmesh)
 var _spawn := {}
 var _ink := ""
@@ -76,6 +79,7 @@ func setup(m, data: SceneData, pending: Dictionary) -> void:
 	skip_intro = not pending.is_empty()
 	_fade_in = pending.get("fade_in", false)
 	_autosave = pending.get("autosave", false)
+	chapter_end = str(pending.get("chapter_end", ""))
 
 
 ## JSON has one number type; whole numbers go back to ints.
@@ -131,6 +135,9 @@ func arrive() -> void:
 	placed = true
 	if _autosave:
 		save(Saves.AUTO)
+	if chapter_end != "":
+		main.chapter.begin(chapter_end, true)     # a save made at the end of a chapter: the world stays dark
+		return
 	if _fade_in:
 		await get_tree().create_timer(0.3).timeout
 		await main.ui.fade_to(0.0, 0.8)
@@ -162,6 +169,8 @@ func capture() -> Dictionary:
 	}
 	var p: Vector3 = main.player.global_position
 	d.player = {pos = [p.x, p.y, p.z], yaw = main.player.rotation.y}
+	if chapter_end != "":
+		d.chapter_end = chapter_end
 	return d
 
 

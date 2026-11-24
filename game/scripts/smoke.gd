@@ -10,6 +10,7 @@ extends SceneTree
 const FRAMES := 90
 
 const SystemsCheck := preload("res://scripts/systems_check.gd")
+const Playthrough := preload("res://scripts/playthrough_check.gd")
 
 var main: Node
 var frames := 0
@@ -58,6 +59,9 @@ func _finish() -> void:
 	var other := Array(OS.get_cmdline_user_args()).any(func(a): return a.begins_with("--data="))
 	if problems.is_empty() and not other:
 		problems.append_array(await SystemsCheck.new().run(self))
+	# the quest from New game to the end of the chapter, through clicks and responses, in all three locations
+	if problems.is_empty() and not other:
+		problems.append_array(await Playthrough.new().run(self))
 	print("SMOKE %d frames, %d hotspots, %d nodes, %s" % [frames, hotspots, _count(root),
 		"ok" if problems.is_empty() else "; ".join(problems)])
 	quit(0 if problems.is_empty() else 1)

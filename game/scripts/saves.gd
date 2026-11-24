@@ -4,8 +4,9 @@
 ##
 ##   meta {slot, name, location, quest {title, text}, when "YYYY-MM-DD HH:MM", unix}
 ##
-## `quest` is the journal entry written last ({} when the journal is empty). Checks point `dir`
-## at a scratch folder so they never touch the player's saves.
+## `quest` is the journal entry written last ({} when the journal is empty). A save made at the end
+## of a chapter has `chapter_end` (the chapter's id) in its file, and `entries()` lists it as
+## `chapter` in the meta. Checks point `dir` at a scratch folder so they never touch the player's saves.
 extends RefCounted
 
 const AUTO := "auto"
@@ -79,6 +80,7 @@ static func entries() -> Array[Dictionary]:
 		var m: Dictionary = d.get("meta", {}).duplicate()
 		m.slot = slot
 		m.location = str(d.get("location", m.get("location", "")))
+		m.chapter = str(d.get("chapter_end", ""))
 		out.append(m)
 	out.sort_custom(func(a, b): return float(a.get("unix", 0)) > float(b.get("unix", 0)))
 	return out

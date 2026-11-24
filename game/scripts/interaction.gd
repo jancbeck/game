@@ -280,6 +280,7 @@ func _on_arrived() -> void:
 		return
 	var h = pending
 	pending = null
+	_hold_closed_door()
 	if h.has("npc"):
 		talking_npc = h.npc
 		var c: Vector2 = main.rig.frame_px_of(h.npc.head() - Vector3(0, 0.5, 0))
@@ -305,6 +306,7 @@ func _on_arrived() -> void:
 	if main.dialogue.has_look(h.id):
 		main.dialogue.begin_look(h)
 	else:
+		main.ui.begin_conversation(null)
 		main.ui.say(h.name, h.text)
 	_apply_highlight()
 
@@ -332,8 +334,20 @@ func _check_exits() -> void:
 	for e in main.nav.exits:
 		var d: Vector3 = p - e.pos
 		if Vector2(d.x, d.z).length() < 0.55 and absf(d.y) < 1.0:
+			if pending != null and not pending.has("target") and not main.session.can_travel(e.get("target", "")):
+				continue      # on the way to a person or an object: a door that opens nowhere does not stop the figure
 			door_to(e)
 			return
+
+
+## The figure stands in the doorway of a door that opens nowhere (its target has no export) because it
+## was sent to look at something or to talk, as at the stable: that door stays quiet until it has stepped away.
+func _hold_closed_door() -> void:
+	var p: Vector3 = main.player.global_position
+	for e in main.nav.exits:
+		var d: Vector3 = p - e.pos
+		if Vector2(d.x, d.z).length() < 0.55 and absf(d.y) < 1.0 and not main.session.can_travel(e.get("target", "")):
+			_exit_cooldown = e
 
 
 ## The figure stands at a door where it just arrived: it does not take the door back until it has stepped away.

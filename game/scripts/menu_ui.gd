@@ -264,6 +264,11 @@ func _show(id: String, remember := true) -> void:
 	_focus_first.call_deferred()
 
 
+## The theme of the menus (dark, brass, serif), for the other screens that draw buttons.
+func ui_theme() -> Theme:
+	return _theme
+
+
 func _focus_first() -> void:
 	if _first != null and is_instance_valid(_first) and _first.is_inside_tree():
 		_first.grab_focus()
@@ -280,8 +285,15 @@ func _screen_title() -> void:
 	column.add_child(_gap(54))
 	var latest := Saves.latest()
 	if not latest.is_empty():
-		_item("Continue", func(): _load(latest.slot))
-		column.add_child(_note("%s  ·  %s" % [Locations.title(main.data.config, latest.location), latest.when]))
+		var ended: bool = str(latest.get("chapter", "")) != ""
+		var go := _item("Continue", func(): _load(latest.slot))
+		if ended:
+			# the newest save stands at the end of a chapter and nothing follows it yet: Load shows its card
+			go.disabled = true
+			_first = null
+			column.add_child(_note("Continue the story (not yet written)"))
+		else:
+			column.add_child(_note("%s  ·  %s" % [Locations.title(main.data.config, latest.location), latest.when]))
 		column.add_child(_gap(14))
 	_item("New game", func(): _show("new_game"))
 	_item("Load", func(): _show("load"))

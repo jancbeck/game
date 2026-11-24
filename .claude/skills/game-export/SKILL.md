@@ -90,6 +90,7 @@ Mac app (no GPU needed for the build):
 ```bash
 python3 scripts/release.py build [--format astc|bc6h] [--force]   # ~100 s for ASTC, incremental, into game/release/
 python3 scripts/release.py export     # build if needed, export, add the data pack, thin to arm64, ad-hoc sign -> dist/Courtyard.app
+python3 scripts/release.py check      # launch the app through the queue: title, new game, every location; renders/release/app/
 python3 scripts/release.py measure    # queue jobs: raw against release (load, video memory, frame times)
 .venv/bin/python scripts/release.py compare                       # frame difference raw vs release
 ```
@@ -101,10 +102,14 @@ python3 scripts/release.py measure    # queue jobs: raw against release (load, v
   `release/manifest.json` matches every source file's size and mtime; otherwise it falls back to
   raw with a warning. `--raw` forces raw files.
 - `.gdignore` folders are invisible to Godot's export filters, so the app's data is a second pack
-  (`courtyard_data.pck`, built by `game/scripts/release_build.gd` with PCKPacker) mounted at start.
+  (`game_data.pck`, every location's assets plus characters, npc clips and skill audio, built by `game/scripts/release_build.gd` with PCKPacker) mounted at start.
 - Measured (M1 Pro): video memory 1983 → 880 MB, process peak 2.8 → 1.1 GB, tile upload 26–36 →
   7–10 ms, no hitches in the perf check, layer disk 1.5 GB → 0.47 GB; mean error 0.3–0.4 display
   codes, no banding in the darks.
 - Export templates for the installed Godot (4.7.2) live in
   `~/Library/Application Support/Godot/export_templates/4.7.2.stable/` (`release.py templates`
   downloads and verifies them from the official GitHub release).
+- The release covers every exported location; staleness is per location folder (a changed
+  location reads raw EXRs, the others keep release data). `export_presets.cfg` include_filter
+  needs `locations/*/data/*`. After a final render: `release.py build` (incremental), `export`,
+  `check`. App: about 1.1 GB, each location loads in about 0.5 s plus fades.

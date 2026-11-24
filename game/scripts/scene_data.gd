@@ -4,16 +4,17 @@
 ## (the asset folders carry a .gdignore), so a new export shows up on the next run.
 ##
 ## Release data (scripts/release.py build, game/release/): the HDR layers as GPU-compressed .gtx
-## files and the depth as lossless PNGs. They are used when their manifest is current, that is
-## when no EXR or depth file of assets/ has changed since the build, and always in an exported
-## app, whose data comes from courtyard_data.pck next to the main pack. `--raw` on the command
-## line reads the raw files instead.
+## files and the depth as lossless PNGs, of every location. A location is read from the release
+## data while none of its source files has changed since the build (their mtimes are the
+## manifest's); a re-rendered location reads its raw files again and the others keep their release
+## data. An exported app always reads the release data: it comes from game_data.pck next to the
+## main pack. `--raw` on the command line reads the raw files instead.
 extends RefCounted
 
 const Locations := preload("res://scripts/locations.gd")
 
 const RELEASE := "release"
-const DATA_PACK := "courtyard_data.pck"
+const DATA_PACK := "game_data.pck"
 const GTX_MAGIC := "GTX1"
 const GTX_HEADER := 20
 
@@ -24,8 +25,9 @@ var data_path: String
 var location: String
 
 
-static var _in_pack := false      # the data comes from courtyard_data.pck, not from assets/
+static var _in_pack := false      # the data comes from game_data.pck, not from assets/
 static var _release := -1         # -1 undecided, 0 raw files, 1 release data
+static var _stale := {}           # location folder ("" = the start location's assets/) -> true: changed since the build, read raw
 static var release_info := {}     # release/manifest.json when the release data is in use
 
 
@@ -70,8 +72,20 @@ static func _mount_data_pack() -> void:
 	push_error("no assets/ folder and no %s next to the game" % DATA_PACK)
 
 
+## True when release data is in use at all (see uses_release for one source file).
 static func release_active() -> bool:
 	return _release == 1
+
+
+## True when the HDR layer or depth file `src` is read from the release data: there is a manifest
+## and nothing of the file's location has changed since the build.
+static func uses_release(src: String) -> bool:
+	return _release == 1 and not _stale.has(_folder_of(src))
+
+
+## "locations/<name>" for a file of another location, "" for one of the start location.
+static func _folder_of(src: String) -> String:
+	return "locations/" + src.get_slice("/", 1) if src.begins_with("locations/") else ""
 
 
 static func _decide_release() -> void:
@@ -89,16 +103,23 @@ static func _decide_release() -> void:
 	if not info is Dictionary:
 		push_warning("release/manifest.json is unreadable; reading raw files")
 		return
+	var sources: Dictionary = info.get("sources", {})
+	var folders := {}
 	if not _in_pack:
-		for src in info.get("sources", {}):
-			var rec: Array = info.sources[src]
-			if FileAccess.get_modified_time(res(src)) != int(rec[0]):
-				push_warning("%s changed since the release data was built; reading raw files (scripts/release.py build)" % src)
-				print("hdr: raw EXR and depth files (release data is stale)")
-				return
+		for src in sources:
+			var rec: Array = sources[src]
+			var folder := _folder_of(src)
+			folders[folder] = true
+			if FileAccess.get_modified_time(res(src)) != int(rec[0]) and not _stale.has(folder):
+				_stale[folder] = true
+				push_warning("%s changed since the release data was built; reading the raw files of %s (scripts/release.py build)" % [src, folder if folder != "" else "the start location"])
+	if not _in_pack and _stale.size() == folders.size():
+		print("hdr: raw EXR and depth files (release data is stale)")
+		return
 	release_info = info
 	_release = 1
-	print("hdr: release data, %s, built %s" % [info.get("format", "?"), info.get("built", "?")])
+	print("hdr: release data, %s, built %s, %d locations%s" % [info.get("format", "?"), info.get("built", "?"),
+		info.get("locations", []).size(), "" if _stale.is_empty() else ", read raw: %s" % ", ".join(_stale.keys().map(func(k): return k if k != "" else "start location"))])
 
 
 static func _json(path: String) -> Variant:
@@ -130,7 +151,7 @@ static func image(path: String) -> Image:
 ## float32 little-endian raw image (depth.f32 and friends). The release data stores the same
 ## bytes as a lossless RGBA8 PNG (release/<path>.png).
 static func f32_image(path: String, w: int, h: int) -> Image:
-	if release_active():
+	if uses_release(path):
 		var packed := res(RELEASE.path_join(path) + ".png")
 		if FileAccess.file_exists(packed):
 			var png := Image.load_from_file(packed)
@@ -162,7 +183,7 @@ static func hdr_raw(path: String) -> Image:
 ## An HDR layer: the release data's compressed image (BC6H or ASTC HDR, with mipmaps) when it is
 ## in use, else the raw EXR. Safe on worker threads once a SceneData exists.
 static func hdr_image(path: String) -> Image:
-	if release_active():
+	if uses_release(path):
 		var img := read_gtx(gtx_path(path))
 		if img:
 			return img

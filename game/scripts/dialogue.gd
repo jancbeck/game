@@ -27,7 +27,9 @@
 ## (or the named flag is set), until then the option is locked.
 ##
 ## The story calls the game through the EXTERNALs bound in setup(): give_item, take_item, has_item,
-## set_flag, get_flag, play_line, roll, skill_value, skill_add.
+## set_flag, get_flag, play_line, roll, skill_value, skill_add, end_chapter. `end_chapter("<id>")` ends
+## the chapter (data/chapters.json) once the lines before it have been read: the column closes and
+## chapter_ui.gd takes over.
 extends Node
 
 const SceneData := preload("res://scripts/scene_data.gd")
@@ -37,6 +39,8 @@ const BEAT_S := 0.25         # pause after a line without a voice
 
 ## Where `# line:<clip>` on a skill finds its clip; checks point it at a scratch folder.
 static var skill_dir := "res://assets/skills"
+## The last line before an end_chapter stands this long, in seconds, after it has been read.
+static var chapter_read_s := 2.5
 
 var main
 var story
@@ -72,6 +76,7 @@ func setup(m, s) -> void:
 		story.bind("roll", self, "ext_roll")
 		story.bind("skill_value", self, "ext_skill_value", true)
 		story.bind("skill_add", self, "ext_skill_add")
+		story.bind("end_chapter", self, "ext_end_chapter")
 
 
 func has_look(hotspot_id: String) -> bool:
@@ -87,6 +92,7 @@ func _talk_knot(npc) -> String:
 
 
 func begin_look(hotspot: Dictionary) -> void:
+	main.ui.begin_conversation(null)          # an object's text starts a log of its own
 	_begin("look_" + hotspot.id, "", hotspot.name)
 
 
@@ -208,6 +214,11 @@ func _play(e: Dictionary) -> void:
 			_start_voice(e.speaker, e.clip)
 		"toast":
 			main.inventory_ui.toast(e.text)
+		"hold":
+			_hold = e.seconds
+		"chapter":
+			_timeline.clear()
+			main.chapter.begin(e.id)
 		"options":
 			main.ui.set_options(_option_views(), _choose)
 			main.ui.set_options_visible(true)
@@ -411,6 +422,15 @@ func ext_roll(skill, difficulty, kind) -> bool:
 	if rec.fresh and active:
 		_timeline.append({kind = "roll", roll = rec})
 	return rec.success
+
+
+## Ends the chapter `id` after the lines said so far have been read; what follows in the story is not shown.
+func ext_end_chapter(id) -> void:
+	if active:
+		_timeline.append({kind = "hold", seconds = chapter_read_s})
+		_timeline.append({kind = "chapter", id = str(id)})
+	else:
+		main.chapter.begin(str(id))
 
 
 func ext_skill_value(skill) -> int:
