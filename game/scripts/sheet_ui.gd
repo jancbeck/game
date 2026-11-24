@@ -5,6 +5,8 @@
 ## takes no input (ui.suspended), so a check can be weighed without a response being picked.
 extends CanvasLayer
 
+const Settings := preload("res://scripts/settings.gd")
+
 const INK := Color(0.86, 0.83, 0.76)
 const DIM := Color(0.62, 0.59, 0.54)
 const BRASS := Color(0.55, 0.45, 0.3)
@@ -192,7 +194,7 @@ func _refresh() -> void:
 		_refresh_sheet()
 	else:
 		journal_text.text = journal_bbcode()
-	var pad: bool = main.pad != null and main.pad.active
+	var pad := Settings.pad_hints(main.pad != null and main.pad.active)
 	hint.text = ("View  character     RB  journal     B  close" if pad else "C  character     J  journal     Esc  close")
 
 

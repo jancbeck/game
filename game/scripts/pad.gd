@@ -2,8 +2,8 @@
 ##
 ##   left stick       walks the figure; the stick points where it goes on the screen
 ##   D-pad, right stick   select the next thing in that direction on the screen (nearest first)
-##   A                interact with the selection; skips the line being spoken
-##   B                back: close the dialogue or the satchel, else drop the selection
+##   A                interact with the selection; skips the line being spoken (or goes on to the next)
+##   B                back: close the dialogue or the satchel, drop the selection, else open the menu
 ##   LB or X (held)   highlight everything, like Tab
 ##   Y or Menu        the satchel
 ##   View, RB         the character sheet, the journal (D-pad up/down: next skill, scroll)
@@ -49,7 +49,7 @@ func use_pad(on: bool) -> void:
 # ---------- the stick walks ----------
 
 func _blocked() -> bool:
-	return main.ui.busy or main.ui.is_open() or main.portals.busy or main.inventory_ui.is_open() or main.sheet_ui.is_open() or main.session.traveling
+	return main.ui.busy or main.ui.is_open() or main.portals.busy or main.inventory_ui.is_open() or main.sheet_ui.is_open() or main.menu.is_open() or main.session.traveling
 
 
 func _physics_process(delta: float) -> void:

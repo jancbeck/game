@@ -8,7 +8,7 @@
 === marl_greet ===
 Another one through the gate after dark. Either you're lost, or somebody sent you to count our spears. # line:line_01
 ~ met_marl = true
-He has not stood up. A sergeant who stays seated is telling you exactly what he thinks of you. # skill:authority # passive:8
+He has not stood up. A sergeant who stays seated is telling you exactly what he thinks of you. # skill:authority # passive:8 # line:skill_07
 -> marl_hub
 
 === marl_again ===
@@ -84,7 +84,7 @@ Hedda. Of course it was Hedda. I'll have words with her. Short ones. She'll have
 # journal_done:rider
 # journal:letter:I promised Tam the letter goes to the commander, in the tower on the cliff. Marl let me go, for now.
 You have the face of someone carrying more than they came in with. I'll not ask tonight. But I will ask. # line:line_11
-He let you keep it. He also let you see him decide to. # skill:empathy # passive:10
+He let you keep it. He also let you see him decide to. # skill:empathy # passive:10 # line:skill_08
 -> END
 
 === marl_nothing ===

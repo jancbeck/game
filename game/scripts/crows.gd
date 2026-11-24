@@ -137,6 +137,7 @@ func _on_took_off(crow) -> void:
 	if calls.is_empty() or rng.randf() < 0.25:
 		return
 	var p := AudioStreamPlayer3D.new()
+	p.bus = "Sfx"
 	p.stream = calls[rng.randi_range(0, calls.size() - 1)]
 	p.unit_size = 6.0
 	p.volume_db = -4.0

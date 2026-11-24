@@ -85,6 +85,22 @@ modules.
 - Figures: `player.gd` loads `assets/characters/<model>.glb` (MPFB, AnimationTree blending idle,
   walk, talk; walk playback follows ground speed) and falls back to the procedural figure.
 
+## Title, saves and settings
+
+- `menu_ui.gd`: the title (Continue, New game, Load, Settings, Quit) over the live wide view; Esc/B
+  at idle opens the pause menu (Resume, Save, Load, Settings, Quit to title, Quit game). Check
+  flags and `--no-intro`/`--start=`/`--data=` skip the title.
+- New game: archetypes in `data/archetypes.json` (Ledger, Upright, Listener, Level, Custom with a
+  12-point budget, each skill 1–5); `main.begin_game(id, build)`.
+- `saves.gd`: `user://saves/{auto,quick,slot_1..8}.json` with `meta` (place, latest journal
+  entry, time). F5/F9 = quick slot; a location change writes `auto`.
+- `settings.gd`, `user://settings.json`: master/voice/ambience/effects volume (buses Master,
+  Voice, Ambience, Sfx), text speed (typewriter), auto-advance, fullscreen, mouse/pad hints.
+- Inner voices: `# line:<clip>` on a skill line plays `assets/skills/<clip>.wav` on the Voice bus;
+  any voice ducks the ambience 8 dB.
+- GDScript pitfalls: a static `reload` shadows `Script.reload()`; headless runs never fire
+  `frame_post_draw` (no screenshots); warnings are errors, so `:=` from a Variant fails.
+
 ## Debug keys and flags
 
 | Key / flag | Does |
@@ -102,6 +118,7 @@ modules.
 | `--clip=rain1\|rain2\|intro\|interact` | Clips under Movie Maker (`--write-movie shots/clip/<n>/f.png --fixed-fps 24`) |
 | `--npc-check` | Talks to the first person, saves screenshots |
 | `--perf-check` | Loads four tiles and zooms onto each, for `logs/perf.csv` |
+| `--menu-check` | Screenshots of title, new game, settings, load, pause, save (scratch saves) |
 | `--ui-check` | Satchel, F1 quest panel, pad selection, a pad-highlighted dialogue, the character sheet, the journal, a conversation of skill voices and check options (screenshots) |
 | `--char-check` | Figure screenshots at zoom 1 and 2 into `game/shots/chars/` |
 | `--raw` | Read raw EXRs even when release data exists |

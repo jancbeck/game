@@ -65,6 +65,15 @@ func list(done: bool) -> Array:
 	return out
 
 
+## The entry written or closed last as {title, text}; {} when the journal is empty.
+func latest() -> Dictionary:
+	var best := {}
+	for e in entries.values():
+		if best.is_empty() or e.at > best.at:
+			best = e
+	return {} if best.is_empty() else {title = title(best.id), text = best.text}
+
+
 func to_dict() -> Dictionary:
 	return {entries = entries.duplicate(true), clock = _clock}
 

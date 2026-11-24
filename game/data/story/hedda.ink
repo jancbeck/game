@@ -26,7 +26,7 @@ Hedda. I cook. I've cooked for three commanders and buried two of them, and the 
 
 === hedda_rider ===
 Rider? What rider. I've been up to my elbows in pease since vespers. Did you see a rider? No. Then there wasn't one. # line:line_03
-Two bowls drying by the basin. A spoon still in one. She has not been eating alone. # skill:perception # passive:9
+Two bowls drying by the basin. A spoon still in one. She has not been eating alone. # skill:perception # passive:9 # line:skill_06
 -> hedda_hub
 
 === hedda_press ===

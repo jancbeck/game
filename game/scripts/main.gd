@@ -22,6 +22,8 @@
 ##   inventory_ui.gd  the satchel strip; quest_panel.gd: quest state under F1
 ##   skills.gd, journal.gd  the six skills and the checks against them, the journal's tasks
 ##   sheet_ui.gd      the character sheet (C) and the journal (J)
+##   menu_ui.gd       the title screen, the pause menu (Esc), new game, load and save, settings
+##   settings.gd, saves.gd, archetypes.gd   the player's settings, the save slots, the builds of a new game
 ##   perf.gd          F3 frame-time overlay; logs/perf.csv with 5 s windows and hitches
 extends Node
 
@@ -31,6 +33,9 @@ const Actions := preload("res://scripts/actions.gd")
 const Cursor := preload("res://scripts/cursor.gd")
 const Session := preload("res://scripts/session.gd")
 const Story := preload("res://scripts/story.gd")
+const Settings := preload("res://scripts/settings.gd")
+const Saves := preload("res://scripts/saves.gd")
+const MenuUI := preload("res://scripts/menu_ui.gd")
 
 const AMBIENT := Color(0.50, 0.56, 0.74)
 const AMBIENT_ENERGY := 2.0
@@ -70,6 +75,7 @@ var dialogue
 var inventory_ui
 var sheet_ui
 var quest_panel
+var menu                       # menu_ui.gd: title screen and pause menu
 var pad
 var clock := 0.0
 var paused_clock := false
@@ -78,7 +84,10 @@ var paused_clock := false
 func _ready() -> void:
 	Actions.install()
 	Cursor.apply()
+	Settings.apply()
+	DisplayServer.window_set_title(MenuUI.NAME)
 	var pending := Session.take_pending()
+	var show_title := MenuUI.wanted(pending)
 	data = SceneData.new(pending.get("location", ""))
 	session = Session.new()
 	session.name = "Session"
@@ -98,7 +107,7 @@ func _ready() -> void:
 	world.name = "World3D"
 	view.sv.add_child(world)
 	_setup_environment()
-	_setup_camera()
+	_setup_camera(show_title)
 
 	compositor = _module("compositor", "Compositor")
 	compositor.setup(data)
@@ -137,6 +146,7 @@ func _ready() -> void:
 	dialogue.setup(self, story)
 	audio = _node("audio", "Audio")
 	audio.setup(data, world, nav, compositor, rig)
+	audio.voice_probe = dialogue.voice_active
 	player.step.connect(audio.footstep)
 	portals.door.connect(audio.door)
 	_spawn_npcs()
@@ -145,6 +155,12 @@ func _ready() -> void:
 	portals.travel.connect(func(pt): interaction.door_to({id = pt.id, pos = pt.a, label = pt.label, target = pt.to}))
 	pad = _node("pad", "Pad")
 	pad.setup(self)
+	menu = MenuUI.new()
+	menu.name = "Menu"
+	add_child(menu)
+	menu.setup(self)
+	if show_title:
+		menu.open_title()
 	rig.settled.connect(_on_view_settled)
 	if data.scene.get("rain", true) == false:
 		set_rain(false)
@@ -168,6 +184,8 @@ func _ready() -> void:
 		add_child(preload("res://scripts/perf_check.gd").new())
 	elif "--ui-check" in OS.get_cmdline_user_args():
 		add_child(preload("res://scripts/ui_check.gd").new())
+	elif "--menu-check" in OS.get_cmdline_user_args():
+		add_child(preload("res://scripts/menu_check.gd").new())
 	elif "--char-check" in OS.get_cmdline_user_args():
 		add_child(preload("res://scripts/char_check.gd").new())
 	elif Array(OS.get_cmdline_user_args()).any(func(a): return a.begins_with("--release-shot=")):
@@ -243,7 +261,7 @@ func _setup_environment() -> void:
 	moon.look_at_from_position(Vector3.ZERO, d, Vector3.UP if absf(d.y) < 0.99 else Vector3.FORWARD)
 
 
-func _setup_camera() -> void:
+func _setup_camera(show_title: bool) -> void:
 	var c: Dictionary = data.scene.camera
 	cam = Camera3D.new()
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
@@ -259,10 +277,21 @@ func _setup_camera() -> void:
 	rig.name = "CameraRig"
 	add_child(rig)
 	var cfg: Dictionary = data.config.get("camera", {})
-	if "--no-intro" in OS.get_cmdline_user_args() or session.skip_intro:
+	if show_title:
+		cfg = cfg.merged({intro = true}, true)
+		data.config.camera = cfg
+	elif "--no-intro" in OS.get_cmdline_user_args() or session.skip_intro:
 		cfg = cfg.merged({intro = false}, true)
 		data.config.camera = cfg
 	rig.setup(data, cam, cfg)
+	if show_title:
+		rig.hold_intro()
+
+
+## New game: the build chosen on the title screen goes into the skills and the held intro plays.
+func begin_game(archetype: String, build: Dictionary) -> void:
+	skills.apply_build(archetype, build)
+	rig.begin_intro()
 
 
 func _on_view_settled() -> void:
@@ -365,6 +394,8 @@ func _process(delta: float) -> void:
 # ---------- input ----------
 
 func _unhandled_input(event: InputEvent) -> void:
+	if menu.is_open():
+		return
 	if event.is_action("highlight_all") and not (event is InputEventKey and event.echo):
 		interaction.set_tab(event.is_pressed())
 		return
@@ -391,10 +422,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		sheet_ui.toggle("journal")
 		return
 	if event.is_action_pressed("quick_save"):
-		inventory_ui.toast("Not in the middle of a conversation" if ui.is_open() else "Saved" if session.save() else "Could not save")
+		inventory_ui.toast("Not in the middle of a conversation" if ui.is_open() else "Saved" if session.save(Saves.QUICK) else "Could not save")
 		return
 	if event.is_action_pressed("quick_load"):
-		if not session.load_save():
+		if not session.load_save(Saves.QUICK):
 			inventory_ui.toast("Nothing to load")
 		return
 	if inventory_ui.is_open() or sheet_ui.is_open():

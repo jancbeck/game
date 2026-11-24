@@ -33,6 +33,7 @@ static func install() -> void:
 	_button("confirm", JOY_BUTTON_A)
 	_key("confirm", KEY_ENTER)
 	_key("confirm", KEY_KP_ENTER)
+	_key("confirm", KEY_SPACE)
 	_button("back", JOY_BUTTON_B)
 	_key("back", KEY_ESCAPE)
 	_button("highlight_all", JOY_BUTTON_LEFT_SHOULDER)

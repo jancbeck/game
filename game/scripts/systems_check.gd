@@ -1,12 +1,14 @@
 ## The headless check of the player-facing systems, run by smoke.gd after the game has started:
 ## the story advances on a choice, a hotspot runs its look knot, passive and active skill checks
-## and the journal behave (on the fixture story tests/checks.ink), a save round-trips position,
-## satchel, flags, skills, rolls and journal, the pad walks and selects, a change of location
-## keeps the state and puts the figure at the matching door, and a missing location fails without
-## leaving the world.
+## and the journal behave (on the fixture story tests/checks.ink), the builds of a new game reach
+## the skills, the dialogue column follows and reveals its lines and waits for the player when
+## auto-advance is off, a skill's clip ducks the ambience, settings persist, a slot save
+## round-trips position, satchel, flags, skills, rolls and journal, the pad walks and selects, a
+## change of location keeps the state and puts the figure at the matching door, a missing location
+## fails without leaving the world, and the title screen comes back.
 ##
-## Returns the problems found. It never touches the player's own save: Session.save_path points at
-## a scratch file.
+## Returns the problems found. It never touches the player's own saves or settings: Saves.dir and
+## Settings.path point at scratch files.
 extends RefCounted
 
 const Session := preload("res://scripts/session.gd")
@@ -14,28 +16,64 @@ const Locations := preload("res://scripts/locations.gd")
 const Cursor := preload("res://scripts/cursor.gd")
 const Story := preload("res://scripts/story.gd")
 const Skills := preload("res://scripts/skills.gd")
+const Ui := preload("res://scripts/ui.gd")
 const Dialogue := preload("res://scripts/dialogue.gd")
+const Saves := preload("res://scripts/saves.gd")
+const Settings := preload("res://scripts/settings.gd")
+
+const SCRATCH_SAVES := "user://saves_check"
+const SCRATCH_SETTINGS := "user://settings_check.json"
+const SCRATCH_CLIPS := "user://skill_check"
 
 var tree: SceneTree
 var problems: Array[String] = []
-var scratch := "user://save_check.json"
 
 
 func run(t: SceneTree) -> Array[String]:
 	tree = t
-	Session.save_path = scratch
+	Saves.dir = SCRATCH_SAVES
+	Settings.path = SCRATCH_SETTINGS
+	_scrub()
+	Settings.load_file()
+	Settings.set_value("text_speed", "instant")
 	Session.fade_s = 0.0
 	await _frames(2)
 	await _story_and_dialogue()
 	_quest()
 	await _skills_and_checks()
+	await _builds()
+	await _column()
+	await _voices()
+	_settings()
 	await _panels()
 	await _pad()
 	await _save_round_trip()
 	await _locations()
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(scratch))
-	Locations.overrides.clear()
+	await _title()
+	_clean()
 	return problems
+
+
+## Removes what the checks wrote and puts the real paths back.
+func _clean() -> void:
+	_scrub()
+	Locations.overrides.clear()
+	Saves.dir = "user://saves"
+	Settings.path = "user://settings.json"
+	Settings.load_file()
+	Dialogue.skill_dir = "res://assets/skills"
+
+
+## The scratch files, also those a crashed run left behind.
+func _scrub() -> void:
+	for slot in Saves.slot_ids():
+		Saves.delete(slot)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(SCRATCH_SAVES))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(SCRATCH_SETTINGS))
+	if DirAccess.dir_exists_absolute(SCRATCH_CLIPS):
+		for f in DirAccess.get_files_at(SCRATCH_CLIPS):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(SCRATCH_CLIPS + "/" + f))
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(SCRATCH_CLIPS))
 
 
 func main_node() -> Node:
@@ -356,6 +394,142 @@ func _pad() -> void:
 	await _frames(2)
 
 
+# ---------- builds, the column, voices, settings ----------
+
+## A build lands in the skills and the save; the custom points cannot be overspent; Begin plays the game.
+func _builds() -> void:
+	var m := main_node()
+	var arch = m.session.archetypes
+	var sk = m.skills
+	expect(arch.defs.size() >= 3, "data/archetypes.json offers fewer than three builds")
+	for d in arch.defs:
+		expect(arch.valid(d.skills), "archetype %s: %s" % [d.id, "; ".join(arch.problems(d.skills))])
+	var before: Dictionary = sk.to_dict()
+	var pick: Dictionary = arch.defs[0]
+	sk.apply_build(pick.id, pick.skills)
+	expect(sk.ids().all(func(id): return sk.value(id) == int(pick.skills[id])) and sk.archetype == pick.id, "a build did not reach the skills")
+	var again := Skills.new()
+	again.load_defs("data/skills.json")
+	again.from_dict(JSON.parse_string(JSON.stringify(sk.to_dict())))
+	expect(again.archetype == pick.id and again.value("logic") == int(pick.skills.logic), "a build was lost in the save")
+	# the custom screen: every slider to the top spends the twelve points and no more
+	m.menu.open_title()
+	m.menu._show("new_game")
+	m.menu._pick_build("custom")
+	expect(m.menu._begin.disabled, "Begin is open before the points are spent")
+	for id in sk.ids():
+		m.menu._sliders[id].value = 5
+	expect(arch.left(m.menu.build) == 0 and arch.valid(m.menu.build) and not m.menu._begin.disabled, "the custom build overspent or Begin stayed shut")
+	m.menu._begin_game()
+	expect(sk.archetype == "custom" and sk.value("perception") == 5 and sk.value("composure") == 1, "Begin did not give the custom build to the skills")
+	await _frames(2)
+	# every screen builds and has something to focus
+	m.menu.close()
+	m.menu.open_title()
+	m.menu.save_slot = "slot_1"
+	for id in ["settings", "save", "save_name", "confirm_title", "confirm_quit", "load", "new_game"]:
+		m.menu._show(id)
+		expect(m.menu.panel.visible and not m.menu.column.visible and m.menu._first != null, "the %s screen did not build" % id)
+	# the settings screen: a row steps its setting, a slider moves a volume and its bus
+	m.menu._show("settings")
+	var rows: Array = m.menu.panel.find_children("*", "Button", true, false)
+	var sliders: Array = m.menu.panel.find_children("*", "HSlider", true, false)
+	expect(rows.size() == 5 and sliders.size() == 4, "the settings screen is missing rows (%d buttons, %d sliders)" % [rows.size(), sliders.size()])
+	rows[0].pressed.emit()
+	expect(Settings.get_value("text_speed") == "fast", "a settings row did not step to its next value")
+	Settings.set_value("text_speed", "instant")
+	sliders[0].value = 50
+	expect(is_equal_approx(Settings.volume("master"), 0.5) and absf(AudioServer.get_bus_volume_db(0) - linear_to_db(0.5)) < 0.1, "the master slider did not reach the Master bus")
+	sliders[0].value = 100
+	sliders[2].value = 50
+	expect(absf(AudioServer.get_bus_volume_db(AudioServer.get_bus_index("Ambience")) - m.audio._zoom_db - m.audio.duck_db - linear_to_db(0.5)) < 0.1, "the ambience slider did not reach the Ambience bus")
+	sliders[2].value = 100
+	m.menu.close()
+	m.menu.open_pause()
+	expect(m.menu.mode == "pause" and m.menu.column.visible and m.menu.column.get_child_count() >= 6, "the pause menu did not open")
+	m.menu.close()
+	sk.from_dict(before)
+
+
+## The log follows its newest line, the newest line appears at the text speed, and with
+## auto-advance off every line waits for the player.
+func _column() -> void:
+	var m := main_node()
+	var ui = m.ui
+	ui.begin_conversation(null)
+	for i in 40:
+		ui.say("Marl", "Line %d of a long talk, long enough to wrap across the column and take some room in it." % i)
+	var bar: VScrollBar = ui.log_text.get_v_scroll_bar()
+	expect(await _within(func(): return bar.max_value > bar.page + 10.0 and ui.at_end(), 3.0), "a long log does not scroll to its newest line")
+	expect(Ui.faded(Ui.INK, 0).v > Ui.faded(Ui.INK, 3).v + 0.1, "older lines are not dimmer than the newest")
+	Settings.set_value("text_speed", "slow")
+	ui.say("Marl", "A line that appears letter by letter.")
+	expect(ui.revealing() and ui.log_text.visible_characters < ui.log_text.get_total_character_count(), "the newest line did not start hidden")
+	ui.finish_reveal()
+	expect(not ui.revealing() and ui.log_text.visible_characters == -1, "finish_reveal left text hidden")
+	Settings.set_value("text_speed", "instant")
+	ui.close()
+	# auto-advance off: the first line shows, the next two come one press each, then the responses
+	var sk = m.skills
+	var kept: Dictionary = sk.to_dict()
+	sk.set_value("empathy", 5)
+	sk.set_value("stonework", 5)
+	Settings.set_value("auto_advance", false)
+	var d := fixture_dialogue(m)
+	ui.begin_conversation(null)
+	d._begin("showcase", "marl", "")
+	expect(await _within(func(): return "wipes his hands" in ui.log_text.text, 3.0), "the first line did not show")
+	await tree.create_timer(0.8).timeout
+	expect(not "lying about" in ui.log_text.text and not ui.option.visible, "the second line came without the player's go-ahead")
+	d.advance()
+	expect(await _within(func(): return "lying about" in ui.log_text.text, 3.0), "advance did not bring the next line")
+	d.advance()
+	expect(await _within(func(): return "older than his oath" in ui.log_text.text, 3.0), "advance did not bring the line after")
+	expect(await _within(func(): return ui.option.visible, 3.0), "the responses did not follow the last line")
+	Settings.set_value("auto_advance", true)
+	ui.close()
+	d.queue_free()
+	sk.from_dict(kept)
+
+
+## `# line:<clip>` on a skill plays assets/skills/<clip>.wav and ducks the ambience for as long as it lasts.
+func _voices() -> void:
+	var m := main_node()
+	DirAccess.make_dir_recursive_absolute(SCRATCH_CLIPS)
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = 8000
+	var pcm := PackedByteArray()
+	pcm.resize(8000 * 2 * 6 / 10)
+	wav.data = pcm
+	wav.save_to_wav(SCRATCH_CLIPS + "/ping.wav")
+	Dialogue.skill_dir = SCRATCH_CLIPS
+	expect(m.dialogue._start_skill_voice("nothing") == 0.0 and not m.dialogue.voice_active(), "a missing skill clip was played")
+	var length: float = m.dialogue._start_skill_voice("ping")
+	expect(length > 0.5 and m.dialogue.voice_active(), "a skill's clip did not play")
+	expect(await _within(func(): return m.audio.duck_db < -4.0, 2.0), "the ambience did not duck under a skill's voice")
+	expect(await _within(func(): return not m.dialogue.voice_active() and m.audio.duck_db > -0.5, 4.0), "the ambience did not come back after the voice")
+	expect(AudioServer.get_bus_index("Voice") >= 0, "there is no Voice bus")
+
+
+## Settings written to their file come back, land on the buses, and refuse a wrong kind of value.
+func _settings() -> void:
+	Settings.set_value("voice", 0.4)
+	Settings.set_value("text_speed", "slow")
+	Settings.set_value("auto_advance", false)
+	Settings.set_value("hints", "pad")
+	Settings.load_file()
+	expect(is_equal_approx(Settings.volume("voice"), 0.4) and Settings.chars_per_second() == 30.0 and not Settings.auto_advance() and Settings.pad_hints(false), "settings did not come back from their file")
+	Settings.apply()
+	var i := AudioServer.get_bus_index("Voice")
+	expect(i >= 0 and absf(AudioServer.get_bus_volume_db(i) - linear_to_db(0.4)) < 0.1, "the voice volume is not on the Voice bus")
+	Settings.set_value("voice", "loud")
+	Settings.set_value("text_speed", "ludicrous")
+	expect(is_equal_approx(Settings.volume("voice"), 0.4) and Settings.get_value("text_speed") == "slow", "a setting took a value of the wrong kind")
+	Settings.values = Settings.defaults()
+	Settings.apply()
+
+
 # ---------- save and load ----------
 
 func _save_round_trip() -> void:
@@ -371,7 +545,11 @@ func _save_round_trip() -> void:
 	m.journal.update("open_task", "Look in the hay.")
 	m.journal.update("closed_task", "Ask the cook.")
 	m.journal.finish("closed_task")
-	expect(m.session.save(), "the save could not be written")
+	expect(m.session.save("slot_1", "Round trip"), "the save could not be written")
+	expect(m.session.save(Saves.QUICK), "the quick save could not be written")
+	var listed: Array = Saves.entries().filter(func(e): return e.slot == "slot_1")
+	expect(listed.size() == 1 and listed[0].name == "Round trip" and listed[0].location == "courtyard" and listed[0].when.length() == 16 and "Ask the cook" in Saves.quest_line(listed[0]), "the save list does not say where, when and what the task was")
+	expect(Saves.latest().slot == Saves.QUICK and Saves.entries().size() == 2, "the newest save is not the one written last")
 	m.player.global_position = m.nav.nav_point(Vector3(-5.0, 0.0, 4.0))
 	m.inventory.remove("tally_stick")
 	m.quest.set_flag("check_flag", 0)
@@ -379,7 +557,7 @@ func _save_round_trip() -> void:
 	m.skills.set_value("logic", 1)
 	m.skills.rolls.clear()
 	m.journal.entries.clear()
-	expect(m.session.load_save(), "the save could not be read back")
+	expect(m.session.load_save("slot_1"), "the save could not be read back")
 	var n = await _next_main(m)
 	expect(n != null, "loading did not rebuild the world")
 	if n == null:
@@ -420,7 +598,7 @@ func _locations() -> void:
 	expect(n.npc_by_id("marl") == null and n.npc_by_id("hedda") != null, "the cookhouse does not hold Hedda alone")
 	expect(n.inventory.has("tally_stick") and n.quest.get_flag("check_flag") == 7, "the state did not travel")
 	expect(n.session.visited.has("courtyard") and n.session.visited.has("cookhouse"), "visited places were not kept")
-	expect(FileAccess.file_exists(scratch), "no autosave after a change of location")
+	expect(Saves.has(Saves.AUTO), "no autosave after a change of location")
 	await _frames(60)
 	# back out: the courtyard's cookhouse door leads here, so the figure stands at it
 	expect(n.session.travel("courtyard", "door"), "travel back to the courtyard failed")
@@ -431,6 +609,28 @@ func _locations() -> void:
 	var door: Vector3 = back.nav.exits.filter(func(e): return e.target == "cookhouse")[0].pos
 	expect(back.player.global_position.distance_to(door) < 2.5, "the figure did not arrive at the cookhouse door (%s, door %s)" % [back.player.global_position, door])
 	expect(back.npc_by_id("marl") != null, "Marl is not back in the courtyard")
+
+
+## "Quit to title" builds the world again with the title screen over it and the intro held.
+func _title() -> void:
+	var m = main_node()
+	expect(m.session.to_title(), "to_title was refused")
+	var n = await _next_main(m)
+	expect(n != null and n.menu.is_open() and n.menu.mode == "title" and n.rig.held and n.ui.busy, "the title screen did not come up")
+	if n == null:
+		return
+	expect(n.menu.screen == "title" and n.menu.column.get_child_count() > 4, "the title screen has no menu")
+	n.menu._show("load")
+	expect(n.menu.panel.visible and not n.menu.column.visible, "the load screen is not showing")
+	# New game from the title: the build goes to the skills and the held intro plays from its wide view
+	n.menu._show("new_game")
+	n.menu._pick_build("level")
+	var held_zoom: float = n.rig.zoom
+	n.menu._begin_game()
+	expect(not n.rig.held and n.rig.in_intro() and n.rig.zoom < 0.6 and absf(n.rig.zoom - held_zoom) < 0.01, "Begin did not let the held intro play from its wide view")
+	expect(n.skills.archetype == "level" and n.skills.value("composure") == 3, "the title's build did not reach the skills")
+	n.menu.close()
+	expect(not n.menu.is_open() and not n.ui.busy, "closing the menu left the game blocked")
 
 
 ## The main node that replaces `old` after a load or a change of location.

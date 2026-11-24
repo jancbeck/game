@@ -12,8 +12,12 @@
 ##
 ## A skill speaks with `# skill:<id>`; with `# passive:<number or difficulty name>` as well the line
 ## is heard only when the skill + 6 reaches the number. `# line:<clip>` on such a line plays
-## assets/skills/<id>/<clip>.wav. `# journal:<task>:<text>` writes the journal, `# journal_done:<task>`
-## closes a task.
+## assets/skills/<clip>.wav, one folder for every skill, on the Voice bus; the ambience ducks while
+## it plays. `# journal:<task>:<text>` writes the journal, `# journal_done:<task>` closes a task.
+##
+## Lines follow each other on their own (settings.gd: auto-advance), each after the last has been
+## spoken and its text has appeared (the text speed); with auto-advance off every line waits for
+## the player's confirm or click (`advance()`).
 ##
 ## A choice can carry a check, written inside its brackets: `+ [Press him #check:authority:12:white]`
 ## (skill, difficulty as number or name, "white" or "red", optionally the flag whose being set lets a
@@ -27,8 +31,12 @@
 extends Node
 
 const SceneData := preload("res://scripts/scene_data.gd")
+const Settings := preload("res://scripts/settings.gd")
 
 const BEAT_S := 0.25         # pause after a line without a voice
+
+## Where `# line:<clip>` on a skill finds its clip; checks point it at a scratch folder.
+static var skill_dir := "res://assets/skills"
 
 var main
 var story
@@ -42,13 +50,17 @@ var _pending := {}           # the check of the choice just taken, for the roll 
 var _hold := 0.0
 var _voice = null            # npc.gd whose clip is playing
 var _skill_voice: AudioStreamPlayer
+var _skill_until := 0        # when the skill's clip ends (ms); the Dummy audio driver never reports it
+var _gated := false          # auto-advance is off: the line is read, the next waits for the player
 
 
 func setup(m, s) -> void:
 	main = m
 	story = s
 	main.ui.closed.connect(_on_closed)
+	main.ui.advance_requested.connect(advance)
 	_skill_voice = AudioStreamPlayer.new()
+	_skill_voice.bus = "Voice"
 	add_child(_skill_voice)
 	if story.ok():
 		story.bind("give_item", self, "ext_give_item")
@@ -88,6 +100,7 @@ func _begin(knot: String, speaker: String, narrator: String) -> void:
 	_narrator = narrator
 	_timeline.clear()
 	_hold = 0.0
+	_gated = false
 	main.ui.set_options_visible(false)
 	story.goto(knot)
 	_pump()
@@ -153,14 +166,20 @@ func _journal_tags(line: Dictionary) -> Array:
 func _process(delta: float) -> void:
 	if not active or _timeline.is_empty():
 		return
-	var next_is_options: bool = _timeline[0].kind == "options"
-	if not next_is_options:
+	var kind: String = _timeline[0].kind
+	if kind != "options":
+		if main.ui.revealing():
+			return
 		if _hold > 0.0:
 			_hold -= delta
 			return
 		if _voice != null and _voice.is_speaking():
 			return
+		if _gated and kind in ["line", "skill", "roll"]:
+			return
 	_play(_timeline.pop_front())
+	if kind in ["line", "skill", "roll"]:
+		_gated = not Settings.auto_advance()
 
 
 func _play(e: Dictionary) -> void:
@@ -180,7 +199,7 @@ func _play(e: Dictionary) -> void:
 			_voice = null
 			_hold = BEAT_S
 			if e.tags.has("line"):
-				_hold = maxf(_hold, _start_skill_voice(id, e.tags.line))
+				_hold = maxf(_hold, _start_skill_voice(e.tags.line))
 		"roll":
 			_log_roll(e.roll)
 			_voice = null
@@ -204,11 +223,31 @@ func waiting() -> bool:
 	return active and _timeline.any(func(e): return e.kind != "options")
 
 
+## True while a person's clip or a skill's clip is playing (the ambience ducks under it).
+func voice_active() -> bool:
+	return (_voice != null and _voice.is_speaking()) or Time.get_ticks_msec() < _skill_until
+
+
+## The player's confirm or click on the column: with auto-advance off the first press shows the
+## rest of a line that is still appearing and the next goes on; otherwise it goes on at once.
+func advance() -> void:
+	if not waiting():
+		return
+	if not Settings.auto_advance() and main.ui.revealing():
+		main.ui.finish_reveal()
+		return
+	skip()
+
+
+## Cuts off the voice and the text still appearing and lets the next line come.
 func skip() -> void:
 	if _voice != null:
 		_voice.stop_speaking()
 	_skill_voice.stop()
+	_skill_until = 0
 	_hold = 0.0
+	_gated = false
+	main.ui.finish_reveal()
 
 
 func _choose(i: int) -> void:
@@ -293,9 +332,9 @@ func _log_roll(rec: Dictionary) -> void:
 		main.ui.RED_CHECK if rec.kind == "red" else main.ui.WHITE_CHECK, detail)
 
 
-## Plays assets/skills/<skill>/<clip>.wav; returns its length (0 when there is no such clip).
-func _start_skill_voice(skill: String, clip: String) -> float:
-	var path := SceneData.abs_path("assets/skills/%s/%s.wav" % [skill, clip])
+## Plays assets/skills/<clip>.wav; returns its length (0 when there is no such clip).
+func _start_skill_voice(clip: String) -> float:
+	var path := "%s/%s.wav" % [skill_dir, clip]
 	if not FileAccess.file_exists(path):
 		return 0.0
 	var stream := AudioStreamWAV.load_from_file(path)
@@ -303,6 +342,7 @@ func _start_skill_voice(skill: String, clip: String) -> float:
 		return 0.0
 	_skill_voice.stream = stream
 	_skill_voice.play()
+	_skill_until = Time.get_ticks_msec() + int(stream.get_length() * 1000.0)
 	return stream.get_length()
 
 
@@ -312,7 +352,9 @@ func _on_closed() -> void:
 	_voice = null
 	_hold = 0.0
 	_pending = {}
+	_gated = false
 	_skill_voice.stop()
+	_skill_until = 0
 
 
 # ---------- what the story can call ----------

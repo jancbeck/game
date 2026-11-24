@@ -22,6 +22,7 @@ var difficulties: Array = []    # [{name, dc}] easiest first
 var values := {}                # id -> current value
 var rolls := {}                 # key -> {skill, dc, kind, success, dice, total, value, flag, attempts}
 var dice_seed := 0
+var archetype := ""             # the build the game began with (data/archetypes.json); "" when none was chosen
 
 
 func load_defs(path: String) -> void:
@@ -75,6 +76,14 @@ func set_value(id: String, v: int) -> void:
 
 func add(id: String, n: int) -> void:
 	set_value(id, value(id) + n)
+
+
+## Starts the game from a build ({skill id: value}, see archetypes.gd); `id` is its archetype
+## ("custom" for one the player spent the points on). A skill the build leaves out keeps its value.
+func apply_build(id: String, build: Dictionary) -> void:
+	for sid in build:
+		set_value(sid, clampi(int(build[sid]), 1, 5))
+	archetype = id
 
 
 # ---------- difficulties ----------
@@ -170,7 +179,7 @@ func roll(key: String, skill: String, dc: int, kind: String, flag_now := false) 
 # ---------- the save ----------
 
 func to_dict() -> Dictionary:
-	return {seed = dice_seed, values = values.duplicate(), rolls = rolls.duplicate(true)}
+	return {seed = dice_seed, archetype = archetype, values = values.duplicate(), rolls = rolls.duplicate(true)}
 
 
 ## JSON has one number type; the integers come back as integers. A skill the save does not know
@@ -179,6 +188,7 @@ func from_dict(d: Dictionary) -> void:
 	if d.is_empty():
 		return
 	dice_seed = int(d.get("seed", dice_seed))
+	archetype = str(d.get("archetype", ""))
 	for id in d.get("values", {}):
 		if values.has(id):
 			values[id] = int(d.values[id])

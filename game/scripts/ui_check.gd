@@ -1,7 +1,8 @@
 ## Check run for the interface, with a window: the satchel with an item and its notice and the F1
 ## quest panel, the pad's selection label on a hotspot, a conversation with the first response
-## highlighted for the pad, the character sheet and the journal, and a conversation of skill voices
-## and check options (fresh, failed and locked, passed). Saves screenshots to game/shots/.
+## highlighted for the pad, the character sheet and the journal, a conversation of skill voices
+## and check options (fresh, failed and locked, passed), and a long log whose older lines fade
+## above the newest one with the chances in bold. Saves screenshots to game/shots/.
 ##   Godot --path game --audio-driver Dummy -- --no-intro --ui-check
 extends Node
 
@@ -72,6 +73,8 @@ func _skills(m: Node) -> void:
 	m.ui._pick(2)
 	await get_tree().create_timer(2.0).timeout
 	await _shot("ui_checks_rolled")
+	m.ui.close()
+	await _long_log(m)
 
 
 func _shot(name: String) -> void:
@@ -79,3 +82,33 @@ func _shot(name: String) -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://shots"))
 	get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path("res://shots/%s.png" % name))
 	print("shot ", name)
+
+
+## A long talk: the newest line at full brightness, older ones fading upward, and check options below.
+func _long_log(m: Node) -> void:
+	var ui = m.ui
+	ui.begin_conversation(m.npcs[0]._idle)
+	for l in [
+		["Sergeant Marl", "Another one through the gate after dark. Either you're lost, or somebody sent you to count our spears."],
+		["You", "Who are you?"],
+		["Sergeant Marl", "Sergeant Marl. Thirty-one winters on this rock, and the rock is winning."],
+		["You", "What is this place?"],
+		["Sergeant Marl", "A gate, a wall, and eleven men who argue about the soup. We watch the road north. The road has done nothing interesting since the old king died."],
+		["You", "Why do you keep the bell under your roof?"],
+		["Sergeant Marl", "The last man who kept that bell in the rain let it rust silent. Ring it once for a rider, twice for trouble. Three times, and I'll want to know who taught you to count."],
+	]:
+		ui.say(l[0], l[1])
+	ui.say_skill(m.skills.skill_name("authority"), m.skills.color_of("authority"), "Medium: Success", ui.WHITE_CHECK,
+		"He has not stood up. A sergeant who stays seated is telling you exactly what he thinks of you.")
+	ui.say("Sergeant Marl", "Mind how you go. The stairs are slick, and the lamp on the second landing has been out since the thaw.")
+	ui.set_options([
+		"Is there anything I can do?",
+		{text = "Press him until he gives way.", tag = "Bearing · Challenging 12 · 17%", tag_color = ui.WHITE_CHECK, locked = false},
+		{text = "Order him to open the stores.", tag = "Bearing · Formidable 13 · 8% · one try", tag_color = ui.RED_CHECK, locked = false},
+		{text = "Count the spears on the rack.", tag = "Tally · Medium 10 · 72%", tag_color = ui.WHITE_CHECK, locked = false},
+		"[Leave.]",
+	], Callable())
+	ui.set_options_visible(true)
+	await get_tree().create_timer(2.5).timeout
+	await _shot("ui_long_log")
+	ui.close()

@@ -6,9 +6,11 @@
 ## of location fades out, puts everything that must survive into a dictionary, and builds main.gd
 ## again from it. A save is that dictionary in user://save.json, so F9 and a door are one path.
 ##
-## Save file: {version, location, player {pos, yaw}, inventory {id: n}, vars {flag: value},
-## visited {location: true}, ink "<Ink state json>", skills {seed, values, rolls}, journal {entries}}. A location change drops `player` and adds
+## Save file (saves.gd keeps the slots): {version, location, player {pos, yaw}, inventory {id: n},
+## vars {flag: value}, visited {location: true}, ink "<Ink state json>", skills {seed, archetype,
+## values, rolls}, journal {entries}, meta}. A location change drops `player` and adds
 ## spawn {from, via}: the player arrives at the door of the new location that leads back to `from`.
+## A change to the title screen is the dictionary {title: true}.
 extends Node
 
 const SceneData := preload("res://scripts/scene_data.gd")
@@ -17,12 +19,12 @@ const Inventory := preload("res://scripts/inventory.gd")
 const Quest := preload("res://scripts/quest.gd")
 const Skills := preload("res://scripts/skills.gd")
 const Journal := preload("res://scripts/journal.gd")
+const Archetypes := preload("res://scripts/archetypes.gd")
+const Saves := preload("res://scripts/saves.gd")
 
 const VERSION := 1
 const PENDING_KEY := "game_pending_state"
 
-## Where F5 and the autosave write; checks point it elsewhere so they never touch the real save.
-static var save_path := "user://save.json"
 static var fade_s := 0.45
 
 var main
@@ -31,6 +33,7 @@ var inventory
 var quest
 var skills
 var journal
+var archetypes                # archetypes.gd: the builds a new game offers
 var visited := {}
 var skip_intro := false       # a world built from a save or a door starts at zoom 1
 var traveling := false
@@ -59,6 +62,8 @@ func setup(m, data: SceneData, pending: Dictionary) -> void:
 	skills = Skills.new()
 	skills.load_defs(data.config.get("skills", "data/skills.json"))
 	skills.from_dict(pending.get("skills", {}))
+	archetypes = Archetypes.new()
+	archetypes.load_file(data.config.get("archetypes", "data/archetypes.json"), skills.ids())
 	journal = Journal.new()
 	journal.load_titles(data.config.get("journal", "data/journal.json"))
 	journal.from_dict(pending.get("journal", {}))
@@ -125,7 +130,7 @@ func arrive() -> void:
 		player.face(look)
 	placed = true
 	if _autosave:
-		save()
+		save(Saves.AUTO)
 	if _fade_in:
 		await get_tree().create_timer(0.3).timeout
 		await main.ui.fade_to(0.0, 0.8)
@@ -162,27 +167,42 @@ func capture() -> Dictionary:
 
 # ---------- save and load ----------
 
-func save(path := "") -> bool:
-	path = path if path != "" else save_path
-	var f := FileAccess.open(path, FileAccess.WRITE)
-	if f == null:
-		push_error("cannot write %s (error %d)" % [path, FileAccess.get_open_error()])
-		return false
-	f.store_string(JSON.stringify(capture(), "\t"))
-	return true
+## Writes the game to a slot of saves.gd: `quick` (F5), `auto`, or one of the named slots.
+func save(slot := Saves.QUICK, save_name := "") -> bool:
+	var d := capture()
+	d.meta = _meta(slot, save_name)
+	return Saves.write(slot, d)
+
+
+## What the lists show about a save: where, when, and the task written last.
+func _meta(slot: String, save_name: String) -> Dictionary:
+	var m := Saves.stamp()
+	m.slot = slot
+	m.name = save_name
+	m.location = location
+	m.quest = journal.latest()
+	return m
 
 
 ## Reads a save and rebuilds the world from it (after a fade). False when there is nothing usable.
-func load_save(path := "") -> bool:
-	path = path if path != "" else save_path
-	if traveling or not FileAccess.file_exists(path):
+func load_save(slot := Saves.QUICK) -> bool:
+	if traveling:
 		return false
-	var d = JSON.parse_string(FileAccess.get_file_as_string(path))
-	if not d is Dictionary or int(d.get("version", 0)) != VERSION or not Locations.exists(main.data.config, str(d.get("location", ""))):
-		push_warning("%s is not a usable save" % path)
+	var d := Saves.read(slot)
+	if d.is_empty() or int(d.get("version", 0)) != VERSION or not Locations.exists(main.data.config, str(d.get("location", ""))):
+		push_warning("save '%s' is not usable" % slot)
 		return false
+	d.erase("meta")
 	d.fade_in = true
 	_go(d)
+	return true
+
+
+## Fades out and rebuilds the world as the title screen.
+func to_title() -> bool:
+	if traveling:
+		return false
+	_go({title = true, fade_in = true})
 	return true
 
 

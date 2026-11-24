@@ -189,3 +189,11 @@ Garments: `skin.forearms`, tunic `sleeves: "elbow"`, `hem_above_ankle`, `apron`,
 (`amplitude`, `rate`), `walk`, `rest` (lying); extra clip names are exported. CMU clips in use:
 07_01 walk, 18_08 idle/talk, 77_02 idle, 79_13 stir, 77_18 sleep. The recipe keys are in the
 `characters/build_human.py` docstring.
+
+## Inner voices
+
+One designed narrator speaks every skill line (`characters/narrator/`, voice `narrator`). Tag a
+skill line `# line:skill_NN`; row NN of `characters/narrator/lines.txt` is its text with a tone
+tag per skill. Render with `scripts/character.py narrator voice pick`, then copy
+`final/line_NN.wav` to `game/assets/skills/skill_NN.wav` (high-pass 70 Hz, loudnorm -18 LUFS, no
+room treatment: it is a voice inside the head).

@@ -17,6 +17,7 @@ var _checking := false
 
 
 func _initialize() -> void:
+	preload("res://scripts/menu_ui.gd").enabled = false      # the checks play the world, not the title
 	var packed: PackedScene = load("res://main.tscn")
 	if packed == null:
 		printerr("SMOKE cannot load res://main.tscn")

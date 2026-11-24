@@ -14,7 +14,7 @@ A young man asleep on the boards in a wet cloak, a satchel under his head. Someb
 { rider >= 5: He sleeps on, one hand on the empty satchel. # speaker:narrator }
 { rider >= 5: -> END }
 He sleeps curled on the boards, a wet cloak over him, the satchel under his head like a pillow. # speaker:narrator
-The strap is loose. One hand rests on the buckle, not holding it. # skill:perception # passive:8
+The strap is loose. One hand rests on the buckle, not holding it. # skill:perception # passive:8 # line:skill_13
 + [Ease the letter out of the satchel. #check:composure:10:red] -> tam_slip
 + [\[Wake him.\]] -> tam_wake
 + [\[Let him sleep.\]] -> END
@@ -55,12 +55,12 @@ Tam sits with his back to the door, hugging his knees, watching you. # speaker:n
 === tam_seal ===
 ~ knows_ford = true
 It was broken at the ford. A man in a grey ferryman's cloak held my satchel while I watered the horse. When he gave it back, the wax was split. # line:line_02
-A ferryman at a ford, with time enough to read a letter. The fords belong to the Wardens of the Three Waters. So does that seal. # skill:logic # passive:10
+A ferryman at a ford, with time enough to read a letter. The fords belong to the Wardens of the Three Waters. So does that seal. # skill:logic # passive:10 # line:skill_14
 -> tam_hub
 
 === tam_hedda ===
 Please, don't tell the sergeant. Aunt Hedda tied the bell for me. If anyone hangs for it, let it be me and not her. # line:line_03
-He means it. He also hopes you will not take him up on it. # skill:empathy # passive:8
+He means it. He also hopes you will not take him up on it. # skill:empathy # passive:8 # line:skill_15
 -> tam_hub
 
 === tam_give ===

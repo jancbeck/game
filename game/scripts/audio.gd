@@ -11,7 +11,10 @@
 ## config.json -> audio {rain, fire, fire_group, room, crows} keeps the loops; fire_group is the id of
 ## a light group, or a list of ids of which the location's first one anchors the fire loop.
 ##
-## Two buses: "Ambience" (rain bed, fire loop) and "Sfx" (everything else). The zoom moves the
+## Three buses under Master: "Ambience" (rain bed, fire loop), "Voice" (people and the skills'
+## clips) and "Sfx" (everything else); settings.gd sets the volumes the player chose. The ambience
+## ducks a few dB while a voice plays (`voice_probe`), and its bus volume is the zoom's, the duck
+## and the player's setting added up. The zoom moves the
 ## ear: the rain and ambience are distant in the wide view (quieter, darker) and close at zoom 2
 ## (louder, brighter); positional sounds are heard from a point that backs away from the figure as
 ## the view widens. No reverb: the courtyard is open to the sky, the recordings carry their own
@@ -19,6 +22,11 @@
 extends Node
 
 const SceneData := preload("res://scripts/scene_data.gd")
+const Settings := preload("res://scripts/settings.gd")
+
+const DUCK_DB := -8.0           # the ambience under a voice
+const DUCK_ATTACK_S := 0.15     # time to reach the full duck
+const DUCK_RELEASE_S := 0.7     # time to come back
 
 var sounds := {}
 var levels := {}
@@ -40,6 +48,9 @@ var interior := false
 var room: AudioStreamPlayer       # the room tone of an interior
 var fire_player: AudioStreamPlayer3D
 var last_step := ""             # surface of the last footstep (for checks)
+var voice_probe := Callable()   # () -> bool: a voice is playing (main.gd sets it to the dialogue's)
+var duck_db := 0.0              # how far the ambience is pulled down now (0 to DUCK_DB)
+var _zoom_db := 0.0             # the ambience bus level the zoom asks for
 
 
 func setup(data: SceneData, world3d: Node3D, navigation, comp, camera_rig) -> void:
@@ -141,7 +152,7 @@ func _room_tone() -> AudioStreamWAV:
 
 
 func _setup_buses() -> void:
-	for name in ["Ambience", "Sfx"]:
+	for name in ["Ambience", "Voice", "Sfx"]:
 		if AudioServer.get_bus_index(name) == -1:
 			AudioServer.add_bus()
 			AudioServer.set_bus_name(AudioServer.bus_count - 1, name)
@@ -153,6 +164,7 @@ func _setup_buses() -> void:
 	_lp = AudioEffectLowPassFilter.new()
 	_lp.cutoff_hz = 12000.0
 	AudioServer.add_bus_effect(_amb_bus, _lp)
+	Settings.apply()
 
 
 func _wav(path: String, loop := false) -> AudioStreamWAV:
@@ -234,13 +246,22 @@ func door(sound: String, action: String, pos: Vector3) -> void:
 
 # ---------- per frame ----------
 
+## The ambience bus: the zoom's level, the duck under a voice and the player's volume.
+func refresh() -> void:
+	AudioServer.set_bus_volume_db(_amb_bus, _zoom_db + duck_db + Settings.db("ambience"))
+
+
 func update(player_pos: Vector3, cam_basis: Basis) -> void:
 	var z: float = rig.zoom
 	# 0 at zoom 0.5, 0.5 at zoom 1, 1 at zoom 2 (log scale)
 	var u := clampf((log(z) / log(2.0) + 1.0) * 0.5, 0.0, 1.0)
 	var near := u * 2.0 - 1.0          # -1 wide, 0 main, +1 close
-	var bed_db := 6.0 * near if near < 0.0 else 2.5 * near
-	AudioServer.set_bus_volume_db(_amb_bus, bed_db)
+	_zoom_db = 6.0 * near if near < 0.0 else 2.5 * near
+	var speaking: bool = voice_probe.is_valid() and voice_probe.call()
+	var target := DUCK_DB if speaking else 0.0
+	var seconds := DUCK_ATTACK_S if target < duck_db else DUCK_RELEASE_S
+	duck_db = move_toward(duck_db, target, absf(DUCK_DB) / seconds * get_process_delta_time())
+	refresh()
 	_lp.cutoff_hz = exp(lerpf(log(2600.0), log(12000.0), clampf(near + 1.0, 0.0, 1.0))) if near < 0.0 else lerpf(12000.0, 20000.0, near)
 	# the ear backs away from the figure along the camera axis as the view widens
 	var back := lerpf(16.0, 5.0, clampf(near + 1.0, 0.0, 1.0)) if near < 0.0 else lerpf(5.0, 0.5, near)

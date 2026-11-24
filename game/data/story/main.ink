@@ -30,6 +30,10 @@ VAR letter_outcome = ""
 VAR tam_woken = false
 VAR knows_ford = false
 VAR tam_wants_commander = false
+// The commander (commander.ink)
+VAR commander_met = false
+VAR letter_delivered = false
+VAR player_claim = ""
 
 -> END
 
@@ -37,6 +41,7 @@ INCLUDE marl.ink
 INCLUDE hedda.ink
 INCLUDE quest.ink
 INCLUDE tam.ink
+INCLUDE commander.ink
 
 // The game binds these (scripts/story.gd). The bodies are for testing in Inky.
 EXTERNAL give_item(item)

@@ -6,6 +6,9 @@
 ## frame around an object. Depth stays valid at every zoom: the camera only moves across its own
 ## axis, so the frame's depth along that axis does not change.
 ##
+## The title screen holds the intro at its wide view (`hold_intro`), where it drifts by a few percent
+## and back; `begin_intro` lets the ease start from wherever the drift has got to.
+##
 ## Motion: the intro eases the zoom from 0.5 to 1 over intro_s with a quintic ease in and out;
 ## focus() and release() then move zoom (in log space) and centre with a critically damped spring,
 ## which can be retargeted halfway without a jolt.
@@ -38,6 +41,11 @@ var intro_s := 7.0
 var intro_from := 0.5
 var _intro_t := -1.0
 var _was_moving := false
+var held := false                       # the intro waits at its wide view (title screen)
+var _held_t := 0.0
+
+const HELD_DRIFT := 0.07                # the held view breathes in by this much of its zoom ...
+const HELD_PERIOD_S := 80.0             # ... and out again over this long
 
 
 func setup(data: SceneData, camera: Camera3D, cfg: Dictionary) -> void:
@@ -88,8 +96,29 @@ func in_intro() -> bool:
 	return _intro_t >= 0.0
 
 
+## Keeps the intro at its wide view, drifting slowly, until begin_intro().
+func hold_intro() -> void:
+	if _intro_t < 0.0:
+		return
+	held = true
+	_held_t = 0.0
+
+
+## Plays the held intro from the zoom it stands at.
+func begin_intro() -> void:
+	if not held:
+		return
+	held = false
+	intro_from = zoom
+	_intro_t = 0.0
+
+
 func update(delta: float) -> void:
-	if _intro_t >= 0.0:
+	if held:
+		_held_t += delta
+		zoom = intro_from * (1.0 + HELD_DRIFT * (0.5 - 0.5 * cos(_held_t * TAU / HELD_PERIOD_S)))
+		centre = frame * 0.5
+	elif _intro_t >= 0.0:
 		_intro_t += delta
 		var u := clampf(_intro_t / intro_s, 0.0, 1.0)
 		var e := u * u * u * (u * (u * 6.0 - 15.0) + 10.0)   # quintic: no velocity at either end

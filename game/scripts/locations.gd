@@ -27,3 +27,8 @@ static func data_path(config: Dictionary, name: String) -> String:
 
 static func exists(config: Dictionary, name: String) -> bool:
 	return name != "" and FileAccess.file_exists("res://" + data_path(config, name))
+
+
+## The name the lists show for a location: config.json -> location_names, else the id spelled out.
+static func title(config: Dictionary, name: String) -> String:
+	return config.get("location_names", {}).get(name, name.replace("_", " ").capitalize())

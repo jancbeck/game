@@ -43,7 +43,7 @@ func setup(m, d: Dictionary) -> void:
 	figure.global_position = SceneData.v3(def.position)
 	figure.face(SceneData.v3(def.face))
 	voice = AudioStreamPlayer.new()
-	voice.bus = "Master"
+	voice.bus = "Voice"
 	add_child(voice)
 	_idle = _texture(def.get("portrait", ""))
 	main.ui.closed.connect(func():
