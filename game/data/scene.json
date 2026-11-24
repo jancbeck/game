@@ -77,7 +77,7 @@
   "file": "assets/depth.f32",
   "width": 2560,
   "height": 1440,
-  "min_m": 28.807477951049805,
+  "min_m": 21.064701080322266,
   "max_m": 66.0892333984375,
   "sky_m": 196.0,
   "sky_fraction": 0.0
@@ -352,7 +352,7 @@
     "file": "assets/wide/depth.f32",
     "width": 2560,
     "height": 1440,
-    "min_m": 26.391748428344727,
+    "min_m": 21.066049575805664,
     "max_m": 83.13386535644531,
     "sky_m": 196.0,
     "sky_fraction": 0.0
@@ -1004,6 +1004,59 @@
      "wet": "assets/tiles/guardroom/wet.png"
     },
     "reference": "assets/tiles/guardroom/reference.png"
+   },
+   {
+    "id": "nw_tower_stair",
+    "hotspot": "nw_tower_stair",
+    "rect": [
+     102,
+     577,
+     1280,
+     720
+    ],
+    "scale": 2,
+    "base": "assets/tiles/nw_tower_stair/base.exr",
+    "groups": [
+     {
+      "id": "cookhouse_hearth",
+      "image": "assets/tiles/nw_tower_stair/lg_cookhouse_hearth.exr"
+     },
+     {
+      "id": "cookhouse_oven",
+      "image": "assets/tiles/nw_tower_stair/lg_cookhouse_oven.exr"
+     },
+     {
+      "id": "passage_torch",
+      "image": "assets/tiles/nw_tower_stair/lg_passage_torch.exr"
+     },
+     {
+      "id": "fire_basket",
+      "image": "assets/tiles/nw_tower_stair/lg_fire_basket.exr"
+     },
+     {
+      "id": "guardroom_door",
+      "image": "assets/tiles/nw_tower_stair/lg_guardroom_door.exr"
+     },
+     {
+      "id": "nw_tower_window",
+      "image": "assets/tiles/nw_tower_stair/lg_nw_tower_window.exr"
+     },
+     {
+      "id": "nw_tower_door",
+      "image": "assets/tiles/nw_tower_stair/lg_nw_tower_door.exr"
+     },
+     {
+      "id": "ne_tower_door",
+      "image": "assets/tiles/nw_tower_stair/lg_ne_tower_door.exr"
+     }
+    ],
+    "depth": "assets/tiles/nw_tower_stair/depth.f32",
+    "ids": "assets/tiles/nw_tower_stair/ids.png",
+    "masks": {
+     "puddle": "assets/tiles/nw_tower_stair/puddle.png",
+     "wet": "assets/tiles/nw_tower_stair/wet.png"
+    },
+    "reference": "assets/tiles/nw_tower_stair/reference.png"
    }
   ]
  },
@@ -1028,12 +1081,40 @@
    ],
    "blend": "premul",
    "encoding": "srgb",
-   "scale": 5.5,
+   "scale": 6.0,
    "depth": null,
    "depth_m": 43.561,
    "group": "cookhouse_oven",
    "kind": "flame",
    "density": 1,
+   "source": "mantaflow"
+  },
+  {
+   "id": "cookhouse_oven_flame@2",
+   "atlas": "assets/flipbooks/cookhouse_oven_flame@2.png",
+   "cols": 9,
+   "rows": 8,
+   "frames": 72,
+   "fps": 24.0,
+   "loop": true,
+   "rect": [
+    957,
+    916,
+    48,
+    49
+   ],
+   "cell": [
+    96,
+    98
+   ],
+   "blend": "premul",
+   "encoding": "srgb",
+   "scale": 6.5,
+   "depth": null,
+   "depth_m": 43.561,
+   "group": "cookhouse_oven",
+   "kind": "flame",
+   "density": 2,
    "source": "mantaflow"
   },
   {
@@ -1056,12 +1137,40 @@
    ],
    "blend": "premul",
    "encoding": "srgb",
-   "scale": 6.75,
+   "scale": 6.25,
    "depth": null,
    "depth_m": 44.694,
    "group": "fire_basket",
    "kind": "flame",
    "density": 1,
+   "source": "mantaflow"
+  },
+  {
+   "id": "fire_basket_flame@2",
+   "atlas": "assets/flipbooks/fire_basket_flame@2.png",
+   "cols": 9,
+   "rows": 8,
+   "frames": 72,
+   "fps": 24.0,
+   "loop": true,
+   "rect": [
+    1465,
+    771,
+    91,
+    126
+   ],
+   "cell": [
+    182,
+    252
+   ],
+   "blend": "premul",
+   "encoding": "srgb",
+   "scale": 6.5,
+   "depth": null,
+   "depth_m": 44.694,
+   "group": "fire_basket",
+   "kind": "flame",
+   "density": 2,
    "source": "mantaflow"
   },
   {
@@ -1084,12 +1193,40 @@
    ],
    "blend": "premul",
    "encoding": "srgb",
-   "scale": 11.0,
+   "scale": 11.5,
    "depth": null,
    "depth_m": 46.457,
    "group": "passage_torch",
    "kind": "flame",
    "density": 1,
+   "source": "mantaflow"
+  },
+  {
+   "id": "passage_torch_flame@2",
+   "atlas": "assets/flipbooks/passage_torch_flame@2.png",
+   "cols": 12,
+   "rows": 6,
+   "frames": 72,
+   "fps": 24.0,
+   "loop": true,
+   "rect": [
+    1371,
+    587,
+    33,
+    57
+   ],
+   "cell": [
+    66,
+    114
+   ],
+   "blend": "premul",
+   "encoding": "srgb",
+   "scale": 11.75,
+   "depth": null,
+   "depth_m": 46.457,
+   "group": "passage_torch",
+   "kind": "flame",
+   "density": 2,
    "source": "mantaflow"
   },
   {
@@ -1273,90 +1410,6 @@
    "depth_m": 45.955,
    "group": "passage_torch",
    "kind": "embers"
-  },
-  {
-   "id": "cookhouse_oven_flame@2",
-   "atlas": "assets/flipbooks/cookhouse_oven_flame@2.png",
-   "cols": 9,
-   "rows": 8,
-   "frames": 72,
-   "fps": 24.0,
-   "loop": true,
-   "rect": [
-    957,
-    916,
-    48,
-    49
-   ],
-   "cell": [
-    96,
-    98
-   ],
-   "blend": "premul",
-   "encoding": "srgb",
-   "scale": 6.0,
-   "depth": null,
-   "depth_m": 43.561,
-   "group": "cookhouse_oven",
-   "kind": "flame",
-   "density": 2,
-   "source": "mantaflow"
-  },
-  {
-   "id": "passage_torch_flame@2",
-   "atlas": "assets/flipbooks/passage_torch_flame@2.png",
-   "cols": 12,
-   "rows": 6,
-   "frames": 72,
-   "fps": 24.0,
-   "loop": true,
-   "rect": [
-    1371,
-    587,
-    33,
-    57
-   ],
-   "cell": [
-    66,
-    114
-   ],
-   "blend": "premul",
-   "encoding": "srgb",
-   "scale": 11.5,
-   "depth": null,
-   "depth_m": 46.457,
-   "group": "passage_torch",
-   "kind": "flame",
-   "density": 2,
-   "source": "mantaflow"
-  },
-  {
-   "id": "fire_basket_flame@2",
-   "atlas": "assets/flipbooks/fire_basket_flame@2.png",
-   "cols": 9,
-   "rows": 8,
-   "frames": 72,
-   "fps": 24.0,
-   "loop": true,
-   "rect": [
-    1465,
-    771,
-    91,
-    126
-   ],
-   "cell": [
-    182,
-    252
-   ],
-   "blend": "premul",
-   "encoding": "srgb",
-   "scale": 6.75,
-   "depth": null,
-   "depth_m": 44.694,
-   "group": "fire_basket",
-   "kind": "flame",
-   "density": 2,
-   "source": "mantaflow"
   }
  ],
  "crows": {
@@ -1909,7 +1962,7 @@
     "pos": [
      13.0,
      7.88596,
-     10.2
+     8.825
     ],
     "yaw": 0.0,
     "kind": "merlon"
@@ -1919,7 +1972,7 @@
     "pos": [
      13.0,
      7.80799,
-     7.6
+     6.225
     ],
     "yaw": 0.0,
     "kind": "merlon"
@@ -1929,7 +1982,7 @@
     "pos": [
      13.0,
      7.65029,
-     5.0
+     3.625
     ],
     "yaw": 0.0,
     "kind": "merlon"
@@ -1937,19 +1990,19 @@
    {
     "id": "merlon_40",
     "pos": [
-     13.0,
-     7.65906,
-     3.7
+     6.58769,
+     7.74057,
+     12.06637
     ],
-    "yaw": 0.0,
+    "yaw": 24.0,
     "kind": "merlon"
    },
    {
     "id": "merlon_41",
     "pos": [
-     6.5135,
-     7.74057,
-     12.1
+     7.7753,
+     7.76135,
+     11.53762
     ],
     "yaw": 24.0,
     "kind": "merlon"
@@ -1957,9 +2010,9 @@
    {
     "id": "merlon_42",
     "pos": [
-     7.70111,
-     7.76135,
-     11.57124
+     8.96291,
+     7.70875,
+     11.00886
     ],
     "yaw": 24.0,
     "kind": "merlon"
@@ -1967,9 +2020,9 @@
    {
     "id": "merlon_43",
     "pos": [
-     8.88872,
-     7.70875,
-     11.04248
+     10.15052,
+     7.91297,
+     10.4801
     ],
     "yaw": 24.0,
     "kind": "merlon"
@@ -1977,9 +2030,9 @@
    {
     "id": "merlon_44",
     "pos": [
-     10.07632,
-     7.91297,
-     10.51372
+     11.33813,
+     7.82678,
+     9.95134
     ],
     "yaw": 24.0,
     "kind": "merlon"
@@ -1987,9 +2040,9 @@
    {
     "id": "merlon_45",
     "pos": [
-     11.26393,
-     7.82678,
-     9.98497
+     12.52574,
+     7.76313,
+     9.42259
     ],
     "yaw": 24.0,
     "kind": "merlon"
@@ -2163,6 +2216,126 @@
     ],
     "yaw": 10.647136412521002,
     "kind": "merlon"
+   },
+   {
+    "id": "merlon_63",
+    "pos": [
+     -14.1,
+     10.32447,
+     17.5
+    ],
+    "yaw": 0.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_64",
+    "pos": [
+     -14.1,
+     10.38737,
+     16.2
+    ],
+    "yaw": 0.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_65",
+    "pos": [
+     -14.1,
+     10.46127,
+     14.9
+    ],
+    "yaw": 0.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_66",
+    "pos": [
+     -19.5,
+     10.31681,
+     17.5
+    ],
+    "yaw": 0.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_67",
+    "pos": [
+     -19.5,
+     10.3896,
+     16.2
+    ],
+    "yaw": 0.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_68",
+    "pos": [
+     -19.5,
+     10.35505,
+     14.9
+    ],
+    "yaw": 0.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_69",
+    "pos": [
+     -19.4,
+     10.42546,
+     13.8
+    ],
+    "yaw": 0.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_70",
+    "pos": [
+     -18.1,
+     10.35714,
+     13.8
+    ],
+    "yaw": 0.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_71",
+    "pos": [
+     -19.4,
+     10.37626,
+     18.6
+    ],
+    "yaw": 0.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_72",
+    "pos": [
+     -18.1,
+     10.36557,
+     18.6
+    ],
+    "yaw": 0.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_73",
+    "pos": [
+     -15.5,
+     10.48556,
+     18.6
+    ],
+    "yaw": 0.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_74",
+    "pos": [
+     -14.2,
+     10.4278,
+     18.6
+    ],
+    "yaw": 0.0,
+    "kind": "merlon"
    }
   ],
   "start": [
@@ -2188,7 +2361,7 @@
  "walk": {
   "_doc": "walk.glb: walkable surfaces only, obstacle footprints cut out, no agent radius. Stairs are treads (risers up to 0.25 m): bake with agent_max_climb >= 0.26. links join stair foot and top. Each face's material names the surface underfoot: cobble, mud, straw, stone_stair, stone_walk, wood. Puddles are not a face type: use the puddle mask under the figure. portals: walking into a hides the figure for `seconds`, then it steps out at b (and the reverse); label names a, label_b names b.",
   "mesh": "assets/walk.glb",
-  "area_m2": 270.8,
+  "area_m2": 269.0,
   "surfaces": [
    "cobble",
    "mud",
@@ -2198,11 +2371,11 @@
    "wood"
   ],
   "surface_area_m2": {
-   "cobble": 71.5,
-   "mud": 100.0,
-   "straw": 28.3,
+   "cobble": 71.3,
+   "mud": 100.3,
+   "straw": 28.2,
    "stone_stair": 8.6,
-   "stone_walk": 53.0,
+   "stone_walk": 51.2,
    "wood": 9.5
   },
   "wall_walks": {
@@ -2217,16 +2390,15 @@
     "tall_gatehouse",
     "tall_nw_tower",
     "tall_ne_tower",
+    "tall_sw_tower",
     "jamb_lit_door#2_0",
     "jamb_lit_door#2_1",
     "jamb_lit_door#3_0",
     "jamb_lit_door#3_1"
    ],
    "pieces_m2": [
-    22.0,
-    12.1,
-    9.2,
-    8.8
+    28.3,
+    22.0
    ]
   },
   "links": [
@@ -2297,6 +2469,16 @@
     ],
     "label": "Stable",
     "target": "stable"
+   },
+   {
+    "id": "tower",
+    "pos": [
+     -9.5,
+     0.0,
+     12.55
+    ],
+    "label": "Commander's tower",
+    "target": "tower"
    }
   ],
   "portals": [
@@ -2326,7 +2508,7 @@
  },
  "proxy": "assets/proxy.glb",
  "proxy_counts": {
-  "walls": 17,
+  "walls": 18,
   "prop_obstacles": 34
  },
  "ambient": {
@@ -2668,107 +2850,107 @@
   "layers": {
    "raw_groups_vs_noisy_combined_identity": "Cycles combined is denoised; raw groups are not",
    "raw_sum_vs_combined": {
-    "mean_abs": 0.0059090894646942616,
-    "p99_abs": 0.03781196475028992,
-    "max_abs": 6.998626708984375,
-    "mean_rel": 0.09935986995697021
+    "mean_abs": 0.00577923096716404,
+    "p99_abs": 0.037824347615242004,
+    "max_abs": 5.652303695678711,
+    "mean_rel": 0.09780098497867584
    },
    "denoised_sum_vs_combined": {
-    "mean_abs": 0.0007202326087281108,
-    "p99_abs": 0.00793284922838211,
-    "max_abs": 2.5361361503601074,
-    "mean_rel": 0.012110531330108643
+    "mean_abs": 0.0007195460493676364,
+    "p99_abs": 0.008085466921329498,
+    "max_abs": 2.668215751647949,
+    "mean_rel": 0.012176760472357273
    },
    "display_8bit_vs_combined": {
-    "mean": 0.4695654296875,
+    "mean": 0.4697286422164352,
     "p99": 4.0,
     "max": 160,
-    "share_over_4": 0.009282497829861111
+    "share_over_4": 0.009513527199074074
    }
   },
   "mask_stats": {
-   "depth_holes_filled": 363290,
-   "puddle_fraction": 0.03100368923611111,
-   "wet_mean": 0.2417354996841537,
+   "depth_holes_filled": 335512,
+   "puddle_fraction": 0.022033962673611112,
+   "wet_mean": 0.23404014343887494,
    "rough_hist": [
-    156419,
-    67540,
-    263246,
-    229511,
-    408038,
-    694356,
-    783891,
-    568629,
-    254645,
-    78346
+    122832,
+    64790,
+    260822,
+    228435,
+    425203,
+    712594,
+    798420,
+    580894,
+    258871,
+    77287
    ]
   },
   "render": {
    "samples": 128,
    "percent": 100,
-   "seconds": 2011,
+   "seconds": 1583,
    "resolution": [
     2560,
     1440
    ],
-   "exr": "/tmp/claude-501/r19-export/game/build/layers_exr/layers.exr"
+   "exr": "/Users/jan/workspace/projects/game/game/build/layers_exr/layers.exr"
   },
   "views": {
    "wide": {
     "checks": {
      "raw_sum_vs_combined": {
-      "mean_abs": 0.010103481821715832,
-      "p99_abs": 0.048095703125,
-      "max_abs": 8.421875,
-      "mean_rel": 0.11593945324420929
+      "mean_abs": 0.010010235011577606,
+      "p99_abs": 0.0478515625,
+      "max_abs": 7.90625,
+      "mean_rel": 0.11525405943393707
      },
      "denoised_sum_vs_combined": {
-      "mean_abs": 0.0003221118822693825,
-      "p99_abs": 0.004075050354003906,
-      "max_abs": 1.8114008903503418,
-      "mean_rel": 0.003696297761052847
+      "mean_abs": 0.0003219279460608959,
+      "p99_abs": 0.004046022891998291,
+      "max_abs": 1.928800106048584,
+      "mean_rel": 0.00370655651204288
      },
      "display_8bit_vs_combined": {
-      "mean": 0.19334581163194445,
+      "mean": 0.19346544053819445,
       "p99": 3.0,
       "max": 155,
-      "share_over_4": 0.005492983217592592
+      "share_over_4": 0.005515769675925926
      }
     },
     "render": {
-     "data_seconds": 44,
-     "beauty_seconds": 863,
+     "data_seconds": 34,
+     "beauty_seconds": 652,
      "samples": 64,
      "data_samples": 8,
      "regions": [
       null
      ],
      "region_seconds": [
-      863
+      652
      ]
     },
     "mask_stats": {
      "depth_holes_filled": 0,
-     "puddle_fraction": 0.013440755208333334,
-     "wet_mean": 0.12295490366669458,
+     "puddle_fraction": 0.006706814236111111,
+     "wet_mean": 0.11576363621530406,
      "rough_hist": [
-      68051,
-      38412,
-      86693,
-      98539,
-      222873,
-      613346,
-      559124,
-      1596111,
-      248866,
-      60591
+      42441,
+      36220,
+      84826,
+      95623,
+      226286,
+      629342,
+      581480,
+      1599936,
+      250220,
+      59149
      ]
     }
    },
    "tiles": {
     "render": {
-     "data_seconds": 196,
-     "beauty_seconds": 3014,
+     "data_seconds": 215,
+     "beauty_seconds": 3159,
      "samples": 80,
      "data_samples": 8,
      "regions": [
@@ -2779,113 +2961,112 @@
        940
       ],
       [
-       552,
+       156,
        844,
        5120,
        2880
       ]
      ],
      "region_seconds": [
-      368,
-      2646
-     ],
-     "total_seconds": 3336,
-     "reassembled_with": "--reuse"
+      356,
+      2803
+     ]
     },
     "per_tile": {
      "gate": {
       "checks": {
        "raw_sum_vs_combined": {
-        "mean_abs": 0.010710994713008404,
-        "p99_abs": 0.115478515625,
-        "max_abs": 7.109375,
-        "mean_rel": 0.16332802176475525
+        "mean_abs": 0.010684656910598278,
+        "p99_abs": 0.115447998046875,
+        "max_abs": 6.984375,
+        "mean_rel": 0.1639423370361328
        },
        "denoised_sum_vs_combined": {
-        "mean_abs": 0.001881588133983314,
-        "p99_abs": 0.01979285478591919,
-        "max_abs": 4.779731750488281,
-        "mean_rel": 0.028691645711660385
+        "mean_abs": 0.0019060777267441154,
+        "p99_abs": 0.020161986351013184,
+        "max_abs": 4.9686737060546875,
+        "mean_rel": 0.029246315360069275
        },
        "display_8bit_vs_combined": {
-        "mean": 1.0447415726273148,
+        "mean": 1.055633861400463,
         "p99": 6.0,
-        "max": 161,
-        "share_over_4": 0.024896466290509258
+        "max": 162,
+        "share_over_4": 0.02626293041087963
        }
       },
       "folded_into_base": [
        "forge"
       ],
       "ids_pixels": {
-       "gate": 289281,
+       "gate": 289283,
        "fire_basket": 11017,
        "bell": 1589,
        "cart": 381,
-       "cookhouse": 485583,
+       "cookhouse": 485725,
        "forge": 6148,
-       "gallows": 268860,
-       "tool_rack": 35984,
-       "guardroom": 63646
+       "gallows": 268875,
+       "tool_rack": 35986,
+       "guardroom": 63646,
+       "nw_tower_stair": 96887
       }
      },
      "fire_basket": {
       "checks": {
        "raw_sum_vs_combined": {
-        "mean_abs": 0.011294919066131115,
-        "p99_abs": 0.12255859375,
-        "max_abs": 7.109375,
-        "mean_rel": 0.18099500238895416
+        "mean_abs": 0.011274859309196472,
+        "p99_abs": 0.12298583984375,
+        "max_abs": 6.984375,
+        "mean_rel": 0.1823606789112091
        },
        "denoised_sum_vs_combined": {
-        "mean_abs": 0.0018952111713588238,
-        "p99_abs": 0.02113199234008789,
-        "max_abs": 4.779731750488281,
-        "mean_rel": 0.03036973811686039
+        "mean_abs": 0.0019248495809733868,
+        "p99_abs": 0.021538138389587402,
+        "max_abs": 4.9686737060546875,
+        "mean_rel": 0.031132705509662628
        },
        "display_8bit_vs_combined": {
-        "mean": 1.0662854456018518,
+        "mean": 1.07948974609375,
         "p99": 7.0,
-        "max": 85,
-        "share_over_4": 0.0329857494212963
+        "max": 80,
+        "share_over_4": 0.034728461371527776
        }
       },
       "folded_into_base": [
        "nw_tower_door"
       ],
       "ids_pixels": {
-       "gate": 289281,
+       "gate": 289283,
        "fire_basket": 11017,
        "bell": 1589,
        "well": 63891,
        "cart": 68474,
-       "cookhouse": 367628,
-       "forge": 218479,
-       "gallows": 300492,
-       "stable": 10843,
-       "tool_rack": 35984,
+       "cookhouse": 367715,
+       "forge": 218487,
+       "gallows": 300507,
+       "stable": 10823,
+       "tool_rack": 35986,
        "guardroom": 63646
       }
      },
      "bell": {
       "checks": {
        "raw_sum_vs_combined": {
-        "mean_abs": 0.010929400101304054,
-        "p99_abs": 0.1158447265625,
-        "max_abs": 7.109375,
-        "mean_rel": 0.1666354089975357
+        "mean_abs": 0.010905331932008266,
+        "p99_abs": 0.115966796875,
+        "max_abs": 6.984375,
+        "mean_rel": 0.16741874814033508
        },
        "denoised_sum_vs_combined": {
-        "mean_abs": 0.0018617612076923251,
-        "p99_abs": 0.01979440450668335,
-        "max_abs": 4.779731750488281,
-        "mean_rel": 0.02838539518415928
+        "mean_abs": 0.0018901729490607977,
+        "p99_abs": 0.020226895809173584,
+        "max_abs": 4.9686737060546875,
+        "mean_rel": 0.02901795320212841
        },
        "display_8bit_vs_combined": {
-        "mean": 1.0202140299479168,
+        "mean": 1.0334034107349537,
         "p99": 6.0,
-        "max": 85,
-        "share_over_4": 0.024988154658564816
+        "max": 80,
+        "share_over_4": 0.026564850983796295
        }
       },
       "folded_into_base": [
@@ -2893,37 +3074,37 @@
        "nw_tower_door"
       ],
       "ids_pixels": {
-       "gate": 289281,
+       "gate": 289283,
        "fire_basket": 11017,
        "bell": 1589,
        "cart": 6805,
-       "cookhouse": 308588,
+       "cookhouse": 308651,
        "forge": 14909,
-       "gallows": 300492,
-       "stable": 16239,
-       "tool_rack": 35984,
+       "gallows": 300507,
+       "stable": 15904,
+       "tool_rack": 35986,
        "guardroom": 63646
       }
      },
      "well": {
       "checks": {
        "raw_sum_vs_combined": {
-        "mean_abs": 0.010615146718919277,
-        "p99_abs": 0.11328125,
-        "max_abs": 7.109375,
-        "mean_rel": 0.16771763563156128
+        "mean_abs": 0.010382382199168205,
+        "p99_abs": 0.11376953125,
+        "max_abs": 6.984375,
+        "mean_rel": 0.16798780858516693
        },
        "denoised_sum_vs_combined": {
-        "mean_abs": 0.0017162223812192678,
-        "p99_abs": 0.020501136779785156,
-        "max_abs": 5.079102516174316,
-        "mean_rel": 0.027116043493151665
+        "mean_abs": 0.0017330095870420337,
+        "p99_abs": 0.020894944667816162,
+        "max_abs": 5.464569091796875,
+        "mean_rel": 0.028040237724781036
        },
        "display_8bit_vs_combined": {
-        "mean": 0.9332889359085648,
-        "p99": 7.0,
-        "max": 85,
-        "share_over_4": 0.032618543836805555
+        "mean": 0.9425382486979167,
+        "p99": 8.0,
+        "max": 81,
+        "share_over_4": 0.0339013671875
        }
       },
       "folded_into_base": [],
@@ -2932,33 +3113,34 @@
        "fire_basket": 11017,
        "well": 108553,
        "cart": 68538,
-       "cookhouse": 383182,
-       "forge": 211500,
-       "gallows": 149116,
-       "tool_rack": 30146,
+       "cookhouse": 383266,
+       "forge": 211540,
+       "gallows": 149131,
+       "tool_rack": 30148,
        "trough": 34420,
-       "guardroom": 45838
+       "guardroom": 45838,
+       "nw_tower_stair": 50506
       }
      },
      "cart": {
       "checks": {
        "raw_sum_vs_combined": {
-        "mean_abs": 0.010462709702551365,
-        "p99_abs": 0.11260986328125,
-        "max_abs": 7.109375,
-        "mean_rel": 0.1670634150505066
+        "mean_abs": 0.010442844592034817,
+        "p99_abs": 0.113250732421875,
+        "max_abs": 6.984375,
+        "mean_rel": 0.16832812130451202
        },
        "denoised_sum_vs_combined": {
-        "mean_abs": 0.0017268845112994313,
-        "p99_abs": 0.02037912607192993,
-        "max_abs": 5.079102516174316,
-        "mean_rel": 0.027574041858315468
+        "mean_abs": 0.001746577676385641,
+        "p99_abs": 0.02077728509902954,
+        "max_abs": 5.464569091796875,
+        "mean_rel": 0.028153071179986
        },
        "display_8bit_vs_combined": {
-        "mean": 0.9473731372974536,
+        "mean": 0.9583101851851852,
         "p99": 7.0,
-        "max": 85,
-        "share_over_4": 0.03183403862847222
+        "max": 81,
+        "share_over_4": 0.03322247540509259
        }
       },
       "folded_into_base": [
@@ -2969,11 +3151,11 @@
        "fire_basket": 11017,
        "well": 108553,
        "cart": 68538,
-       "cookhouse": 309139,
-       "forge": 246976,
-       "gallows": 258190,
-       "stable": 9125,
-       "tool_rack": 30146,
+       "cookhouse": 309258,
+       "forge": 247016,
+       "gallows": 258205,
+       "stable": 9102,
+       "tool_rack": 30148,
        "trough": 34420,
        "guardroom": 45838
       }
@@ -2981,57 +3163,58 @@
      "cookhouse": {
       "checks": {
        "raw_sum_vs_combined": {
-        "mean_abs": 0.010157727636396885,
-        "p99_abs": 0.1044921875,
-        "max_abs": 7.109375,
-        "mean_rel": 0.16810712218284607
+        "mean_abs": 0.009970217011868954,
+        "p99_abs": 0.105133056640625,
+        "max_abs": 6.984375,
+        "mean_rel": 0.1684233844280243
        },
        "denoised_sum_vs_combined": {
-        "mean_abs": 0.001496261334978044,
-        "p99_abs": 0.018277406692504883,
-        "max_abs": 4.779731750488281,
-        "mean_rel": 0.02476264163851738
+        "mean_abs": 0.0015162033960223198,
+        "p99_abs": 0.018737614154815674,
+        "max_abs": 4.9686737060546875,
+        "mean_rel": 0.025612693279981613
        },
        "display_8bit_vs_combined": {
-        "mean": 0.8276326497395833,
+        "mean": 0.834029224537037,
         "p99": 7.0,
-        "max": 161,
-        "share_over_4": 0.02578486689814815
+        "max": 162,
+        "share_over_4": 0.02686206958912037
        }
       },
       "folded_into_base": [
        "forge"
       ],
       "ids_pixels": {
-       "gate": 289281,
+       "gate": 289283,
        "fire_basket": 11017,
        "bell": 1589,
        "well": 56101,
        "cart": 67847,
-       "cookhouse": 502038,
+       "cookhouse": 502122,
        "forge": 184,
-       "tool_rack": 35984
+       "tool_rack": 35986,
+       "nw_tower_stair": 99699
       }
      },
      "forge": {
       "checks": {
        "raw_sum_vs_combined": {
-        "mean_abs": 0.010441924445331097,
-        "p99_abs": 0.1090087890625,
-        "max_abs": 7.109375,
-        "mean_rel": 0.14993493258953094
+        "mean_abs": 0.010437823832035065,
+        "p99_abs": 0.1097412109375,
+        "max_abs": 6.984375,
+        "mean_rel": 0.1491657793521881
        },
        "denoised_sum_vs_combined": {
-        "mean_abs": 0.00161520775873214,
-        "p99_abs": 0.019740700721740723,
-        "max_abs": 5.079102516174316,
-        "mean_rel": 0.023192664608359337
+        "mean_abs": 0.0016395008424296975,
+        "p99_abs": 0.020172595977783203,
+        "max_abs": 5.464569091796875,
+        "mean_rel": 0.02342992275953293
        },
        "display_8bit_vs_combined": {
-        "mean": 0.8341077112268519,
+        "mean": 0.8474754050925926,
         "p99": 7.0,
-        "max": 85,
-        "share_over_4": 0.027934027777777776
+        "max": 80,
+        "share_over_4": 0.029472565827546298
        }
       },
       "folded_into_base": [
@@ -3045,10 +3228,10 @@
        "well": 108268,
        "cart": 68538,
        "cookhouse": 11118,
-       "forge": 246976,
-       "gallows": 258190,
-       "stable": 39036,
-       "tool_rack": 23817,
+       "forge": 247016,
+       "gallows": 258205,
+       "stable": 39206,
+       "tool_rack": 23819,
        "trough": 86,
        "guardroom": 45838
       }
@@ -3056,22 +3239,22 @@
      "gallows": {
       "checks": {
        "raw_sum_vs_combined": {
-        "mean_abs": 0.0112504493445158,
-        "p99_abs": 0.1192626953125,
-        "max_abs": 7.109375,
-        "mean_rel": 0.16232582926750183
+        "mean_abs": 0.01124357245862484,
+        "p99_abs": 0.1197509765625,
+        "max_abs": 6.984375,
+        "mean_rel": 0.16178131103515625
        },
        "denoised_sum_vs_combined": {
-        "mean_abs": 0.0017931191250681877,
-        "p99_abs": 0.02039933204650879,
-        "max_abs": 4.779731750488281,
-        "mean_rel": 0.025871815159916878
+        "mean_abs": 0.0018309239530935884,
+        "p99_abs": 0.020907819271087646,
+        "max_abs": 4.9686737060546875,
+        "mean_rel": 0.026344766840338707
        },
        "display_8bit_vs_combined": {
-        "mean": 0.9530775282118056,
+        "mean": 0.9705090784143519,
         "p99": 7.0,
-        "max": 85,
-        "share_over_4": 0.02896945529513889
+        "max": 80,
+        "share_over_4": 0.030981626157407408
        }
       },
       "folded_into_base": [
@@ -3081,37 +3264,37 @@
        "nw_tower_door"
       ],
       "ids_pixels": {
-       "gate": 289281,
+       "gate": 289283,
        "fire_basket": 11017,
        "bell": 1589,
        "well": 35605,
        "cart": 65548,
        "forge": 181196,
-       "gallows": 300492,
-       "stable": 39036,
-       "tool_rack": 9067,
+       "gallows": 300507,
+       "stable": 39206,
+       "tool_rack": 9069,
        "guardroom": 63646
       }
      },
      "stable": {
       "checks": {
        "raw_sum_vs_combined": {
-        "mean_abs": 0.010379774495959282,
-        "p99_abs": 0.10784912109375,
-        "max_abs": 7.109375,
-        "mean_rel": 0.14062091708183289
+        "mean_abs": 0.010401059873402119,
+        "p99_abs": 0.108642578125,
+        "max_abs": 6.984375,
+        "mean_rel": 0.13985008001327515
        },
        "denoised_sum_vs_combined": {
-        "mean_abs": 0.0015182654606178403,
-        "p99_abs": 0.019527435302734375,
-        "max_abs": 5.079102516174316,
-        "mean_rel": 0.020568836480379105
+        "mean_abs": 0.001540215453132987,
+        "p99_abs": 0.01998668909072876,
+        "max_abs": 5.464569091796875,
+        "mean_rel": 0.020709354430437088
        },
        "display_8bit_vs_combined": {
-        "mean": 0.7416637731481481,
+        "mean": 0.7526446759259259,
         "p99": 7.0,
-        "max": 85,
-        "share_over_4": 0.026177300347222224
+        "max": 80,
+        "share_over_4": 0.027666106047453703
        }
       },
       "folded_into_base": [
@@ -3125,68 +3308,69 @@
        "fire_basket": 11017,
        "well": 4937,
        "cart": 68538,
-       "forge": 246976,
-       "gallows": 258190,
-       "stable": 39036,
+       "forge": 247016,
+       "gallows": 258205,
+       "stable": 39206,
        "guardroom": 45838
       }
      },
      "tool_rack": {
       "checks": {
        "raw_sum_vs_combined": {
-        "mean_abs": 0.010973135009407997,
-        "p99_abs": 0.11810302734375,
-        "max_abs": 7.109375,
-        "mean_rel": 0.17138905823230743
+        "mean_abs": 0.010896988213062286,
+        "p99_abs": 0.1182861328125,
+        "max_abs": 6.984375,
+        "mean_rel": 0.17249923944473267
        },
        "denoised_sum_vs_combined": {
-        "mean_abs": 0.0018110176315531135,
-        "p99_abs": 0.020832479000091553,
-        "max_abs": 4.779731750488281,
-        "mean_rel": 0.028286229819059372
+        "mean_abs": 0.0018391803605481982,
+        "p99_abs": 0.021263539791107178,
+        "max_abs": 4.9686737060546875,
+        "mean_rel": 0.02911420911550522
        },
        "display_8bit_vs_combined": {
-        "mean": 0.99462158203125,
+        "mean": 1.0048658130787036,
         "p99": 7.0,
-        "max": 161,
-        "share_over_4": 0.029861020688657407
+        "max": 162,
+        "share_over_4": 0.03128472222222222
        }
       },
       "folded_into_base": [
        "forge"
       ],
       "ids_pixels": {
-       "gate": 289281,
+       "gate": 289283,
        "fire_basket": 11017,
        "bell": 1589,
        "well": 21929,
        "cart": 62291,
-       "cookhouse": 510269,
+       "cookhouse": 510353,
        "forge": 80394,
-       "gallows": 89814,
-       "tool_rack": 35984,
-       "guardroom": 58208
+       "gallows": 89829,
+       "tool_rack": 35986,
+       "guardroom": 58208,
+       "nw_tower_stair": 99699
       }
      },
      "trough": {
       "checks": {
        "raw_sum_vs_combined": {
-        "mean_abs": 0.010480158030986786,
-        "p99_abs": 0.1094970703125,
-        "max_abs": 7.109375,
-        "mean_rel": 0.16679637134075165
+        "mean_abs": 0.010107513517141342,
+        "p99_abs": 0.110137939453125,
+        "max_abs": 6.984375,
+        "mean_rel": 0.1637975424528122
        },
        "denoised_sum_vs_combined": {
-        "mean_abs": 0.0015577985905110836,
-        "p99_abs": 0.019588112831115723,
-        "max_abs": 4.779731750488281,
-        "mean_rel": 0.024793056771159172
+        "mean_abs": 0.0015761350514367223,
+        "p99_abs": 0.02001774311065674,
+        "max_abs": 4.9686737060546875,
+        "mean_rel": 0.025542093440890312
        },
        "display_8bit_vs_combined": {
-        "mean": 0.8360015190972222,
+        "mean": 0.8429260706018519,
         "p99": 7.0,
-        "max": 71,
-        "share_over_4": 0.029760651765046296
+        "max": 81,
+        "share_over_4": 0.030960286458333333
        }
       },
       "folded_into_base": [],
@@ -3195,33 +3379,34 @@
        "fire_basket": 11017,
        "well": 108553,
        "cart": 68538,
-       "cookhouse": 383182,
-       "forge": 61047,
-       "gallows": 23463,
-       "tool_rack": 30146,
+       "cookhouse": 383266,
+       "forge": 61096,
+       "gallows": 23478,
+       "tool_rack": 30148,
        "trough": 34420,
-       "guardroom": 20763
+       "guardroom": 20763,
+       "nw_tower_stair": 50506
       }
      },
      "guardroom": {
       "checks": {
        "raw_sum_vs_combined": {
-        "mean_abs": 0.011209634132683277,
-        "p99_abs": 0.117431640625,
-        "max_abs": 7.109375,
-        "mean_rel": 0.1649446040391922
+        "mean_abs": 0.011188260279595852,
+        "p99_abs": 0.117645263671875,
+        "max_abs": 6.984375,
+        "mean_rel": 0.16571074724197388
        },
        "denoised_sum_vs_combined": {
-        "mean_abs": 0.0018342172261327505,
-        "p99_abs": 0.020000934600830078,
-        "max_abs": 4.779731750488281,
-        "mean_rel": 0.026989663019776344
+        "mean_abs": 0.0018668026896193624,
+        "p99_abs": 0.02047044038772583,
+        "max_abs": 4.9686737060546875,
+        "mean_rel": 0.027649451047182083
        },
        "display_8bit_vs_combined": {
-        "mean": 0.9907844147858796,
-        "p99": 6.0,
-        "max": 85,
-        "share_over_4": 0.02675564236111111
+        "mean": 1.0063269495081018,
+        "p99": 7.0,
+        "max": 80,
+        "share_over_4": 0.028610026041666667
        }
       },
       "folded_into_base": [
@@ -3232,16 +3417,49 @@
        "nw_tower_door"
       ],
       "ids_pixels": {
-       "gate": 289281,
+       "gate": 289283,
        "fire_basket": 11017,
        "bell": 1589,
        "cart": 38460,
-       "cookhouse": 72724,
+       "cookhouse": 72736,
        "forge": 95265,
-       "gallows": 300492,
-       "stable": 39036,
-       "tool_rack": 35984,
+       "gallows": 300507,
+       "stable": 39206,
+       "tool_rack": 35986,
        "guardroom": 63646
+      }
+     },
+     "nw_tower_stair": {
+      "checks": {
+       "raw_sum_vs_combined": {
+        "mean_abs": 0.007282227277755737,
+        "p99_abs": 0.04541015625,
+        "max_abs": 5.3125,
+        "mean_rel": 0.15054351091384888
+       },
+       "denoised_sum_vs_combined": {
+        "mean_abs": 0.0007929670973680913,
+        "p99_abs": 0.009409129619598389,
+        "max_abs": 4.082855224609375,
+        "mean_rel": 0.016392793506383896
+       },
+       "display_8bit_vs_combined": {
+        "mean": 0.5624256727430555,
+        "p99": 6.0,
+        "max": 66,
+        "share_over_4": 0.015922670717592593
+       }
+      },
+      "folded_into_base": [
+       "forge",
+       "guardroom_window"
+      ],
+      "ids_pixels": {
+       "gate": 218271,
+       "well": 91567,
+       "cookhouse": 482980,
+       "tool_rack": 35986,
+       "nw_tower_stair": 94782
       }
      }
     }

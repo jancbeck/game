@@ -454,5 +454,43 @@
    1678.5,
    881.6
   ]
+ },
+ {
+  "id": "nw_tower_stair",
+  "name": "Tower stair",
+  "text": "Twenty-four steps of wet stone up the west curtain, worn to a dish in the middle of every tread, and no rail on the drop side. It starts at the flank of the cookhouse and ends at the north-west tower door, where a lamp is lit. The watch hood on the roof above keeps the rain off whoever is up there, and nobody has come down in an hour.",
+  "position": [
+   -9.8,
+   0.0,
+   0.6
+  ],
+  "volume": {
+   "center": [
+    -9.80069,
+    2.25,
+    0.59956
+   ],
+   "size": [
+    7.2061655521392876,
+    4.5,
+    1.1986278891563433
+   ],
+   "yaw_rad": 1.5707963705062866
+  },
+  "stand": [
+   -9.8,
+   0.0,
+   4.9
+  ],
+  "plan": {
+   "stand_xy": [
+    -9.8,
+    -4.9
+   ]
+  },
+  "screen_px": [
+   802.3,
+   1257.1
+  ]
  }
 ]

@@ -423,10 +423,6 @@
       "image": "locations/tower/assets/tiles/weapon_rack/lg_tower_hearth.exr"
      },
      {
-      "id": "tower_lamp",
-      "image": "locations/tower/assets/tiles/weapon_rack/lg_tower_lamp.exr"
-     },
-     {
       "id": "tower_candles",
       "image": "locations/tower/assets/tiles/weapon_rack/lg_tower_candles.exr"
      }
@@ -511,24 +507,24 @@
   {
    "id": "tower_hearth_flame",
    "atlas": "locations/tower/assets/flipbooks/tower_hearth_flame.png",
-   "cols": 6,
-   "rows": 4,
-   "frames": 24,
+   "cols": 9,
+   "rows": 8,
+   "frames": 72,
    "fps": 24.0,
    "loop": true,
    "rect": [
-    1281,
-    498,
-    137,
+    1280,
+    497,
+    139,
     189
    ],
    "cell": [
-    137,
+    139,
     189
    ],
    "blend": "premul",
    "encoding": "srgb",
-   "scale": 13.5,
+   "scale": 13.0,
    "depth": null,
    "depth_m": 45.902,
    "group": "tower_hearth",
@@ -539,24 +535,24 @@
   {
    "id": "tower_hearth_flame@2",
    "atlas": "locations/tower/assets/flipbooks/tower_hearth_flame@2.png",
-   "cols": 6,
-   "rows": 4,
-   "frames": 24,
+   "cols": 9,
+   "rows": 8,
+   "frames": 72,
    "fps": 24.0,
    "loop": true,
    "rect": [
-    1281,
-    498,
-    137,
+    1280,
+    497,
+    139,
     189
    ],
    "cell": [
-    274,
+    278,
     378
    ],
    "blend": "premul",
    "encoding": "srgb",
-   "scale": 13.75,
+   "scale": 13.25,
    "depth": null,
    "depth_m": 45.902,
    "group": "tower_hearth",
@@ -567,20 +563,20 @@
   {
    "id": "tower_hearth_chimney_smoke",
    "atlas": "locations/tower/assets/flipbooks/tower_hearth_chimney_smoke.png",
-   "cols": 2,
-   "rows": 3,
-   "frames": 6,
+   "cols": 3,
+   "rows": 11,
+   "frames": 32,
    "fps": 8.0,
    "loop": true,
    "rect": [
     1296,
     0,
-    1116,
+    1094,
     373
    ],
    "cell": [
-    1116,
-    373
+    1092,
+    372
    ],
    "blend": "premul",
    "encoding": "srgb",
@@ -593,19 +589,19 @@
   {
    "id": "tower_hearth_smoke",
    "atlas": "locations/tower/assets/flipbooks/tower_hearth_smoke.png",
-   "cols": 2,
-   "rows": 3,
-   "frames": 6,
+   "cols": 5,
+   "rows": 7,
+   "frames": 32,
    "fps": 8.0,
    "loop": true,
    "rect": [
     1375,
     187,
-    457,
+    455,
     351
    ],
    "cell": [
-    457,
+    455,
     351
    ],
    "blend": "premul",
@@ -619,9 +615,9 @@
   {
    "id": "tower_hearth_embers",
    "atlas": "locations/tower/assets/flipbooks/tower_hearth_embers.png",
-   "cols": 3,
-   "rows": 2,
-   "frames": 6,
+   "cols": 4,
+   "rows": 4,
+   "frames": 14,
    "fps": 24.7117,
    "loop": true,
    "rect": [
@@ -946,109 +942,109 @@
   "layers": {
    "raw_groups_vs_noisy_combined_identity": "Cycles combined is denoised; raw groups are not",
    "raw_sum_vs_combined": {
-    "mean_abs": 0.02323533035814762,
-    "p99_abs": 0.1877240389585495,
-    "max_abs": 56.3265495300293,
-    "mean_rel": 0.3751963675022125
+    "mean_abs": 0.007332765031605959,
+    "p99_abs": 0.07617461681365967,
+    "max_abs": 24.109893798828125,
+    "mean_rel": 0.11800040304660797
    },
    "denoised_sum_vs_combined": {
-    "mean_abs": 0.0012831217609345913,
-    "p99_abs": 0.019019387662410736,
-    "max_abs": 20.305133819580078,
-    "mean_rel": 0.02071942389011383
+    "mean_abs": 0.0009579498437233269,
+    "p99_abs": 0.014116734266281128,
+    "max_abs": 13.152534484863281,
+    "mean_rel": 0.01541553158313036
    },
    "display_8bit_vs_combined": {
-    "mean": 0.8612574146412038,
-    "p99": 10.0,
-    "max": 97,
-    "share_over_4": 0.04104049117476852
+    "mean": 0.68328857421875,
+    "p99": 8.0,
+    "max": 69,
+    "share_over_4": 0.026791901765046297
    }
   },
   "mask_stats": {
    "depth_holes_filled": 0,
-   "puddle_fraction": 0.01498779296875,
-   "wet_mean": 0.24531870997564859,
+   "puddle_fraction": 0.01495578342013889,
+   "wet_mean": 0.24406600463292666,
    "rough_hist": [
-    66285,
-    14179,
-    49170,
-    424695,
-    890316,
-    855653,
-    474674,
-    181953,
-    151574,
-    259985
+    66287,
+    14134,
+    48256,
+    420050,
+    887479,
+    855943,
+    480040,
+    183681,
+    152889,
+    250477
    ]
   },
   "render": {
-   "samples": 16,
+   "samples": 128,
    "percent": 100,
-   "seconds": 118,
+   "seconds": 693,
    "resolution": [
     2560,
     1440
    ],
-   "exr": "/private/tmp/claude-501/r25-scene/game/locations/tower/build/layers_exr/layers.exr"
+   "exr": "/Users/jan/workspace/projects/game/game/locations/tower/build/layers_exr/layers.exr"
   },
   "views": {
    "wide": {
     "checks": {
      "raw_sum_vs_combined": {
-      "mean_abs": 0.013760203495621681,
-      "p99_abs": 0.13849639892578125,
-      "max_abs": 93.953125,
-      "mean_rel": 0.394342303276062
+      "mean_abs": 0.005016243550926447,
+      "p99_abs": 0.0447998046875,
+      "max_abs": 24.1875,
+      "mean_rel": 0.1431368738412857
      },
      "denoised_sum_vs_combined": {
-      "mean_abs": 0.0016273717628791928,
-      "p99_abs": 0.0218963623046875,
-      "max_abs": 17.81489372253418,
-      "mean_rel": 0.04663750156760216
+      "mean_abs": 0.0015233774902299047,
+      "p99_abs": 0.020965576171875,
+      "max_abs": 18.067100524902344,
+      "mean_rel": 0.04346907511353493
      },
      "display_8bit_vs_combined": {
-      "mean": 2.4579168475115742,
+      "mean": 2.400841652199074,
       "p99": 32.0,
-      "max": 78,
-      "share_over_4": 0.21393102575231482
+      "max": 63,
+      "share_over_4": 0.2098117404513889
      }
     },
     "render": {
-     "data_seconds": 9,
-     "beauty_seconds": 38,
-     "samples": 8,
-     "data_samples": 2,
+     "data_seconds": 25,
+     "beauty_seconds": 197,
+     "samples": 64,
+     "data_samples": 8,
      "regions": [
       null
      ],
      "region_seconds": [
-      38
+      197
      ]
     },
     "mask_stats": {
      "depth_holes_filled": 0,
-     "puddle_fraction": 0.006096462673611111,
-     "wet_mean": 0.13858842090022885,
+     "puddle_fraction": 0.0058984375,
+     "wet_mean": 0.13137853381437803,
      "rough_hist": [
-      26781,
-      4618,
-      30098,
-      332283,
-      477546,
-      322377,
-      138041,
-      59237,
-      73149,
-      1994536
+      26110,
+      5020,
+      22471,
+      292928,
+      476800,
+      341310,
+      155551,
+      72083,
+      68237,
+      1688337
      ]
     }
    },
    "tiles": {
     "render": {
-     "data_seconds": 59,
-     "beauty_seconds": 230,
-     "samples": 8,
-     "data_samples": 2,
+     "data_seconds": 171,
+     "beauty_seconds": 1657,
+     "samples": 80,
+     "data_samples": 8,
      "regions": [
       [
        1812,
@@ -1064,30 +1060,30 @@
       ]
      ],
      "region_seconds": [
-      13,
-      217
+      74,
+      1583
      ]
     },
     "per_tile": {
      "desk": {
       "checks": {
        "raw_sum_vs_combined": {
-        "mean_abs": 0.04544784128665924,
-        "p99_abs": 0.3721923828125,
-        "max_abs": 126.9375,
-        "mean_rel": 0.703689455986023
+        "mean_abs": 0.01605166681110859,
+        "p99_abs": 0.194091796875,
+        "max_abs": 26.2578125,
+        "mean_rel": 0.2452535629272461
        },
        "denoised_sum_vs_combined": {
-        "mean_abs": 0.0032226413022726774,
-        "p99_abs": 0.035407841205596924,
-        "max_abs": 32.91065216064453,
-        "mean_rel": 0.049897611141204834
+        "mean_abs": 0.0020273341797292233,
+        "p99_abs": 0.024339258670806885,
+        "max_abs": 13.874592781066895,
+        "mean_rel": 0.03097565658390522
        },
        "display_8bit_vs_combined": {
-        "mean": 1.7525168185763889,
-        "p99": 14.0,
-        "max": 96,
-        "share_over_4": 0.10466869212962963
+        "mean": 1.285290798611111,
+        "p99": 10.0,
+        "max": 73,
+        "share_over_4": 0.06502902560763889
        }
       },
       "folded_into_base": [
@@ -1105,22 +1101,22 @@
      "ledgers": {
       "checks": {
        "raw_sum_vs_combined": {
-        "mean_abs": 0.047555260360240936,
-        "p99_abs": 0.39581298828125,
-        "max_abs": 126.9375,
-        "mean_rel": 0.7038335204124451
+        "mean_abs": 0.016969604417681694,
+        "p99_abs": 0.206756591796875,
+        "max_abs": 26.2578125,
+        "mean_rel": 0.24731604754924774
        },
        "denoised_sum_vs_combined": {
-        "mean_abs": 0.0033485384192317724,
-        "p99_abs": 0.03709286451339722,
-        "max_abs": 32.91065216064453,
-        "mean_rel": 0.049559470266103745
+        "mean_abs": 0.0021191444247961044,
+        "p99_abs": 0.02526557445526123,
+        "max_abs": 13.874592781066895,
+        "mean_rel": 0.03088454157114029
        },
        "display_8bit_vs_combined": {
-        "mean": 1.7729002097800926,
-        "p99": 15.0,
-        "max": 96,
-        "share_over_4": 0.11043619791666667
+        "mean": 1.2840436921296297,
+        "p99": 10.0,
+        "max": 73,
+        "share_over_4": 0.06790192780671296
        }
       },
       "folded_into_base": [],
@@ -1137,22 +1133,22 @@
      "map": {
       "checks": {
        "raw_sum_vs_combined": {
-        "mean_abs": 0.04697224497795105,
-        "p99_abs": 0.38539886474609375,
-        "max_abs": 126.9375,
-        "mean_rel": 0.8311043381690979
+        "mean_abs": 0.016279112547636032,
+        "p99_abs": 0.182647705078125,
+        "max_abs": 26.2578125,
+        "mean_rel": 0.2824789881706238
        },
        "denoised_sum_vs_combined": {
-        "mean_abs": 0.002726923208683729,
-        "p99_abs": 0.026374399662017822,
-        "max_abs": 32.91065216064453,
-        "mean_rel": 0.04824886843562126
+        "mean_abs": 0.0017701862379908562,
+        "p99_abs": 0.020543217658996582,
+        "max_abs": 13.874592781066895,
+        "mean_rel": 0.030716685578227043
        },
        "display_8bit_vs_combined": {
-        "mean": 1.4830985062210649,
-        "p99": 13.0,
-        "max": 93,
-        "share_over_4": 0.09295175057870371
+        "mean": 1.0404471390335648,
+        "p99": 9.0,
+        "max": 73,
+        "share_over_4": 0.051504720052083335
        }
       },
       "folded_into_base": [],
@@ -1170,22 +1166,22 @@
      "window": {
       "checks": {
        "raw_sum_vs_combined": {
-        "mean_abs": 0.042225804179906845,
-        "p99_abs": 0.348388671875,
-        "max_abs": 126.9375,
-        "mean_rel": 0.7271069288253784
+        "mean_abs": 0.014044046401977539,
+        "p99_abs": 0.1693115234375,
+        "max_abs": 26.2578125,
+        "mean_rel": 0.2379615604877472
        },
        "denoised_sum_vs_combined": {
-        "mean_abs": 0.002239690627902746,
-        "p99_abs": 0.02360987663269043,
-        "max_abs": 32.91065216064453,
-        "mean_rel": 0.03856633976101875
+        "mean_abs": 0.0014249779051169753,
+        "p99_abs": 0.01898324489593506,
+        "max_abs": 13.874592781066895,
+        "mean_rel": 0.024144748225808144
        },
        "display_8bit_vs_combined": {
-        "mean": 0.9856455258969907,
-        "p99": 10.0,
-        "max": 89,
-        "share_over_4": 0.057975712528935186
+        "mean": 0.6942554615162037,
+        "p99": 7.0,
+        "max": 48,
+        "share_over_4": 0.03170482494212963
        }
       },
       "folded_into_base": [
@@ -1202,22 +1198,22 @@
      "bed": {
       "checks": {
        "raw_sum_vs_combined": {
-        "mean_abs": 0.04078754410147667,
-        "p99_abs": 0.34038543701171875,
-        "max_abs": 126.9375,
-        "mean_rel": 0.6436286568641663
+        "mean_abs": 0.01369066908955574,
+        "p99_abs": 0.171630859375,
+        "max_abs": 24.875,
+        "mean_rel": 0.21292857825756073
        },
        "denoised_sum_vs_combined": {
-        "mean_abs": 0.0023223618045449257,
-        "p99_abs": 0.027035295963287354,
-        "max_abs": 32.91065216064453,
-        "mean_rel": 0.03664693981409073
+        "mean_abs": 0.0014303397620096803,
+        "p99_abs": 0.01971125602722168,
+        "max_abs": 13.405990600585938,
+        "mean_rel": 0.022245824337005615
        },
        "display_8bit_vs_combined": {
-        "mean": 1.0424284758391205,
-        "p99": 12.0,
-        "max": 90,
-        "share_over_4": 0.060655924479166665
+        "mean": 0.7432289858217592,
+        "p99": 8.0,
+        "max": 68,
+        "share_over_4": 0.035761537905092594
        }
       },
       "folded_into_base": [
@@ -1234,25 +1230,27 @@
      "weapon_rack": {
       "checks": {
        "raw_sum_vs_combined": {
-        "mean_abs": 0.049719057977199554,
-        "p99_abs": 0.346923828125,
-        "max_abs": 126.9375,
-        "mean_rel": 0.523925244808197
+        "mean_abs": 0.016069676727056503,
+        "p99_abs": 0.169677734375,
+        "max_abs": 26.2578125,
+        "mean_rel": 0.16809241473674774
        },
        "denoised_sum_vs_combined": {
-        "mean_abs": 0.003096663160249591,
-        "p99_abs": 0.03161978721618652,
-        "max_abs": 32.91065216064453,
-        "mean_rel": 0.032631754875183105
+        "mean_abs": 0.0019601688254624605,
+        "p99_abs": 0.021709918975830078,
+        "max_abs": 13.874592781066895,
+        "mean_rel": 0.020503804087638855
        },
        "display_8bit_vs_combined": {
-        "mean": 1.5049946650752315,
-        "p99": 13.0,
-        "max": 96,
-        "share_over_4": 0.08818232783564815
+        "mean": 1.1183518699363426,
+        "p99": 9.0,
+        "max": 68,
+        "share_over_4": 0.053808955439814815
        }
       },
-      "folded_into_base": [],
+      "folded_into_base": [
+       "tower_lamp"
+      ],
       "ids_pixels": {
        "desk": 242353,
        "ledgers": 36161,
@@ -1263,22 +1261,22 @@
      "shrine": {
       "checks": {
        "raw_sum_vs_combined": {
-        "mean_abs": 0.04466244578361511,
-        "p99_abs": 0.3857421875,
-        "max_abs": 28.447265625,
-        "mean_rel": 0.7877215147018433
+        "mean_abs": 0.01539833378046751,
+        "p99_abs": 0.17816162109375,
+        "max_abs": 4.8203125,
+        "mean_rel": 0.26738885045051575
        },
        "denoised_sum_vs_combined": {
-        "mean_abs": 0.0020952096674591303,
-        "p99_abs": 0.026624619960784912,
-        "max_abs": 4.190651893615723,
-        "mean_rel": 0.036953676491975784
+        "mean_abs": 0.0015508206561207771,
+        "p99_abs": 0.021502137184143066,
+        "max_abs": 1.1939163208007812,
+        "mean_rel": 0.02692967653274536
        },
        "display_8bit_vs_combined": {
-        "mean": 1.4675553385416666,
-        "p99": 14.0,
-        "max": 93,
-        "share_over_4": 0.08954309534143519
+        "mean": 1.0567047345196758,
+        "p99": 9.0,
+        "max": 73,
+        "share_over_4": 0.05118860315393518
        }
       },
       "folded_into_base": [],
@@ -1292,22 +1290,22 @@
      "stair_door": {
       "checks": {
        "raw_sum_vs_combined": {
-        "mean_abs": 0.042990367859601974,
-        "p99_abs": 0.3753662109375,
-        "max_abs": 126.9375,
-        "mean_rel": 0.7311864495277405
+        "mean_abs": 0.014669353142380714,
+        "p99_abs": 0.17718505859375,
+        "max_abs": 26.2578125,
+        "mean_rel": 0.24515831470489502
        },
        "denoised_sum_vs_combined": {
-        "mean_abs": 0.0026091907639056444,
-        "p99_abs": 0.029006054624915123,
-        "max_abs": 32.91065216064453,
-        "mean_rel": 0.04437749832868576
+        "mean_abs": 0.001675098785199225,
+        "p99_abs": 0.023927340283989906,
+        "max_abs": 13.874592781066895,
+        "mean_rel": 0.02799471653997898
        },
        "display_8bit_vs_combined": {
-        "mean": 1.3977200882523149,
-        "p99": 14.0,
-        "max": 93,
-        "share_over_4": 0.07982322410300927
+        "mean": 0.9961589445891204,
+        "p99": 9.0,
+        "max": 73,
+        "share_over_4": 0.04443648726851852
        }
       },
       "folded_into_base": [],

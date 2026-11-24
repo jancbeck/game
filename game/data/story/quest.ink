@@ -32,5 +32,9 @@ The bracket is older than the shelter, older than the gate. This bell has been r
 
 === look_cookhouse ===
 A lean-to against the north-west tower: oven in front, hearth at the back under a stone hood. Beside it a stair climbs to the tower door. Bread, pease pottage, salt pork on feast days.
+-> END
+
+=== look_nw_tower_stair ===
+Twenty-four steps of wet stone up the west curtain, worn to a dish in the middle of every tread, and no rail on the drop side. It starts at the flank of the cookhouse and ends at the north-west tower door, where a lamp is lit.
 { rider == 4: Up on the landing by the tower door, a bundle of wet cloak that breathes. # skill:perception # passive:6 # line:skill_12 }
 -> END
