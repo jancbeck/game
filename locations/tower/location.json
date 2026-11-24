@@ -16,8 +16,8 @@
   },
   "perch_names": [],
   "people": {
-    "_doc": "Where a person stands in the room, plan metres (x, y), and what they face. commander: behind the desk, turned to whoever stands at it; stand: where the player stands to talk to him, on the other side of the desk. The export writes them to scene.json `people` in Godot axes, in the fields of data/npcs/<id>.json (position, face, stand).",
-    "commander": {"position": [-0.3, 0.95], "face": [-0.3, -0.65], "stand": [-0.2, -0.65]}
+    "_doc": "Where a person is in the room, plan metres (x, y), and what they face. commander: seated in the chair behind the desk (prop tower_chair, seat top 0.50 m), position on the floor under the middle of the seat, facing the guest; stand: where the player stands to talk to him, on the other side of the desk. The export writes them to scene.json `people` in Godot axes, in the fields of data/npcs/<id>.json.",
+    "commander": {"position": [-0.3, 1.1], "face": [-0.2, -0.65], "stand": [-0.2, -0.65]}
   },
   "exits": {
     "_doc": "Doors to other locations: id, pos [x, y] just inside the doorway, label, target (a location name). The stair door at the east end of the back wall leads down the spiral to the tower's door and back to the yard. In the courtyard the way in is the exit `tower` at the gap in the south parapet, near the south-west corner.",
@@ -86,7 +86,7 @@
       "id": "weapon_rack",
       "name": "Weapon rack",
       "anchor": "tower_rack",
-      "stand": [1.55, -0.2],
+      "stand": [1.55, -0.65],
       "text": "A sword on two pegs, a pair of boar spears, a shield with the paint worn off the boss. The mail shirt on its stand is oiled against rust and mended at the left shoulder. Nobody has worn it since the old king died."
     },
     {

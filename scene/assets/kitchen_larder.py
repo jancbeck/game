@@ -1,7 +1,7 @@
 """Larder of a garrison cookhouse: hams, sausages and onions on a pole, a plank bench with cheeses and crocks, a stack of crocks.
 
 Origin: the middle of the larder floor (x 3.8 .. 6.6 in the plan, so the plan puts it at x = 5.2, y = 0).
-The pole runs along X at y = +0.75 and z = 2.45 between the partition and the east wall, which carry it
+The pole runs along X at y = +0.75 and z = 2.6 (everything on it hangs above head height, 1.8 m, so it is no obstacle to the walk) between the partition and the east wall, which carry it
 (it is 2.8 m long). A bench 0.45 m deep stands against the east wall (local x = +1.4 is the wall face);
 crocks stand two high at the south end of the west side.
 """
@@ -10,7 +10,7 @@ from . import _kitchen, _lights
 from . import _shed_props as props
 
 LIGHTS = []
-POLE_Y, POLE_Z = 0.75, 2.45
+POLE_Y, POLE_Z = 0.75, 2.6
 # dusk through the window above the shelves, spread over the room (the window's own light is a narrow beam)
 DUSK = dict(pos=(0.9, 1.0, 2.1), color=(0.45, 0.6, 1.0), watts=70.0, radius=0.5, specular=0.0, reach=5.0)
 

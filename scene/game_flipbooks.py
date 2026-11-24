@@ -438,6 +438,12 @@ def main():
         step, pose = poser(kind, group, stage)
         # probe: full frame at a few times, alpha inside each element's generous box
         boxes = {e["id"]: element_box(e, cam) for e in group}
+        for i in [i for i, b in boxes.items() if b[2] <= b[0] or b[3] <= b[1]]:
+            print("FLIP", i, "is outside the frame, skipped")
+            del boxes[i]
+        group = [e for e in group if e["id"] in boxes]
+        if not group:
+            continue
         hits = {e["id"]: None for e in group}
         n_all = max(e["n"] for e in group)
         for k in range(2):

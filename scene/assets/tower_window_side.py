@@ -1,7 +1,7 @@
 """The side window of the commander's chamber, in the east wall: a splayed embrasure with both shutter leaves closed.
 
-Origin: the middle of the opening on the wall's inner face at floor level, wall (0.6 m) toward +Y, room
-toward -Y; the plan turns it by -90 degrees onto the east wall. Dusk shows only as a cool light that leaks round the
+Origin: the middle of the opening on the wall's inner face at floor level, wall toward +Y, room
+toward -Y; the recess is 0.6 m deep in the 1.6 m wall, which stays solid behind it; the plan turns it by -90 degrees onto the east wall. Dusk shows only as a cool light that leaks round the
 boards and falls on the rack in the corner (the light stands in front of the shutters). The leaves are barred.
 """
 

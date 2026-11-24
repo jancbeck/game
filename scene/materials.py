@@ -114,6 +114,12 @@ SPECS = {
                   "scale": 16.0, "rough": (0.7, 0.9), "bump": 0.1},
     "water": {"kind": "noise", "a": (0.012, 0.018, 0.024), "b": (0.030, 0.040, 0.050),
               "scale": 5.0, "rough": (0.03, 0.10), "bump": 0.03},
+    # the cliff rock around the commander's chamber: dull, dark, wet, with no sheen
+    "cliff_rock": {"kind": "noise", "a": (0.016, 0.018, 0.020), "b": (0.085, 0.082, 0.078),
+                   "scale": 1.3, "rough": (0.78, 0.98), "bump": 0.9},
+    # rain water that lies on stone and soaks it dark, without the mirror of standing water
+    "water_film": {"kind": "noise", "a": (0.010, 0.014, 0.019), "b": (0.026, 0.033, 0.042),
+                   "scale": 5.0, "rough": (0.22, 0.34), "bump": 0.05},
     "valley": {"kind": "noise", "a": (0.01, 0.015, 0.012), "b": (0.03, 0.04, 0.035),
                "scale": 1.0, "rough": (0.9, 1.0), "bump": 0.0},
 }

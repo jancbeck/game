@@ -60,19 +60,19 @@
    "yaw_rad": 0.0
   },
   "stand": [
-   0.48,
+   0.5,
    0.0,
-   -0.7
+   -0.55
   ],
   "plan": {
    "stand_xy": [
-    0.48,
-    0.7
+    0.5,
+    0.55
    ]
   },
   "screen_px": [
-   971.9,
-   889.7
+   978.2,
+   910.0
   ]
  },
  {
@@ -80,37 +80,37 @@
   "name": "Work table",
   "text": "Scrubbed to the grain along the middle and black at the edges. A loaf with the heel cut off, a cleaver stuck in the board, onions in a heap, a jug of small beer that is the cook's and not for sharing. Two stools, one of them mended with a bootlace.",
   "position": [
-   -0.35,
+   -0.05,
    0.0,
-   0.3
+   0.8
   ],
   "volume": {
    "center": [
-    -0.35,
+    -0.05,
     0.61219,
-    0.2695
+    0.8495
    ],
    "size": [
-    1.7502095841505332,
+    1.750209584150533,
     1.2293443293820994,
-    1.8409901624322813
+    1.6809901362062376
    ],
    "yaw_rad": 0.0
   },
   "stand": [
-   0.9,
+   1.2,
    0.0,
-   0.3
+   0.45
   ],
   "plan": {
    "stand_xy": [
-    0.9,
-    -0.3
+    1.2,
+    -0.45
    ]
   },
   "screen_px": [
-   1068.5,
-   1021.6
+   1128.1,
+   1038.5
   ]
  },
  {
@@ -176,17 +176,17 @@
   "stand": [
    -1.45,
    0.0,
-   0.55
+   0.1
   ],
   "plan": {
    "stand_xy": [
     -1.45,
-    -0.55
+    -0.1
    ]
   },
   "screen_px": [
-   625.4,
-   1083.9
+   617.9,
+   1022.3
   ]
  },
  {
@@ -214,17 +214,17 @@
   "stand": [
    5.0,
    0.0,
-   -1.3
+   -1.15
   ],
   "plan": {
    "stand_xy": [
     5.0,
-    1.3
+    1.15
    ]
   },
   "screen_px": [
-   1822.1,
-   753.4
+   1824.6,
+   774.0
   ]
  },
  {
@@ -250,19 +250,19 @@
    "yaw_rad": 0.0
   },
   "stand": [
-   -0.2,
+   0.05,
    0.0,
-   -0.78
+   -0.45
   ],
   "plan": {
    "stand_xy": [
-    -0.2,
-    0.78
+    0.05,
+    0.45
    ]
   },
   "screen_px": [
-   841.1,
-   886.9
+   894.2,
+   929.1
   ]
  },
  {
@@ -277,7 +277,7 @@
   "volume": {
    "center": [
     5.2,
-    1.95,
+    2.15,
     -0.75
    ],
    "size": [
@@ -288,19 +288,19 @@
    "yaw_rad": 0.0
   },
   "stand": [
-   5.2,
+   5.0,
    0.0,
    0.3
   ],
   "plan": {
    "stand_xy": [
-    5.2,
+    5.0,
     -0.3
    ]
   },
   "screen_px": [
-   1886.8,
-   970.1
+   1848.8,
+   972.5
   ]
  }
 ]

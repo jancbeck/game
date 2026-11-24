@@ -89,6 +89,13 @@ camera (10.6 m frame) shows decides the layout:
   steps down into the dark. `export_game.NOT_OBSTACLES` lists it (its leaf must not block the doorway).
 - Candles and the shrine lamp are `lamp` sources (`anim.KINDS`: `tower_desk`, `tower_shrine`): their flames stay in the static frame.
 
+Walkability: Godot erodes the floor by 0.3 m (0.1 m cells), so a lane needs 0.7 m; keep stand
+points 0.35 m from obstacle hulls (convex hulls of touching parts between z 0.25 and 1.8 —
+anything hanging below 1.8 m merges into one hull). Check a room without rendering:
+`.venv/bin/python scripts/walkcheck.py --location <name>` (~15 s) reports clearance and
+reachability of every stand, exit and person. Keep window lights 0.4 m from jambs; use the dull
+`cliff_rock`, not glossy `rock`, for rock the camera sees.
+
 Walk slabs on wall-walks are built at `WALK_TOP` (game_walk.py): the few-mm `h_offset` between
 blocks otherwise splits one walk into disconnected pieces.
 

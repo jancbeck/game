@@ -48,7 +48,8 @@ BAND = (0.25, 1.8)
 # props that do not block walking (flat, scene-wide or covered by the wall boxes)
 NOT_OBSTACLES = {"grate", "drips", "ground_mist", "ground_dressing", "age_dressing", "road", "debris",
                  "straw_pile", "base_dressing", "gate_door", "palas", "west_ditch", "treeline", "tree",
-                 "dead_bush", "grass_tuft", "drip_bucket_well", "ladder", "kitchen_door", "tower_stair_door"}
+                 "dead_bush", "grass_tuft", "drip_bucket_well", "ladder", "kitchen_door", "tower_stair_door",
+                 "tower_surround"}
 def hull2d(pts):
     """Convex hull (counter-clockwise) of 2D points, monotone chain."""
     pts = sorted(set((round(float(x), 4), round(float(y), 4)) for x, y in pts))

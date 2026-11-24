@@ -23,9 +23,9 @@
  "camera": {
   "_doc": "Orthographic game camera. basis columns are the camera's local +X (right), +Y (up), +Z (back; it looks along -Z), already in Godot axes. size is the frame width in meters (Godot keep_aspect = KEEP_WIDTH). The image-centre shift is baked into origin.",
   "origin": [
-   -2.58499,
-   33.36365,
-   30.12029
+   -2.60255,
+   33.16915,
+   30.32094
   ],
   "basis_x": [
    0.99619,
@@ -42,9 +42,9 @@
    0.71934,
    0.69201
   ],
-  "ortho_width_m": 10.6,
-  "ortho_height_m": 5.9625,
-  "px_per_m": 241.50943,
+  "ortho_width_m": 11.2,
+  "ortho_height_m": 6.3,
+  "px_per_m": 228.57143,
   "resolution": [
    2560,
    1440
@@ -53,22 +53,22 @@
   "far": 200.0,
   "blender": {
    "location": [
-    -2.5849931240081787,
-    -30.120290756225586,
-    33.363651275634766
+    -2.6025476455688477,
+    -30.320940017700195,
+    33.16914749145508
    ],
    "rotation_euler_xyz": [
     0.767944872379303,
     0.0,
     -0.0872664600610733
    ],
-   "ortho_scale": 10.6,
+   "ortho_scale": 11.2,
    "elevation_deg": 46.0,
    "yaw_deg": 5.0,
-   "px_per_m": 241.50943396226415,
+   "px_per_m": 228.57142857142858,
    "world_origin_px": [
-    1267.92,
-    1065.36
+    1268.57,
+    982.86
    ]
   }
  },
@@ -77,8 +77,8 @@
   "file": "locations/tower/assets/depth.f32",
   "width": 2560,
   "height": 1440,
-  "min_m": 41.150814056396484,
-  "max_m": 61.769386291503906,
+  "min_m": 40.11488723754883,
+  "max_m": 61.66184616088867,
   "sky_m": 196.0,
   "sky_fraction": 0.0
  },
@@ -171,9 +171,9 @@
    "camera": {
     "_doc": "Orthographic game camera. basis columns are the camera's local +X (right), +Y (up), +Z (back; it looks along -Z), already in Godot axes. size is the frame width in meters (Godot keep_aspect = KEEP_WIDTH). The image-centre shift is baked into origin.",
     "origin": [
-     -2.58499,
-     33.36365,
-     30.12029
+     -2.60255,
+     33.16915,
+     30.32094
     ],
     "basis_x": [
      0.99619,
@@ -190,9 +190,9 @@
      0.71934,
      0.69201
     ],
-    "ortho_width_m": 21.2,
-    "ortho_height_m": 11.925,
-    "px_per_m": 120.75472,
+    "ortho_width_m": 22.4,
+    "ortho_height_m": 12.6,
+    "px_per_m": 114.28571,
     "resolution": [
      2560,
      1440
@@ -201,22 +201,22 @@
     "far": 200.0,
     "blender": {
      "location": [
-      -2.5849931240081787,
-      -30.120290756225586,
-      33.363651275634766
+      -2.6025476455688477,
+      -30.320940017700195,
+      33.16914749145508
      ],
      "rotation_euler_xyz": [
       0.767944872379303,
       0.0,
       -0.0872664600610733
      ],
-     "ortho_scale": 21.2,
+     "ortho_scale": 22.4,
      "elevation_deg": 46.0,
      "yaw_deg": 5.0,
-     "px_per_m": 120.75471698113208,
+     "px_per_m": 114.28571428571429,
      "world_origin_px": [
-      1273.96,
-      892.68
+      1274.29,
+      851.43
      ]
     }
    },
@@ -240,8 +240,8 @@
     "file": "locations/tower/assets/wide/depth.f32",
     "width": 2560,
     "height": 1440,
-    "min_m": 41.151123046875,
-    "max_m": 64.64634704589844,
+    "min_m": 40.11526870727539,
+    "max_m": 64.70165252685547,
     "sky_m": 196.0,
     "sky_fraction": 0.0
    },
@@ -257,8 +257,8 @@
     "id": "desk",
     "hotspot": "desk",
     "rect": [
-     579,
-     586,
+     582,
+     510,
      1280,
      720
     ],
@@ -286,8 +286,8 @@
     "id": "ledgers",
     "hotspot": "ledgers",
     "rect": [
-     470,
-     519,
+     479,
+     447,
      1280,
      720
     ],
@@ -297,6 +297,10 @@
      {
       "id": "tower_hearth",
       "image": "locations/tower/assets/tiles/ledgers/lg_tower_hearth.exr"
+     },
+     {
+      "id": "tower_lamp",
+      "image": "locations/tower/assets/tiles/ledgers/lg_tower_lamp.exr"
      },
      {
       "id": "tower_candles",
@@ -315,8 +319,8 @@
     "id": "map",
     "hotspot": "map",
     "rect": [
-     416,
-     122,
+     428,
+     70,
      1280,
      720
     ],
@@ -348,8 +352,8 @@
     "id": "window",
     "hotspot": "window",
     "rect": [
-     103,
-     142,
+     132,
+     90,
      1280,
      720
     ],
@@ -377,8 +381,8 @@
     "id": "bed",
     "hotspot": "bed",
     "rect": [
-     58,
-     384,
+     89,
+     319,
      1280,
      720
     ],
@@ -406,8 +410,8 @@
     "id": "weapon_rack",
     "hotspot": "weapon_rack",
     "rect": [
-     1020,
-     622,
+     1008,
+     609,
      1280,
      720
     ],
@@ -417,6 +421,10 @@
      {
       "id": "tower_hearth",
       "image": "locations/tower/assets/tiles/weapon_rack/lg_tower_hearth.exr"
+     },
+     {
+      "id": "tower_lamp",
+      "image": "locations/tower/assets/tiles/weapon_rack/lg_tower_lamp.exr"
      },
      {
       "id": "tower_candles",
@@ -435,8 +443,8 @@
     "id": "shrine",
     "hotspot": "shrine",
     "rect": [
-     946,
-     18,
+     930,
+     0,
      1280,
      720
     ],
@@ -468,8 +476,8 @@
     "id": "stair_door",
     "hotspot": "stair_door",
     "rect": [
-     1126,
-     114,
+     1100,
+     63,
      1280,
      720
     ],
@@ -510,13 +518,13 @@
    "loop": true,
    "rect": [
     1281,
-    553,
-    145,
-    200
+    498,
+    137,
+    189
    ],
    "cell": [
-    145,
-    200
+    137,
+    189
    ],
    "blend": "premul",
    "encoding": "srgb",
@@ -538,17 +546,17 @@
    "loop": true,
    "rect": [
     1281,
-    553,
-    145,
-    200
+    498,
+    137,
+    189
    ],
    "cell": [
-    290,
-    400
+    274,
+    378
    ],
    "blend": "premul",
    "encoding": "srgb",
-   "scale": 13.5,
+   "scale": 13.75,
    "depth": null,
    "depth_m": 45.902,
    "group": "tower_hearth",
@@ -565,14 +573,14 @@
    "fps": 8.0,
    "loop": true,
    "rect": [
-    1298,
+    1296,
     0,
-    1195,
-    420
+    1116,
+    373
    ],
    "cell": [
-    1195,
-    420
+    1116,
+    373
    ],
    "blend": "premul",
    "encoding": "srgb",
@@ -591,14 +599,14 @@
    "fps": 8.0,
    "loop": true,
    "rect": [
-    1381,
-    225,
-    481,
-    371
+    1375,
+    187,
+    457,
+    351
    ],
    "cell": [
-    481,
-    371
+    457,
+    351
    ],
    "blend": "premul",
    "encoding": "srgb",
@@ -617,14 +625,14 @@
    "fps": 24.7117,
    "loop": true,
    "rect": [
-    1326,
+    1323,
     0,
-    41,
-    57
+    25,
+    29
    ],
    "cell": [
-    41,
-    57
+    25,
+    29
    ],
    "blend": "premul",
    "encoding": "srgb",
@@ -639,13 +647,114 @@
   "_doc": "crow.glb faces Godot +Z (Blender -Y) at yaw 0, feet at the origin. Perch yaw is degrees about Godot +Y (the same angle as Blender rot_z). Nodes body, head, tail, wing_l, wing_r; the pivots sit at the neck, the tail base and the shoulders.",
   "model": "locations/tower/assets/crow.glb",
   "head_height_m": 0.31,
-  "perches": [],
+  "perches": [
+   {
+    "id": "merlon_0",
+    "pos": [
+     -4.1,
+     4.57192,
+     -2.475
+    ],
+    "yaw": 0.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_1",
+    "pos": [
+     4.1,
+     4.61255,
+     -2.475
+    ],
+    "yaw": 0.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_2",
+    "pos": [
+     -4.1,
+     4.63321,
+     1.45
+    ],
+    "yaw": 0.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_3",
+    "pos": [
+     -4.1,
+     4.48043,
+     0.15
+    ],
+    "yaw": 0.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_4",
+    "pos": [
+     -4.1,
+     4.63582,
+     -1.15
+    ],
+    "yaw": 0.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_5",
+    "pos": [
+     4.1,
+     4.58176,
+     0.15
+    ],
+    "yaw": 0.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_6",
+    "pos": [
+     4.1,
+     4.69345,
+     -1.15
+    ],
+    "yaw": 0.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_7",
+    "pos": [
+     4.95,
+     1.81662,
+     -3.0
+    ],
+    "yaw": 0.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_8",
+    "pos": [
+     7.55,
+     1.85355,
+     -3.0
+    ],
+    "yaw": 0.0,
+    "kind": "merlon"
+   },
+   {
+    "id": "merlon_9",
+    "pos": [
+     8.85,
+     2.00244,
+     -3.0
+    ],
+    "yaw": 0.0,
+    "kind": "merlon"
+   }
+  ],
   "start": []
  },
  "walk": {
   "_doc": "walk.glb: the room's walkable floor, prop footprints cut out, no agent radius. exits: walking into one leaves for the location named by target.",
   "mesh": "locations/tower/assets/walk.glb",
-  "area_m2": 16.3,
+  "area_m2": 16.0,
   "surfaces": [
    "cobble",
    "mud",
@@ -655,7 +764,7 @@
    "wood"
   ],
   "surface_area_m2": {
-   "wood": 16.3
+   "wood": 16.0
   },
   "wall_walks": {},
   "links": [],
@@ -675,8 +784,8 @@
  },
  "proxy": "locations/tower/assets/proxy.glb",
  "proxy_counts": {
-  "walls": 7,
-  "prop_obstacles": 10
+  "walls": 11,
+  "prop_obstacles": 11
  },
  "ambient": {
   "_doc": "blue-hour sky fill for real-time objects",
@@ -801,15 +910,15 @@
    "position": [
     -2.0,
     1.8,
-    -2.73
+    -2.4
    ],
    "color": [
     0.42,
     0.58,
     1.0
    ],
-   "watts": 84.0,
-   "reach_m": 8.18,
+   "watts": 33.6,
+   "reach_m": 5.17,
    "radius_m": 0.25,
    "inside_wall": true,
    "group": "base"
@@ -837,379 +946,378 @@
   "layers": {
    "raw_groups_vs_noisy_combined_identity": "Cycles combined is denoised; raw groups are not",
    "raw_sum_vs_combined": {
-    "mean_abs": 0.02841806970536709,
-    "p99_abs": 0.22460056841373444,
-    "max_abs": 40.50084686279297,
-    "mean_rel": 0.4637419879436493
+    "mean_abs": 0.02323533035814762,
+    "p99_abs": 0.1877240389585495,
+    "max_abs": 56.3265495300293,
+    "mean_rel": 0.3751963675022125
    },
    "denoised_sum_vs_combined": {
-    "mean_abs": 0.016866978257894516,
-    "p99_abs": 0.17948785424232483,
-    "max_abs": 23.615116119384766,
-    "mean_rel": 0.2752447724342346
+    "mean_abs": 0.0012831217609345913,
+    "p99_abs": 0.019019387662410736,
+    "max_abs": 20.305133819580078,
+    "mean_rel": 0.02071942389011383
    },
    "display_8bit_vs_combined": {
-    "mean": 16.875196940104168,
-    "p99": 100.0,
-    "max": 117,
-    "share_over_4": 0.4355760814525463
+    "mean": 0.8612574146412038,
+    "p99": 10.0,
+    "max": 97,
+    "share_over_4": 0.04104049117476852
    }
   },
   "mask_stats": {
    "depth_holes_filled": 0,
-   "puddle_fraction": 0.008805609809027778,
-   "wet_mean": 0.1705487202985047,
+   "puddle_fraction": 0.01498779296875,
+   "wet_mean": 0.24531870997564859,
    "rough_hist": [
-    39889,
-    13838,
-    34126,
-    277011,
-    669353,
-    559357,
-    311310,
-    150068,
-    98428,
-    1513883
+    66285,
+    14179,
+    49170,
+    424695,
+    890316,
+    855653,
+    474674,
+    181953,
+    151574,
+    259985
    ]
   },
   "render": {
    "samples": 16,
    "percent": 100,
-   "seconds": 81,
+   "seconds": 118,
    "resolution": [
     2560,
     1440
    ],
-   "exr": "/private/tmp/claude-501/r24-scene/game/locations/tower/build/layers_exr/layers.exr"
+   "exr": "/private/tmp/claude-501/r25-scene/game/locations/tower/build/layers_exr/layers.exr"
   },
   "views": {
    "wide": {
     "checks": {
      "raw_sum_vs_combined": {
-      "mean_abs": 0.03603331372141838,
-      "p99_abs": 0.19818115234375,
-      "max_abs": 53.0166015625,
-      "mean_rel": 0.5862456560134888
+      "mean_abs": 0.013760203495621681,
+      "p99_abs": 0.13849639892578125,
+      "max_abs": 93.953125,
+      "mean_rel": 0.394342303276062
      },
      "denoised_sum_vs_combined": {
-      "mean_abs": 0.031638167798519135,
-      "p99_abs": 0.183258056640625,
-      "max_abs": 59.75725555419922,
-      "mean_rel": 0.5147386789321899
+      "mean_abs": 0.0016273717628791928,
+      "p99_abs": 0.0218963623046875,
+      "max_abs": 17.81489372253418,
+      "mean_rel": 0.04663750156760216
      },
      "display_8bit_vs_combined": {
-      "mean": 31.39421784577546,
-      "p99": 100.0,
-      "max": 117,
-      "share_over_4": 0.8085601128472222
+      "mean": 2.4579168475115742,
+      "p99": 32.0,
+      "max": 78,
+      "share_over_4": 0.21393102575231482
      }
     },
     "render": {
-     "data_seconds": 6,
-     "beauty_seconds": 28,
+     "data_seconds": 9,
+     "beauty_seconds": 38,
      "samples": 8,
      "data_samples": 2,
      "regions": [
       null
      ],
      "region_seconds": [
-      28
+      38
      ]
     },
     "mask_stats": {
      "depth_holes_filled": 0,
-     "puddle_fraction": 0.0035457356770833334,
-     "wet_mean": 0.06256202433964872,
+     "puddle_fraction": 0.006096462673611111,
+     "wet_mean": 0.13858842090022885,
      "rough_hist": [
-      15476,
-      3926,
-      14381,
-      126326,
-      227867,
-      162326,
-      76563,
-      38793,
-      33312,
-      2982306
+      26781,
+      4618,
+      30098,
+      332283,
+      477546,
+      322377,
+      138041,
+      59237,
+      73149,
+      1994536
      ]
     }
    },
    "tiles": {
     "render": {
-     "data_seconds": 44,
-     "beauty_seconds": 181,
+     "data_seconds": 59,
+     "beauty_seconds": 230,
      "samples": 8,
      "data_samples": 2,
      "regions": [
       [
-       1844,
+       1812,
        0,
-       4860,
-       292
+       4808,
+       188
       ],
       [
-       68,
-       196,
-       4860,
-       2732
+       130,
+       92,
+       4808,
+       2706
       ]
      ],
      "region_seconds": [
-      11,
-      171
+      13,
+      217
      ]
     },
     "per_tile": {
      "desk": {
       "checks": {
        "raw_sum_vs_combined": {
-        "mean_abs": 0.03578741103410721,
-        "p99_abs": 0.37103271484375,
-        "max_abs": 93.0,
-        "mean_rel": 0.5507665276527405
+        "mean_abs": 0.04544784128665924,
+        "p99_abs": 0.3721923828125,
+        "max_abs": 126.9375,
+        "mean_rel": 0.703689455986023
        },
        "denoised_sum_vs_combined": {
-        "mean_abs": 0.0031206293497234583,
-        "p99_abs": 0.03545677661895752,
-        "max_abs": 24.515914916992188,
-        "mean_rel": 0.04802633076906204
+        "mean_abs": 0.0032226413022726774,
+        "p99_abs": 0.035407841205596924,
+        "max_abs": 32.91065216064453,
+        "mean_rel": 0.049897611141204834
        },
        "display_8bit_vs_combined": {
-        "mean": 1.8231252712673611,
+        "mean": 1.7525168185763889,
         "p99": 14.0,
-        "max": 99,
-        "share_over_4": 0.10884874131944444
+        "max": 96,
+        "share_over_4": 0.10466869212962963
        }
       },
       "folded_into_base": [
        "tower_lamp"
       ],
       "ids_pixels": {
-       "desk": 269670,
-       "ledgers": 40372,
-       "window": 23,
-       "bed": 375087,
-       "weapon_rack": 280852,
-       "stair_door": 98159
+       "desk": 242353,
+       "ledgers": 36161,
+       "window": 807,
+       "bed": 339351,
+       "weapon_rack": 256643,
+       "stair_door": 116864
       }
      },
      "ledgers": {
       "checks": {
        "raw_sum_vs_combined": {
-        "mean_abs": 0.037542663514614105,
-        "p99_abs": 0.4027252197265625,
-        "max_abs": 93.0,
-        "mean_rel": 0.5680842995643616
+        "mean_abs": 0.047555260360240936,
+        "p99_abs": 0.39581298828125,
+        "max_abs": 126.9375,
+        "mean_rel": 0.7038335204124451
        },
        "denoised_sum_vs_combined": {
-        "mean_abs": 0.0033626947551965714,
-        "p99_abs": 0.03656435012817383,
-        "max_abs": 24.515914916992188,
-        "mean_rel": 0.05088328570127487
+        "mean_abs": 0.0033485384192317724,
+        "p99_abs": 0.03709286451339722,
+        "max_abs": 32.91065216064453,
+        "mean_rel": 0.049559470266103745
        },
        "display_8bit_vs_combined": {
-        "mean": 2.0672593858506945,
+        "mean": 1.7729002097800926,
         "p99": 15.0,
-        "max": 99,
-        "share_over_4": 0.13675139250578705
+        "max": 96,
+        "share_over_4": 0.11043619791666667
        }
       },
-      "folded_into_base": [
-       "tower_lamp"
-      ],
+      "folded_into_base": [],
       "ids_pixels": {
-       "desk": 269670,
-       "ledgers": 40372,
-       "map": 30072,
-       "window": 11713,
-       "bed": 386113,
-       "weapon_rack": 223248,
-       "stair_door": 79004
+       "desk": 242353,
+       "ledgers": 36161,
+       "map": 44245,
+       "window": 17977,
+       "bed": 348345,
+       "weapon_rack": 184870,
+       "stair_door": 105221
       }
      },
      "map": {
       "checks": {
        "raw_sum_vs_combined": {
-        "mean_abs": 0.03675263747572899,
-        "p99_abs": 0.3792163133621216,
-        "max_abs": 93.0,
-        "mean_rel": 0.6906766295433044
+        "mean_abs": 0.04697224497795105,
+        "p99_abs": 0.38539886474609375,
+        "max_abs": 126.9375,
+        "mean_rel": 0.8311043381690979
        },
        "denoised_sum_vs_combined": {
-        "mean_abs": 0.0034239599481225014,
-        "p99_abs": 0.04278373718261719,
-        "max_abs": 24.515914916992188,
-        "mean_rel": 0.06434502452611923
+        "mean_abs": 0.002726923208683729,
+        "p99_abs": 0.026374399662017822,
+        "max_abs": 32.91065216064453,
+        "mean_rel": 0.04824886843562126
        },
        "display_8bit_vs_combined": {
-        "mean": 2.507715476707176,
-        "p99": 42.0,
-        "max": 103,
-        "share_over_4": 0.12410789207175926
+        "mean": 1.4830985062210649,
+        "p99": 13.0,
+        "max": 93,
+        "share_over_4": 0.09295175057870371
        }
       },
       "folded_into_base": [],
       "ids_pixels": {
-       "desk": 18909,
-       "map": 135121,
-       "window": 260053,
-       "bed": 232082,
-       "weapon_rack": 3452,
-       "shrine": 51860,
-       "stair_door": 76288
+       "desk": 42658,
+       "ledgers": 4074,
+       "map": 121058,
+       "window": 232858,
+       "bed": 222489,
+       "weapon_rack": 852,
+       "shrine": 46387,
+       "stair_door": 107850
       }
      },
      "window": {
       "checks": {
        "raw_sum_vs_combined": {
-        "mean_abs": 0.03879455476999283,
-        "p99_abs": 0.29931640625,
-        "max_abs": 93.0,
-        "mean_rel": 0.6575695276260376
+        "mean_abs": 0.042225804179906845,
+        "p99_abs": 0.348388671875,
+        "max_abs": 126.9375,
+        "mean_rel": 0.7271069288253784
        },
        "denoised_sum_vs_combined": {
-        "mean_abs": 0.013626033440232277,
-        "p99_abs": 0.1287841796875,
-        "max_abs": 24.515914916992188,
-        "mean_rel": 0.2309619039297104
+        "mean_abs": 0.002239690627902746,
+        "p99_abs": 0.02360987663269043,
+        "max_abs": 32.91065216064453,
+        "mean_rel": 0.03856633976101875
        },
        "display_8bit_vs_combined": {
-        "mean": 13.758804163049769,
-        "p99": 87.0,
-        "max": 95,
-        "share_over_4": 0.3280558268229167
+        "mean": 0.9856455258969907,
+        "p99": 10.0,
+        "max": 89,
+        "share_over_4": 0.057975712528935186
        }
       },
       "folded_into_base": [
        "tower_lamp"
       ],
       "ids_pixels": {
-       "desk": 41351,
-       "ledgers": 4655,
-       "map": 135121,
-       "window": 260053,
-       "bed": 248657
+       "desk": 63764,
+       "ledgers": 14307,
+       "map": 121058,
+       "window": 232858,
+       "bed": 238052
       }
      },
      "bed": {
       "checks": {
        "raw_sum_vs_combined": {
-        "mean_abs": 0.03557940945029259,
-        "p99_abs": 0.256622314453125,
-        "max_abs": 53.6640625,
-        "mean_rel": 0.5729871988296509
+        "mean_abs": 0.04078754410147667,
+        "p99_abs": 0.34038543701171875,
+        "max_abs": 126.9375,
+        "mean_rel": 0.6436286568641663
        },
        "denoised_sum_vs_combined": {
-        "mean_abs": 0.013555207289755344,
-        "p99_abs": 0.131500244140625,
-        "max_abs": 13.559823989868164,
-        "mean_rel": 0.21829931437969208
+        "mean_abs": 0.0023223618045449257,
+        "p99_abs": 0.027035295963287354,
+        "max_abs": 32.91065216064453,
+        "mean_rel": 0.03664693981409073
        },
        "display_8bit_vs_combined": {
-        "mean": 14.529495894820602,
-        "p99": 87.0,
-        "max": 95,
-        "share_over_4": 0.3837991898148148
+        "mean": 1.0424284758391205,
+        "p99": 12.0,
+        "max": 90,
+        "share_over_4": 0.060655924479166665
        }
       },
       "folded_into_base": [
        "tower_lamp"
       ],
       "ids_pixels": {
-       "desk": 197225,
-       "ledgers": 40372,
-       "map": 135121,
-       "window": 90360,
-       "bed": 396737
+       "desk": 199785,
+       "ledgers": 36161,
+       "map": 121058,
+       "window": 92683,
+       "bed": 355467
       }
      },
      "weapon_rack": {
       "checks": {
        "raw_sum_vs_combined": {
-        "mean_abs": 0.036883749067783356,
-        "p99_abs": 0.3515625,
-        "max_abs": 93.0,
-        "mean_rel": 0.5166924595832825
+        "mean_abs": 0.049719057977199554,
+        "p99_abs": 0.346923828125,
+        "max_abs": 126.9375,
+        "mean_rel": 0.523925244808197
        },
        "denoised_sum_vs_combined": {
-        "mean_abs": 0.005726232659071684,
-        "p99_abs": 0.04208487272262573,
-        "max_abs": 24.515914916992188,
-        "mean_rel": 0.08021694421768188
+        "mean_abs": 0.003096663160249591,
+        "p99_abs": 0.03161978721618652,
+        "max_abs": 32.91065216064453,
+        "mean_rel": 0.032631754875183105
        },
        "display_8bit_vs_combined": {
-        "mean": 5.710384476273148,
-        "p99": 38.0,
-        "max": 99,
-        "share_over_4": 0.23948296440972222
+        "mean": 1.5049946650752315,
+        "p99": 13.0,
+        "max": 96,
+        "share_over_4": 0.08818232783564815
        }
       },
-      "folded_into_base": [
-       "tower_lamp"
-      ],
+      "folded_into_base": [],
       "ids_pixels": {
-       "desk": 261195,
-       "ledgers": 39419,
-       "weapon_rack": 298003,
-       "stair_door": 73795
+       "desk": 242353,
+       "ledgers": 36161,
+       "weapon_rack": 265634,
+       "stair_door": 21691
       }
      },
      "shrine": {
       "checks": {
        "raw_sum_vs_combined": {
-        "mean_abs": 0.0404839888215065,
-        "p99_abs": 0.334869384765625,
-        "max_abs": 20.5234375,
-        "mean_rel": 0.6860558390617371
+        "mean_abs": 0.04466244578361511,
+        "p99_abs": 0.3857421875,
+        "max_abs": 28.447265625,
+        "mean_rel": 0.7877215147018433
        },
        "denoised_sum_vs_combined": {
-        "mean_abs": 0.013656374998390675,
-        "p99_abs": 0.19818115234375,
-        "max_abs": 3.1610631942749023,
-        "mean_rel": 0.2314257174730301
+        "mean_abs": 0.0020952096674591303,
+        "p99_abs": 0.026624619960784912,
+        "max_abs": 4.190651893615723,
+        "mean_rel": 0.036953676491975784
        },
        "display_8bit_vs_combined": {
-        "mean": 11.38909206814236,
-        "p99": 101.0,
-        "max": 115,
-        "share_over_4": 0.2453323025173611
+        "mean": 1.4675553385416666,
+        "p99": 14.0,
+        "max": 93,
+        "share_over_4": 0.08954309534143519
        }
       },
       "folded_into_base": [],
       "ids_pixels": {
-       "map": 128454,
-       "shrine": 51860,
-       "stair_door": 376028
+       "map": 121058,
+       "window": 5696,
+       "shrine": 46387,
+       "stair_door": 336535
       }
      },
      "stair_door": {
       "checks": {
        "raw_sum_vs_combined": {
-        "mean_abs": 0.038481250405311584,
-        "p99_abs": 0.3528900146484375,
-        "max_abs": 93.0,
-        "mean_rel": 0.6856746077537537
+        "mean_abs": 0.042990367859601974,
+        "p99_abs": 0.3753662109375,
+        "max_abs": 126.9375,
+        "mean_rel": 0.7311864495277405
        },
        "denoised_sum_vs_combined": {
-        "mean_abs": 0.012650944292545319,
-        "p99_abs": 0.11358642578125,
-        "max_abs": 24.515914916992188,
-        "mean_rel": 0.22541970014572144
+        "mean_abs": 0.0026091907639056444,
+        "p99_abs": 0.029006054624915123,
+        "max_abs": 32.91065216064453,
+        "mean_rel": 0.04437749832868576
        },
        "display_8bit_vs_combined": {
-        "mean": 12.672480287905092,
-        "p99": 85.0,
-        "max": 114,
-        "share_over_4": 0.3243175817418982
+        "mean": 1.3977200882523149,
+        "p99": 14.0,
+        "max": 93,
+        "share_over_4": 0.07982322410300927
        }
       },
       "folded_into_base": [],
       "ids_pixels": {
-       "desk": 8567,
-       "map": 28592,
-       "weapon_rack": 6509,
-       "shrine": 51860,
-       "stair_door": 376126
+       "desk": 28804,
+       "ledgers": 2392,
+       "map": 43599,
+       "weapon_rack": 375,
+       "shrine": 46387,
+       "stair_door": 336535
       }
      }
     }
@@ -1222,10 +1330,10 @@
    "position": [
     -0.3,
     0.0,
-    -0.95
+    -1.1
    ],
    "face": [
-    -0.3,
+    -0.2,
     1.0,
     0.65
    ],
@@ -1237,10 +1345,10 @@
    "plan": {
     "position": [
      -0.3,
-     0.95
+     1.1
     ],
     "face": [
-     -0.3,
+     -0.2,
      -0.65
     ],
     "stand": [

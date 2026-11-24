@@ -299,8 +299,8 @@
     "id": "table",
     "hotspot": "table",
     "rect": [
-     190,
-     591,
+     257,
+     667,
      1280,
      720
     ],
@@ -445,7 +445,7 @@
     "hotspot": "larder",
     "rect": [
      1229,
-     208,
+     181,
      1280,
      720
     ],
@@ -673,7 +673,7 @@
  "walk": {
   "_doc": "walk.glb: the room's walkable floor, prop footprints cut out, no agent radius. exits: walking into one leaves for the location named by target.",
   "mesh": "locations/cookhouse/assets/walk.glb",
-  "area_m2": 19.6,
+  "area_m2": 21.2,
   "surfaces": [
    "cobble",
    "mud",
@@ -683,7 +683,7 @@
    "wood"
   ],
   "surface_area_m2": {
-   "cobble": 19.6
+   "cobble": 21.2
   },
   "wall_walks": {},
   "links": [],
@@ -704,7 +704,7 @@
  "proxy": "locations/cookhouse/assets/proxy.glb",
  "proxy_counts": {
   "walls": 8,
-  "prop_obstacles": 21
+  "prop_obstacles": 20
  },
  "ambient": {
   "_doc": "blue-hour sky fill for real-time objects",
@@ -937,107 +937,107 @@
   "layers": {
    "raw_groups_vs_noisy_combined_identity": "Cycles combined is denoised; raw groups are not",
    "raw_sum_vs_combined": {
-    "mean_abs": 0.008781085722148418,
-    "p99_abs": 0.09438541531562805,
-    "max_abs": 18.218120574951172,
-    "mean_rel": 0.23854047060012817
+    "mean_abs": 0.008964451029896736,
+    "p99_abs": 0.09971097111701965,
+    "max_abs": 18.13087272644043,
+    "mean_rel": 0.2370615452528
    },
    "denoised_sum_vs_combined": {
-    "mean_abs": 0.0006737668300047517,
-    "p99_abs": 0.00993165373802185,
-    "max_abs": 6.004146575927734,
-    "mean_rel": 0.018303051590919495
+    "mean_abs": 0.0007161240791901946,
+    "p99_abs": 0.011103354394435883,
+    "max_abs": 6.173528671264648,
+    "mean_rel": 0.01893763244152069
    },
    "display_8bit_vs_combined": {
-    "mean": 0.43974030671296294,
+    "mean": 0.44988661024305554,
     "p99": 6.0,
-    "max": 75,
-    "share_over_4": 0.017594672309027778
+    "max": 76,
+    "share_over_4": 0.017793149594907406
    }
   },
   "mask_stats": {
    "depth_holes_filled": 0,
-   "puddle_fraction": 0.00857666015625,
-   "wet_mean": 0.1727208167094344,
+   "puddle_fraction": 0.008576931423611111,
+   "wet_mean": 0.17305421497119686,
    "rough_hist": [
-    37955,
-    62190,
-    66365,
-    222615,
-    511869,
-    716619,
-    565103,
-    526303,
-    721970,
-    196688
+    37957,
+    62188,
+    66337,
+    222827,
+    513899,
+    718660,
+    556832,
+    520871,
+    728771,
+    198785
    ]
   },
   "render": {
    "samples": 16,
    "percent": 100,
-   "seconds": 118,
+   "seconds": 137,
    "resolution": [
     2560,
     1440
    ],
-   "exr": "/private/tmp/claude-501/r23-scene/game/locations/cookhouse/build/layers_exr/layers.exr"
+   "exr": "/private/tmp/claude-501/r25-scene/game/locations/cookhouse/build/layers_exr/layers.exr"
   },
   "views": {
    "wide": {
     "checks": {
      "raw_sum_vs_combined": {
-      "mean_abs": 0.008193516172468662,
-      "p99_abs": 0.0625,
-      "max_abs": 26.205078125,
-      "mean_rel": 0.22233228385448456
+      "mean_abs": 0.00827101431787014,
+      "p99_abs": 0.06317138671875,
+      "max_abs": 26.224609375,
+      "mean_rel": 0.2228054404258728
      },
      "denoised_sum_vs_combined": {
-      "mean_abs": 0.00028459346503950655,
-      "p99_abs": 0.0031566619873046875,
-      "max_abs": 8.860147476196289,
-      "mean_rel": 0.007722486276179552
+      "mean_abs": 0.0003007228660862893,
+      "p99_abs": 0.0034725069999694824,
+      "max_abs": 8.675487518310547,
+      "mean_rel": 0.008100904524326324
      },
      "display_8bit_vs_combined": {
-      "mean": 0.1825096752025463,
-      "p99": 3.0,
-      "max": 67,
-      "share_over_4": 0.0067740885416666665
+      "mean": 0.1870383029513889,
+      "p99": 4.0,
+      "max": 59,
+      "share_over_4": 0.007071668836805556
      }
     },
     "render": {
-     "data_seconds": 18,
-     "beauty_seconds": 67,
+     "data_seconds": 19,
+     "beauty_seconds": 76,
      "samples": 8,
      "data_samples": 2,
      "regions": [
       null
      ],
      "region_seconds": [
-      67
+      76
      ]
     },
     "mask_stats": {
      "depth_holes_filled": 0,
      "puddle_fraction": 0.0021432834201388887,
-     "wet_mean": 0.15677054697175252,
+     "wet_mean": 0.1568642863956034,
      "rough_hist": [
       9617,
       99952,
-      83917,
-      179468,
-      364575,
-      729799,
-      654353,
-      627250,
-      758016,
-      143371
+      83912,
+      179585,
+      365079,
+      730189,
+      652125,
+      626127,
+      759697,
+      143958
      ]
     }
    },
    "tiles": {
     "render": {
-     "data_seconds": 60,
-     "beauty_seconds": 220,
+     "data_seconds": 80,
+     "beauty_seconds": 225,
      "samples": 8,
      "data_samples": 2,
      "regions": [
@@ -1050,258 +1050,256 @@
       [
        0,
        2232,
-       2988,
-       2682
+       3122,
+       2822
       ]
      ],
      "region_seconds": [
-      195,
-      25
+      181,
+      44
      ]
     },
     "per_tile": {
      "hearth": {
       "checks": {
        "raw_sum_vs_combined": {
-        "mean_abs": 0.01835358515381813,
-        "p99_abs": 0.2508544921875,
-        "max_abs": 43.65625,
-        "mean_rel": 0.4626619815826416
+        "mean_abs": 0.018377546221017838,
+        "p99_abs": 0.25006103515625,
+        "max_abs": 43.71875,
+        "mean_rel": 0.4592857360839844
        },
        "denoised_sum_vs_combined": {
-        "mean_abs": 0.0015167855890467763,
-        "p99_abs": 0.020874857902526855,
-        "max_abs": 3.7103843688964844,
-        "mean_rel": 0.03823553025722504
+        "mean_abs": 0.001536220428533852,
+        "p99_abs": 0.021065235137939453,
+        "max_abs": 3.9114990234375,
+        "mean_rel": 0.03839273005723953
        },
        "display_8bit_vs_combined": {
-        "mean": 0.838313892505787,
+        "mean": 0.8498219581886574,
         "p99": 8.0,
-        "max": 62,
-        "share_over_4": 0.04116400824652778
+        "max": 63,
+        "share_over_4": 0.041184172453703705
        }
       },
       "folded_into_base": [],
       "ids_pixels": {
-       "hearth": 922561,
-       "oven": 173172,
-       "table": 11567,
+       "hearth": 924403,
+       "oven": 175548,
        "yard_door": 210441,
        "pot_rack": 29691,
-       "cat_seat": 8910
+       "cat_seat": 8976
       }
      },
      "oven": {
       "checks": {
        "raw_sum_vs_combined": {
-        "mean_abs": 0.02768893539905548,
-        "p99_abs": 0.4007568359375,
-        "max_abs": 43.65625,
-        "mean_rel": 0.46260717511177063
+        "mean_abs": 0.028790049254894257,
+        "p99_abs": 0.43212890625,
+        "max_abs": 43.71875,
+        "mean_rel": 0.4513269364833832
        },
        "denoised_sum_vs_combined": {
-        "mean_abs": 0.002412850735709071,
-        "p99_abs": 0.040598392486572266,
-        "max_abs": 3.7103843688964844,
-        "mean_rel": 0.040312208235263824
+        "mean_abs": 0.0026127577293664217,
+        "p99_abs": 0.04681968688964844,
+        "max_abs": 3.9114990234375,
+        "mean_rel": 0.04095887392759323
        },
        "display_8bit_vs_combined": {
-        "mean": 1.2394514069733795,
-        "p99": 10.0,
-        "max": 137,
-        "share_over_4": 0.06073775679976852
+        "mean": 1.2380016637731481,
+        "p99": 9.0,
+        "max": 132,
+        "share_over_4": 0.05852927879050926
        }
       },
       "folded_into_base": [],
       "ids_pixels": {
-       "hearth": 768789,
-       "oven": 177690,
-       "table": 254770,
-       "yard_door": 326112,
-       "pot_rack": 66392,
-       "cat_seat": 8910,
-       "larder": 894
+       "hearth": 791168,
+       "oven": 183009,
+       "table": 219857,
+       "yard_door": 326121,
+       "pot_rack": 65419,
+       "cat_seat": 8976,
+       "larder": 1310
       }
      },
      "table": {
       "checks": {
        "raw_sum_vs_combined": {
-        "mean_abs": 0.02616354450583458,
-        "p99_abs": 0.38427734375,
-        "max_abs": 43.65625,
-        "mean_rel": 0.4747289717197418
+        "mean_abs": 0.02707231603562832,
+        "p99_abs": 0.41650390625,
+        "max_abs": 43.71875,
+        "mean_rel": 0.4394647479057312
        },
        "denoised_sum_vs_combined": {
-        "mean_abs": 0.002422663616016507,
-        "p99_abs": 0.04058182239532471,
-        "max_abs": 3.7103843688964844,
-        "mean_rel": 0.04395844042301178
+        "mean_abs": 0.002631229115650058,
+        "p99_abs": 0.04705476760864258,
+        "max_abs": 3.9114990234375,
+        "mean_rel": 0.042712725698947906
        },
        "display_8bit_vs_combined": {
-        "mean": 1.2741816767939815,
+        "mean": 1.2469052915219907,
         "p99": 10.0,
-        "max": 137,
-        "share_over_4": 0.06378237123842592
+        "max": 132,
+        "share_over_4": 0.06369240089699074
        }
       },
       "folded_into_base": [],
       "ids_pixels": {
-       "hearth": 466391,
-       "oven": 177690,
-       "table": 262530,
-       "yard_door": 146511,
-       "pot_rack": 74509,
-       "cat_seat": 8910
+       "hearth": 353546,
+       "oven": 146627,
+       "table": 266048,
+       "yard_door": 70146,
+       "pot_rack": 68294,
+       "cat_seat": 8976
       }
      },
      "yard_door": {
       "checks": {
        "raw_sum_vs_combined": {
-        "mean_abs": 0.019429389387369156,
-        "p99_abs": 0.189697265625,
-        "max_abs": 43.65625,
-        "mean_rel": 0.4428867995738983
+        "mean_abs": 0.019725359976291656,
+        "p99_abs": 0.192626953125,
+        "max_abs": 43.71875,
+        "mean_rel": 0.4399584233760834
        },
        "denoised_sum_vs_combined": {
-        "mean_abs": 0.0013384097255766392,
-        "p99_abs": 0.016467571258544922,
-        "max_abs": 3.7103843688964844,
-        "mean_rel": 0.030508626252412796
+        "mean_abs": 0.0014102329732850194,
+        "p99_abs": 0.018101215362548828,
+        "max_abs": 3.9114990234375,
+        "mean_rel": 0.03145412355661392
        },
        "display_8bit_vs_combined": {
-        "mean": 0.7491375506365741,
+        "mean": 0.7847592954282407,
         "p99": 8.0,
-        "max": 69,
-        "share_over_4": 0.032008373119212966
+        "max": 57,
+        "share_over_4": 0.03343044704861111
        }
       },
       "folded_into_base": [],
       "ids_pixels": {
-       "hearth": 520429,
-       "oven": 176732,
-       "table": 74518,
-       "yard_door": 326112,
-       "shelves": 57447,
-       "cat_seat": 8910,
-       "larder": 53190
+       "hearth": 540702,
+       "oven": 182282,
+       "yard_door": 326121,
+       "shelves": 53040,
+       "cat_seat": 8976,
+       "larder": 53610
       }
      },
      "pot_rack": {
       "checks": {
        "raw_sum_vs_combined": {
-        "mean_abs": 0.02464090660214424,
-        "p99_abs": 0.383544921875,
-        "max_abs": 43.65625,
-        "mean_rel": 0.4686317443847656
+        "mean_abs": 0.025768686085939407,
+        "p99_abs": 0.41748046875,
+        "max_abs": 43.71875,
+        "mean_rel": 0.45670846104621887
        },
        "denoised_sum_vs_combined": {
-        "mean_abs": 0.0023616603575646877,
-        "p99_abs": 0.04057776927947998,
-        "max_abs": 3.7103843688964844,
-        "mean_rel": 0.04491510987281799
+        "mean_abs": 0.002611401956528425,
+        "p99_abs": 0.04713118076324463,
+        "max_abs": 3.9114990234375,
+        "mean_rel": 0.046282894909381866
        },
        "display_8bit_vs_combined": {
-        "mean": 1.1967348451967592,
+        "mean": 1.234260886863426,
         "p99": 10.0,
-        "max": 137,
-        "share_over_4": 0.062198350694444446
+        "max": 132,
+        "share_over_4": 0.0648243091724537
        }
       },
       "folded_into_base": [],
       "ids_pixels": {
-       "hearth": 455868,
-       "oven": 177690,
-       "table": 262530,
+       "hearth": 478247,
+       "oven": 183009,
+       "table": 266048,
        "yard_door": 91859,
-       "pot_rack": 74509,
-       "cat_seat": 8910
+       "pot_rack": 68294,
+       "cat_seat": 8976
       }
      },
      "shelves": {
       "checks": {
        "raw_sum_vs_combined": {
-        "mean_abs": 0.012965302914381027,
-        "p99_abs": 0.12799072265625,
-        "max_abs": 7.060302734375,
-        "mean_rel": 0.3975335955619812
+        "mean_abs": 0.012900260277092457,
+        "p99_abs": 0.127197265625,
+        "max_abs": 7.069580078125,
+        "mean_rel": 0.3989633321762085
        },
        "denoised_sum_vs_combined": {
-        "mean_abs": 0.00017334050789941102,
-        "p99_abs": 0.0021352767944335938,
-        "max_abs": 0.1116640567779541,
-        "mean_rel": 0.0053148530423641205
+        "mean_abs": 0.00018658973567653447,
+        "p99_abs": 0.002304553985595703,
+        "max_abs": 0.11724662780761719,
+        "mean_rel": 0.005770617164671421
        },
        "display_8bit_vs_combined": {
-        "mean": 0.21116554542824073,
+        "mean": 0.22578947844328703,
         "p99": 3.0,
-        "max": 34,
-        "share_over_4": 0.00221435546875
+        "max": 31,
+        "share_over_4": 0.002476490162037037
        }
       },
       "folded_into_base": [],
       "ids_pixels": {
-       "yard_door": 254870,
-       "shelves": 77338,
-       "larder": 151241
+       "yard_door": 254879,
+       "shelves": 71516,
+       "larder": 151655
       }
      },
      "cat_seat": {
       "checks": {
        "raw_sum_vs_combined": {
-        "mean_abs": 0.028152363374829292,
-        "p99_abs": 0.40380859375,
-        "max_abs": 43.65625,
-        "mean_rel": 0.48757269978523254
+        "mean_abs": 0.02908558025956154,
+        "p99_abs": 0.434814453125,
+        "max_abs": 43.71875,
+        "mean_rel": 0.47256743907928467
        },
        "denoised_sum_vs_combined": {
-        "mean_abs": 0.0024942317977547646,
-        "p99_abs": 0.04078108072280884,
-        "max_abs": 3.7103843688964844,
-        "mean_rel": 0.04319776967167854
+        "mean_abs": 0.0027020215056836605,
+        "p99_abs": 0.04714465141296387,
+        "max_abs": 3.9114990234375,
+        "mean_rel": 0.04390104487538338
        },
        "display_8bit_vs_combined": {
-        "mean": 1.320966435185185,
+        "mean": 1.3307856807002314,
         "p99": 10.0,
-        "max": 137,
-        "share_over_4": 0.06620406539351852
+        "max": 132,
+        "share_over_4": 0.06538773148148148
        }
       },
       "folded_into_base": [],
       "ids_pixels": {
-       "hearth": 728021,
-       "oven": 177690,
-       "table": 261957,
-       "yard_door": 304514,
-       "pot_rack": 69608,
-       "cat_seat": 8910
+       "hearth": 750400,
+       "oven": 183009,
+       "table": 253075,
+       "yard_door": 304523,
+       "pot_rack": 65646,
+       "cat_seat": 8976
       }
      },
      "larder": {
       "checks": {
        "raw_sum_vs_combined": {
-        "mean_abs": 0.01379443146288395,
-        "p99_abs": 0.12799072265625,
-        "max_abs": 7.060302734375,
-        "mean_rel": 0.3788503110408783
+        "mean_abs": 0.01326105184853077,
+        "p99_abs": 0.126953125,
+        "max_abs": 7.069580078125,
+        "mean_rel": 0.3856513500213623
        },
        "denoised_sum_vs_combined": {
-        "mean_abs": 0.0001773678814060986,
-        "p99_abs": 0.002064943313598633,
-        "max_abs": 0.1116640567779541,
-        "mean_rel": 0.004871232435107231
+        "mean_abs": 0.0001806894870242104,
+        "p99_abs": 0.00218963623046875,
+        "max_abs": 0.11724662780761719,
+        "mean_rel": 0.005254722200334072
        },
        "display_8bit_vs_combined": {
-        "mean": 0.20412706163194444,
+        "mean": 0.20922797309027777,
         "p99": 2.0,
-        "max": 34,
-        "share_over_4": 0.0020343243634259258
+        "max": 31,
+        "share_over_4": 0.002212818287037037
        }
       },
       "folded_into_base": [],
       "ids_pixels": {
-       "yard_door": 184205,
-       "shelves": 77338,
-       "larder": 173050
+       "yard_door": 184214,
+       "shelves": 71516,
+       "larder": 164286
       }
      }
     }
@@ -1312,31 +1310,31 @@
   {
    "id": "cook",
    "position": [
-    -1.3,
+    -0.72,
     0.0,
-    -0.55
+    -0.62
    ],
    "face": [
     -1.3,
     1.0,
-    -1.9
+    -1.3
    ],
    "stand": [
-    -0.55,
+    0.8,
     0.0,
     -0.55
    ],
    "plan": {
     "position": [
-     -1.3,
-     0.55
+     -0.72,
+     0.62
     ],
     "face": [
      -1.3,
-     1.9
+     1.3
     ],
     "stand": [
-     -0.55,
+     0.8,
      0.55
     ]
    }

@@ -1,7 +1,7 @@
 """Work table of a garrison kitchen with two stools: dough and flour, a loaf with slices cut, bowls, onions, a jug.
 
 1.7 x 0.85 m, top at 0.9 m, scrubbed pale along the middle and black at the edges, long side along X.
-Origin: center of the table on the floor. One stool at each long side. On the top, west to east: a
+Origin: center of the table on the floor. One stool at each long side, the north one pulled in so the aisle in front of the hearth stays clear. On the top, west to east: a
 board with a cut loaf and its slices, a dusting of flour with a ball of dough and a rolling pin, a
 bowl with onions, a pot with a wooden spoon, a jug and a cleaver.
 """
@@ -73,5 +73,5 @@ def build(kit, mats, rng):
 
     # a stool at each long side
     props.stool(kit, mats, rng, root, "stool_a", -0.15, -0.72)
-    props.stool(kit, mats, rng, root, "stool_b", 0.55, 0.78)
+    props.stool(kit, mats, rng, root, "stool_b", 0.55, 0.62)
     return root

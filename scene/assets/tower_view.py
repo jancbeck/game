@@ -23,7 +23,7 @@ def build(kit, mats, rng):
         s = rng.uniform(0.2, 0.7)
         m.ellipsoid((x, y, -1.5 + rng.uniform(-0.25, 0.2)), (s * 0.8, s * rng.uniform(0.7, 1.2), s * rng.uniform(0.35, 0.6)),
                     (rng.uniform(-10, 10), rng.uniform(-10, 10), rng.uniform(0, 180)), segments=9)
-    m.finish("cliff_ledge", mats["rock"], root, smooth=True)
+    m.finish("cliff_ledge", mats["cliff_rock"], root, smooth=True)
     # a pine leaning out from the ledge: trunk and a few flat boughs
     base = (-2.25, 5.2, -1.5)
     top = (-1.95, 4.8, 0.15)
