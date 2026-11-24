@@ -2,7 +2,8 @@
 ## the gallows deck), navigation links, prop footprints carved from the ground, and the exits.
 ##
 ## scene.json -> walk {mesh, links [{from, to, kind}], exits [{id, pos, label, target}],
-## portals [{id, a, b, label, label_b, seconds, sound, via}]}. walk.glb faces carry a material named after the
+## portals [{id, a, b, label, label_b, seconds, sound, via}]}; a portal with "to": "<location>" is a
+## door out to that location (end `a` only; the figure leaves the scene through it). walk.glb faces carry a material named after the
 ## surface (cobble, mud, stone_stair, stone_walk, wood, straw); surface_at() finds it under a foot.
 ## scene.json -> proxy: prop_* hulls carve the ground around props, except where walk.glb has a
 ## raised surface inside the hull (the gallows deck and stair, the wall stair): there the walk
@@ -18,7 +19,9 @@ var nav_height := 0.0          # how far the navmesh polygons sit above the surf
 var walk_faces := PackedVector3Array()
 var proxy_meshes: Array = []   # [name, PackedVector3Array faces in world space]
 var exits: Array = []          # [{id, pos: Vector3, label, target}]
-var portals: Array = []        # [{id, a: Vector3, b: Vector3, label, seconds, sound}]
+var portals: Array = []        # [{id, a: Vector3, b: Vector3, label, to, seconds, sound}]
+var _iteration_before := 0     # the map's iteration before this navmesh was added
+var _probe := Vector3.ZERO     # a point of the navmesh: an unsynced map answers with the origin
 var _surf_tris := PackedVector3Array()
 var _surf_names: Array[String] = []    # one per triangle
 var _surf_grid := {}                   # Vector2i cell -> triangle indices
@@ -39,8 +42,9 @@ func setup(data: SceneData) -> void:
 			if entry[0].begins_with("floor"):
 				walk_faces.append_array(entry[1])
 	for pt in walk.get("portals", []):
-		portals.append({id = pt.id, a = SceneData.v3(pt.a), b = SceneData.v3(pt.b), label = pt.get("label", pt.id),
-			label_b = pt.get("label_b", pt.get("label", pt.id)),
+		var a := SceneData.v3(pt.a)
+		portals.append({id = pt.id, a = a, b = SceneData.v3(pt.b) if pt.has("b") else a, label = pt.get("label", pt.id),
+			label_b = pt.get("label_b", pt.get("label", pt.id)), to = pt.get("to", pt.get("target", "")),
 			seconds = float(pt.get("seconds", 3.0)), sound = pt.get("sound", "")})
 	for e in walk.get("exits", []):
 		var pos := SceneData.v3(e.pos)
@@ -127,10 +131,13 @@ func _bake() -> void:
 		src.add_projected_obstruction(outline, lo - 0.5, 1.2, false)
 		carved += 1
 	NavigationServer3D.bake_from_source_geometry_data(nm, src)
+	var map := get_world_3d().navigation_map
+	_iteration_before = NavigationServer3D.map_get_iteration_id(map)
+	if nm.get_vertices().size() > 0:
+		_probe = nm.get_vertices()[0]
 	region = NavigationRegion3D.new()
 	region.navigation_mesh = nm
 	add_child(region)
-	var map := get_world_3d().navigation_map
 	NavigationServer3D.map_set_cell_size(map, CELL)
 	NavigationServer3D.map_set_cell_height(map, CELL_H)
 	# recast puts the polygons up to a cell above the surface; measure it on the flat floor
@@ -214,9 +221,12 @@ func path(from: Vector3, to: Vector3) -> PackedVector3Array:
 	return pts
 
 
+## True once the map has synced with this navmesh (the world's map may be older than it, and
+## its first sync may come before the navmesh is in).
 func ready_map() -> bool:
 	var map := get_world_3d().navigation_map
-	return NavigationServer3D.map_get_iteration_id(map) > 0
+	return NavigationServer3D.map_get_iteration_id(map) > _iteration_before \
+			and NavigationServer3D.map_get_closest_point(map, _probe) != Vector3.ZERO
 
 
 ## The exit whose doorway a world point lies in or near (for hover and clicks), or null.

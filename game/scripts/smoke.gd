@@ -1,5 +1,6 @@
 ## Headless smoke test of the game: loads main.tscn, runs it for FRAMES frames, checks that the
-## data loaded and the main parts exist, prints one SMOKE line and quits with 0 or 1.
+## data loaded and the main parts exist, runs systems_check.gd (story, pad, save, locations),
+## prints one SMOKE line and quits with 0 or 1.
 ##
 ##   Godot --headless --path game --script res://scripts/smoke.gd
 ##
@@ -8,8 +9,11 @@ extends SceneTree
 
 const FRAMES := 90
 
+const SystemsCheck := preload("res://scripts/systems_check.gd")
+
 var main: Node
 var frames := 0
+var _checking := false
 
 
 func _initialize() -> void:
@@ -24,22 +28,29 @@ func _initialize() -> void:
 
 func _process(_delta: float) -> bool:
 	frames += 1
-	if main == null or frames < FRAMES:
+	if main == null or frames < FRAMES or _checking:
 		return false
+	_checking = true
+	_finish()
+	return false
+
+
+func _finish() -> void:
 	var problems: Array[String] = []
 	var data = main.get("data")
 	if data == null or data.scene.is_empty():
 		problems.append("scene.json did not load")
 	elif data.hotspots.is_empty():
 		problems.append("hotspots.json did not load")
-	for part in ["view", "compositor", "nav", "player", "ui", "interaction", "audio"]:
+	for part in ["view", "compositor", "nav", "player", "ui", "interaction", "audio", "session", "story", "dialogue", "pad", "inventory_ui"]:
 		if main.get(part) == null:
 			problems.append("main.%s is missing" % part)
 	var hotspots: int = data.hotspots.size() if data != null else 0
+	if problems.is_empty():
+		problems.append_array(await SystemsCheck.new().run(self))
 	print("SMOKE %d frames, %d hotspots, %d nodes, %s" % [frames, hotspots, _count(root),
 		"ok" if problems.is_empty() else "; ".join(problems)])
 	quit(0 if problems.is_empty() else 1)
-	return true
 
 
 func _count(n: Node) -> int:

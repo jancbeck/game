@@ -8,6 +8,7 @@
 ## the drift, at a constant rate per square metre: the wide intro view has four times the drops of
 ## the main view, and zooming in to 2 keeps the main view's drops, so zooming back out finds rain
 ## everywhere. Ripples in puddles and the faint splashes on wet stone stay in background.gdshader.
+## Toward zoom 0.5 the streaks stretch to WIDE_STREAK_PX along their fall and fade (rain_draw.gdshader).
 ##
 ## config.json -> rain {drops (alive at zoom 1), fall_m_s [min, max], wind_mean_m_s,
 ## wind_gust_m_s, gust_speed_m_s, turbulence_m_s, splash_share, intensity}.
@@ -18,6 +19,7 @@ const TOP_M := 15.0      # birth height above the courtyard floor; above the tow
 const LIFETIME := 2.9    # s; a drop falls 15 m + the 3 m lower ward in about 2.6 s at 7 m/s
 const UPWIND_M := 9.0    # how far upwind of the view drops are born (gust drift over a fall)
 const MAX_ZOOM_OUT := 0.5
+const WIDE_STREAK_PX := 24.0   # streak length on screen at zoom 0.5, in px of the frame
 
 var drops: GPUParticles3D
 var proc: ShaderMaterial
@@ -119,6 +121,8 @@ func update(t: float, compositor) -> void:
 	proc.set_shader_parameter("clock", t)
 	var px_per_m: float = rig.ppm * rig.zoom * float(get_viewport().size.x) / rig.frame.x
 	draw_mat.set_shader_parameter("px_per_m", px_per_m)
+	draw_mat.set_shader_parameter("wide", clampf((1.0 - rig.zoom) / (1.0 - MAX_ZOOM_OUT), 0.0, 1.0))
+	draw_mat.set_shader_parameter("wide_len_px", WIDE_STREAK_PX * float(get_viewport().size.x) / rig.frame.x)
 	var fires := []
 	for g in compositor.groups:
 		if g.curve == "fire" and g.anchor != Vector3.INF and fires.size() < 4:

@@ -14,11 +14,21 @@
 ##   portals.gd       doors the figure goes through
 ##   interaction.gd   hover, clicks, outline, interactions, exits
 ##   audio.gd         rain bed, fire, footsteps, clicks, hotspot and door sounds
-##   npc.gd           people to talk to (data/npcs/*.json): figure, conversation, talking portrait
+##   npc.gd           people to talk to (data/npcs/*.json): figure, talking portrait, voice clips
+##   story.gd         the Ink story: conversations, look texts, quest variables
+##   dialogue.gd      plays the story in the dialogue column
+##   session.gd       location, satchel, quest flags, save and load, change of location
+##   pad.gd           the Xbox pad: stick walking, selection, buttons
+##   inventory_ui.gd  the satchel strip; quest_panel.gd: quest state under F1
 ##   perf.gd          F3 frame-time overlay; logs/perf.csv with 5 s windows and hitches
 extends Node
 
 const SceneData := preload("res://scripts/scene_data.gd")
+const Locations := preload("res://scripts/locations.gd")
+const Actions := preload("res://scripts/actions.gd")
+const Cursor := preload("res://scripts/cursor.gd")
+const Session := preload("res://scripts/session.gd")
+const Story := preload("res://scripts/story.gd")
 
 const AMBIENT := Color(0.45, 0.55, 0.8)
 const AMBIENT_ENERGY := 2.0
@@ -38,17 +48,35 @@ var nav
 var portals
 var overlay
 var player: Node3D
-var npcs: Array = []           # npc.gd, one per data/npcs/*.json
+var npcs: Array = []           # npc.gd of the people standing in this location
+var npc_defs := {}             # id -> data/npcs/<id>.json, for every person in the game
 var perf: CanvasLayer
 var ui: CanvasLayer
 var interaction
 var audio
+var session                    # session.gd: location, satchel, quest flags, save and load
+var inventory                  # main.inventory.add(id) / has(id) / remove(id)
+var quest                      # main.quest.set_flag(name) / flag(name) / get_flag(name)
+var story                      # story.gd
+var dialogue
+var inventory_ui
+var quest_panel
+var pad
 var clock := 0.0
 var paused_clock := false
 
 
 func _ready() -> void:
-	data = SceneData.new()
+	Actions.install()
+	Cursor.apply()
+	var pending := Session.take_pending()
+	data = SceneData.new(pending.get("location", ""))
+	session = Session.new()
+	session.name = "Session"
+	add_child(session)
+	session.setup(self, data, pending)
+	inventory = session.inventory
+	quest = session.quest
 	perf = preload("res://scripts/perf.gd").new()
 	add_child(perf)
 	view = preload("res://scripts/view.gd").new()
@@ -82,6 +110,17 @@ func _ready() -> void:
 
 	ui = preload("res://scripts/ui.gd").new()
 	add_child(ui)
+	inventory_ui = preload("res://scripts/inventory_ui.gd").new()
+	add_child(inventory_ui)
+	inventory_ui.setup(self, inventory, ui.font)
+	quest_panel = preload("res://scripts/quest_panel.gd").new()
+	add_child(quest_panel)
+	quest_panel.setup(self)
+	story = Story.new()
+	story.load_file(data.config.get("story", "data/story/main.json"))
+	session.attach_story(story)
+	dialogue = _node("dialogue", "Dialogue")
+	dialogue.setup(self, story)
 	audio = _node("audio", "Audio")
 	audio.setup(data, world, nav, compositor, rig)
 	player.step.connect(audio.footstep)
@@ -89,7 +128,13 @@ func _ready() -> void:
 	_spawn_npcs()
 	interaction = _node("interaction", "Interaction")
 	interaction.setup(self)
+	portals.travel.connect(func(pt): interaction.door_to({id = pt.id, pos = pt.a, label = pt.label, target = pt.to}))
+	pad = _node("pad", "Pad")
+	pad.setup(self)
 	rig.settled.connect(_on_view_settled)
+	if data.scene.get("rain", true) == false:
+		set_rain(false)
+	session.arrive()
 	# debugging: --off=rain,flipbooks,crows,background hides those parts
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--off="):
@@ -107,6 +152,10 @@ func _ready() -> void:
 		add_child(preload("res://scripts/npc_check.gd").new())
 	elif "--perf-check" in OS.get_cmdline_user_args():
 		add_child(preload("res://scripts/perf_check.gd").new())
+	elif "--ui-check" in OS.get_cmdline_user_args():
+		add_child(preload("res://scripts/ui_check.gd").new())
+	elif "--char-check" in OS.get_cmdline_user_args():
+		add_child(preload("res://scripts/char_check.gd").new())
 
 
 func _module(script: String, name: String) -> Node3D:
@@ -179,7 +228,7 @@ func _setup_camera() -> void:
 	rig.name = "CameraRig"
 	add_child(rig)
 	var cfg: Dictionary = data.config.get("camera", {})
-	if "--no-intro" in OS.get_cmdline_user_args():
+	if "--no-intro" in OS.get_cmdline_user_args() or session.skip_intro:
 		cfg = cfg.merged({intro = false}, true)
 		data.config.camera = cfg
 	rig.setup(data, cam, cfg)
@@ -211,16 +260,45 @@ func screen_of(p: Vector3) -> Vector2:
 
 # ---------- people ----------
 
+## Every data/npcs/<id>.json is known; the ones standing in this location get a figure. A person
+## whose own location has no export stands at their `fallback` place instead (see npc.gd).
 func _spawn_npcs() -> void:
 	var dir := "data/npcs"
 	for f in DirAccess.get_files_at(SceneData.res(dir)):
 		if f.ends_with(".json"):
+			var def = JSON.parse_string(FileAccess.get_file_as_string("%s/%s" % [SceneData.res(dir), f]))
+			npc_defs[def.id] = def
+	for id in npc_defs:
+		var def := _placed(npc_defs[id])
+		if not def.is_empty():
 			var n = preload("res://scripts/npc.gd").new()
 			world.add_child(n)
-			n.setup(self, "%s/%s" % [SceneData.res(dir), f])
+			n.setup(self, def)
 			npcs.append(n)
 	if not npcs.is_empty():
 		print("people: %s" % ", ".join(npcs.map(func(n): return n.display_name())))
+
+
+func _placed(def: Dictionary) -> Dictionary:
+	var home: String = def.get("location", Locations.start(data.config))
+	if home == data.location:
+		return def
+	var fb: Dictionary = def.get("fallback", {})
+	if fb.get("location", "") == data.location and not Locations.exists(data.config, home):
+		return def.merged(fb, true)
+	return {}
+
+
+func npc_by_id(id: String):
+	for n in npcs:
+		if n.def.id == id:
+			return n
+	return null
+
+
+## The name shown above a person's lines, also for one who is not standing here.
+func npc_name(id: String) -> String:
+	return npc_defs.get(id, {}).get("name", id.capitalize())
 
 
 # ---------- player ----------
@@ -256,10 +334,30 @@ func _process(delta: float) -> void:
 # ---------- input ----------
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.keycode == KEY_TAB and not event.echo:
-		interaction.set_tab(event.pressed)
+	if event.is_action("highlight_all") and not (event is InputEventKey and event.echo):
+		interaction.set_tab(event.is_pressed())
 		return
-	if ui.busy:
+	if ui.busy or session.traveling:
+		return
+	if event.is_action_pressed("back"):
+		if inventory_ui.is_open():
+			inventory_ui.close()
+		elif ui.is_open():
+			ui.close()
+		else:
+			interaction.set_selected(null)
+		return
+	if event.is_action_pressed("inventory"):
+		inventory_ui.toggle()
+		return
+	if event.is_action_pressed("quick_save"):
+		inventory_ui.toast("Not in the middle of a conversation" if ui.is_open() else "Saved" if session.save() else "Could not save")
+		return
+	if event.is_action_pressed("quick_load"):
+		if not session.load_save():
+			inventory_ui.toast("Nothing to load")
+		return
+	if inventory_ui.is_open():
 		return
 	if event is InputEventMouseMotion:
 		interaction.update_hover(event.position)
@@ -269,10 +367,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		match event.keycode:
 			KEY_F1:
 				overlay.visible = not overlay.visible
+				quest_panel.visible = overlay.visible
 			KEY_F2:
 				set_rain(not rain.visible)
-			KEY_ESCAPE:
-				ui.close()
 			KEY_SHIFT:
 				interaction.update_hover(get_viewport().get_mouse_position())
 

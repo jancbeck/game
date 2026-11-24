@@ -1,0 +1,93 @@
+---
+name: scene-build
+description: Build and change the procedural Blender scene of the garrison game - locations (plan.json, trace.json, layout.json, location.json), wall blocks, props in scene/assets, materials in scene/mats, terrain, light groups, the Cycles look, preview/check views and the orbit videos. Use it for any geometry, prop, material, lighting or new-location work in Blender, even when the user just says "the wall corner looks wrong" or "add a tower".
+---
+
+# The Blender scene
+
+Headless Blender 5.2 builds every location from data. Shared code is in `scene/`, place data
+in `locations/<name>/`.
+
+```bash
+B=/Applications/Blender.app/Contents/MacOS/Blender
+$B --background --python scene/build_scene.py -- --out renders/x.png [--location courtyard] \
+   [--view ref|plan|eye] [--check-scale] [--layout locations/courtyard/layout_preview.json] [--percent 50] [--passes]
+$B --background --python scene/prop_preview.py -- gallows      # one prop alone
+$B --background --python scene/prop_preview.py -- --swatches   # every material
+python3 scripts/game.py preview [--view eye] [--percent 25]   # the usual way, through the GPU queue
+```
+
+Run Blender outside the sandbox and through `scripts/gpu.py run` (see `agent-workflow`).
+Blender's Python is `/Applications/Blender.app/Contents/Resources/5.2/python/bin/python3*` and has
+numpy. Never use `--save-blend` from an agent.
+
+## A location
+
+| File | Content |
+|------|---------|
+| `plan.json` | The place in metres (X east, Y north, Z up): heights, merlon style, `blocks`, `platform`, `props`, `mounted`, `crows`, `humans` |
+| `trace.json` | The main orthographic camera: elevation 38°, yaw 11°, px/m, image centre |
+| `layout.json` | Cycles look: resolution, samples, exposure, sky and moon, haze, post, rain, `prop_light_scale` |
+| `layout_preview.json` | EEVEE look for previews, check views, videos |
+| `location.json` | Tables: check-view cameras, `light_groups`, `perch_names`, `fires`, `hotspots` with look texts |
+
+`scene/location.py` is the only code that knows these paths. Scripts take `--location <name>`
+(default `courtyard`, or `GAME_LOCATION`); code reads through `location.plan()`,
+`location.load(name)`, `location.table(key)`. Still courtyard-specific in shared code:
+`terrain.py`, `game_walk.py`, `orbit_audio.py` sources, and props that place themselves from
+plan keys (`age_dressing`, `ground_dressing`, `drips`, `west_ditch`).
+
+## The plan (courtyard)
+
+- Courtyard floor z = 0; the rock spur stands over ground at about z = -3. A mound follows the
+  north, east and south-east walls; on the south a 10 m cliff with a breast-high parapet. The
+  commander's residential tower stands on the cliff edge at the south-west. Terrain:
+  `scene/terrain.py`.
+- Heights: curtain walls 6 m, corner towers 11 m, gatehouse 9.5 m.
+- `blocks`: masonry boxes (centre+size or `from`/`to`+thickness) with battlements on chosen
+  edges; `cut_gate` cuts an arch. `platform`: the floor polygon. `props`: position, rotation,
+  scale, `"z": "ground"` for the terrain. `mounted`: torches, doors, windows, banners on a wall
+  face. `crows`: perches. `humans`: 1.8 m scale figures (`--check-scale`).
+- The towers stand only at the back so they do not hide the yard from the camera.
+
+## Props
+
+One module per prop: `scene/assets/<name>.py` with `build(kit, mats, rng) -> root` (contract in
+`scene/assets/__init__.py`). Use `scene/kit.py` helpers and only materials from
+`scene/materials.py`. `barrel#2` places another instance. Fire props declare point lights in
+`LIGHTS`; flame meshes cast no shadow.
+
+## Materials
+
+Keys are `SPECS` in `scene/materials.py`. A file `scene/mats/<key>.py` with
+`build(mat, nt, bsdf)` replaces the built-in recipe. Helpers `_obj_coords`, `_noise`, `_ramp`,
+`_map`, `_bump` import from `materials`; object coordinates are metres (kit keeps scale 1).
+Wood, `stone_wall` and `iron` layer Poly Haven CC0 scans (`scene/textures/`, fetched with
+`python3 scripts/fetch_textures.py`, helpers in `scene/mats/_scan.py`) under procedural weathering.
+
+## Look
+
+Cool moon from high north-west; the blue-hour sky gradient lights the scene; fires light their
+pools. Cycles on Metal, denoised, for the stills and the game; EEVEE for previews and videos.
+Compositor post: saturation, bloom, lift/gamma/gain, vignette (Kuwahara available, off). Each
+flickering source is a light group named in `location.json` `light_groups`.
+
+## Videos and stills
+
+`scripts/iterate.sh` renders the main Cycles still plus scale, plan and eye views and scores
+them against `ref/courtyard.webp` (`scripts/compare.py`). `scripts/orbit.sh [--move descent]`
+renders the orbit or descent video with a spatial soundtrack (`scene/orbit_audio.py`). Videos
+are optional tooling, not a deliverable.
+
+## Known issues
+
+- **Coplanar solids** render black in Cycles: blocks of equal height that meet get an
+  `h_offset` of a few mm.
+- **EEVEE shadow budget**: watch for "Shadow buffer full"; raise `shadow_pool_size` or drop a light.
+- The Cycles still is static; fire and smoke shader noise follows scene frames, not `anim.apply(t)`.
+- TRELLIS.2 (`scripts/gen_prop.sh`) makes dark, noisy meshes; keep it for a hero prop procedural
+  modelling cannot reach.
+
+Before committing scene work: check the change in `preview` (default and `--view eye`) against a
+1.8 m figure and the consistency rules in `AGENTS.md`, then `scripts/game.py status` to see
+which final steps it made stale.

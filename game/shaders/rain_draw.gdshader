@@ -4,6 +4,8 @@
 //   a splash: a small crown of droplets thrown up and out on ballistic arcs and a ring spreading
 //           on the surface; in a puddle the crown is larger and the ring stays longer.
 // Both take their light from what lies behind them, so drops near the fire glint orange.
+// In the wide view (zoom 0.5) a streak a few pixels long reads as a snow dot, so streaks are
+// stretched along their fall and wind to a minimum length on screen and fainter, as thin streaks.
 shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 
@@ -18,6 +20,9 @@ uniform vec3 fire_color = vec3(1.0, 0.42, 0.12);
 uniform float fire_glint = 3.0;
 uniform float fire_reach = 2.2;      // m
 uniform float min_px = 1.2;          // streaks never get thinner than this on screen
+uniform float wide = 0.0;            // 0 at zoom 1 and closer, 1 at zoom 0.5
+uniform float wide_len_px = 24.0;    // minimum streak length on screen at wide = 1 (px of the 2560 canvas)
+uniform float wide_alpha = 0.5;      // streak brightness at wide = 1
 uniform float min_splash_px = 6.0;
 uniform float px_per_m = 73.0;       // screen px per metre at the current zoom
 uniform float splash_s = 0.22;
@@ -55,7 +60,8 @@ void vertex() {
 		vec3 v = (VIEW_MATRIX * vec4(MODEL_MATRIX[1].xyz, 0.0)).xyz;
 		vec2 axis = normalize(v.xy + vec2(0.0, -1e-5));
 		vec2 side = vec2(-axis.y, axis.x);
-		float len = length(v.xy) * (0.8 + 0.4 * fract(seed * 5.3));
+		float vary = 0.8 + 0.4 * fract(seed * 5.3);
+		float len = max(length(v.xy) * vary, wide * wide_len_px * vary / px_per_m);
 		float w = max(width_m, min_px / px_per_m);
 		// the streak trails behind the drop
 		q = centre + vec3(axis * (uv.y - 1.0) * len + side * (uv.x * 2.0 - 1.0) * w, 0.0);
@@ -66,7 +72,7 @@ void vertex() {
 		}
 		// drops vary in brightness and fade in over their first moments; streaks widened to
 		// min_px at a wide zoom are dimmer per pixel
-		fade = (0.35 + 0.65 * fract(seed * 11.9)) * smoothstep(0.0, 0.12, INSTANCE_CUSTOM.w) * min(1.0, width_m / w * 1.6);
+		fade = (0.35 + 0.65 * fract(seed * 11.9)) * smoothstep(0.0, 0.12, INSTANCE_CUSTOM.w) * min(1.0, width_m / w * 1.6) * mix(1.0, wide_alpha, wide);
 	}
 	POSITION = PROJECTION_MATRIX * vec4(q, 1.0);
 }
@@ -99,7 +105,7 @@ void fragment() {
 	vec3 behind = textureLod(screen, SCREEN_UV, 3.0).rgb;
 	if (splash > 0.5) {
 		ALBEDO = tint * 0.1 + behind * 1.8;
-		ALPHA = clamp(crown(corner) * intensity * 1.1, 0.0, 1.0);
+		ALPHA = clamp(crown(corner) * intensity * 1.1 * mix(1.0, wide_alpha + 0.15, wide), 0.0, 1.0);
 	} else {
 		float across = 1.0 - abs(corner.x);
 		float along = sin(3.14159 * corner.y);

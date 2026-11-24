@@ -1,7 +1,9 @@
 {
- "_doc": "A person to talk to (scripts/npc.gd). position/face/stand in Godot metres. assets: folder with portrait.jpg, idle/ and per line <line>.wav plus <line>/0001.jpg... frames at fps. nodes: id -> {line, text, options: [[label, next node id or null]]}; a label in brackets is an action, not spoken. Source material: characters/marl/.",
+  "_doc": "A person to talk to (game/scripts/npc.gd). location: where the person stands (default: the start location). position/face/stand in Godot metres. model: the figure, assets/characters/<model>.glb from characters/<model>/recipe.json (scripts/make_character.py); without it, or without the GLB, the procedural figure coloured by palette. assets: folder with portrait.jpg, idle/ and per clip <clip>.wav plus <clip>/0001.jpg... frames at fps; the story's `# line:<clip>` tags name the clips. What the person says is the knot talk_<id> in game/data/story/<id>.ink. Optional: knot (another entry knot), fallback {location, position, face, stand} (where the person stands while `location` has no export). Source material: characters/marl/.",
  "id": "marl",
+ "model": "marl",
  "name": "Sergeant Marl",
+ "location": "courtyard",
  "position": [
   1.6,
   0.0,
@@ -41,94 +43,5 @@
  },
  "assets": "assets/npcs/marl",
  "portrait": "assets/npcs/marl/portrait.jpg",
- "fps": 25,
- "start": "greet",
- "nodes": {
-  "greet": {
-   "line": "line_01",
-   "text": "Another one through the gate after dark. Either you're lost, or somebody sent you to count our spears.",
-   "options": [
-    [
-     "Who are you?",
-     "who"
-    ],
-    [
-     "What is this place?",
-     "place"
-    ],
-    [
-     "Why do you keep the bell under your roof?",
-     "bell"
-    ],
-    [
-     "[Leave.]",
-     "bye"
-    ]
-   ]
-  },
-  "who": {
-   "line": "line_02",
-   "text": "Sergeant Marl. Thirty-one winters on this rock, and the rock is winning.",
-   "options": [
-    [
-     "What is this place?",
-     "place"
-    ],
-    [
-     "Why do you keep the bell under your roof?",
-     "bell"
-    ],
-    [
-     "[Leave.]",
-     "bye"
-    ]
-   ]
-  },
-  "place": {
-   "line": "line_03",
-   "text": "A gate, a wall, and eleven men who argue about the soup. We watch the road north. The road has done nothing interesting since the old king died.",
-   "options": [
-    [
-     "Who are you?",
-     "who"
-    ],
-    [
-     "Why do you keep the bell under your roof?",
-     "bell"
-    ],
-    [
-     "[Leave.]",
-     "bye"
-    ]
-   ]
-  },
-  "bell": {
-   "line": "line_04",
-   "text": "The last man who kept that bell in the rain let it rust silent. Ring it once for a rider, twice for trouble. Three times, and I'll want to know who taught you to count.",
-   "options": [
-    [
-     "Who are you?",
-     "who"
-    ],
-    [
-     "What is this place?",
-     "place"
-    ],
-    [
-     "[Leave.]",
-     "bye"
-    ]
-   ]
-  },
-  "bye": {
-   "line": "line_05",
-   "text": "Mind the cart on your way out, and the cook as well. Mostly the cook.",
-   "options": [
-    [
-     "[Leave.]",
-     null
-    ]
-   ]
-  }
- }
+ "fps": 25
 }

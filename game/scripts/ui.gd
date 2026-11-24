@@ -21,6 +21,7 @@ var busy := false
 var tags: Array[Label] = []
 var portrait: TextureRect
 var choices: Array = []           # option labels; empty = the single [Leave.] of a look-text
+var pad_mode := false             # a controller is in use: the first response is highlighted
 var _on_choice: Callable
 var _hot := -1
 
@@ -150,8 +151,9 @@ func show_tags(items: Array) -> void:
 			tags[i].position = items[i][1] - Vector2(tags[i].size.x * 0.5, tags[i].size.y + 6)
 
 
+## A line in the log; without a speaker it is narration.
 func say(speaker: String, text: String) -> void:
-	history.append("[color=%s]%s[/color] — %s" % [SPEAKER, speaker.to_upper(), text])
+	history.append("[color=%s]%s[/color] — %s" % [SPEAKER, speaker.to_upper(), text] if speaker != "" else text)
 	# earlier entries stay above, dimmed, like a running log
 	var parts: Array[String] = []
 	for i in history.size():
@@ -180,7 +182,26 @@ func set_portrait(face: Texture2D) -> void:
 func set_options(labels: Array, on_choice: Callable) -> void:
 	choices = labels
 	_on_choice = on_choice
+	_hot = 0 if pad_mode else -1
 	_draw_option()
+
+
+## The responses stay hidden while a speaker is still talking.
+func set_options_visible(on: bool) -> void:
+	option.visible = on
+
+
+## Controller: step the highlighted response (wraps).
+func move_option(step: int) -> void:
+	var n := maxi(choices.size(), 1)
+	_hot = posmod(_hot + step, n) if _hot >= 0 else (0 if step > 0 else n - 1)
+	_draw_option()
+
+
+## Controller: pick the highlighted response.
+func confirm_option() -> void:
+	if option.visible:
+		_pick(maxi(_hot, 0))
 
 
 func _draw_option() -> void:
@@ -201,7 +222,7 @@ func _pick(i: int) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if panel.visible and event is InputEventKey and event.pressed:
+	if panel.visible and option.visible and event is InputEventKey and event.pressed:
 		var i: int = event.keycode - KEY_1
 		if i >= 0 and i < maxi(choices.size(), 1):
 			_pick(i)
@@ -215,9 +236,20 @@ func close() -> void:
 	if panel.visible:
 		panel.visible = false
 		portrait.visible = false
+		option.visible = true
 		choices = []
 		_on_choice = Callable()
 		closed.emit()
+
+
+## Fade the screen to black (alpha 1) or back (0).
+func fade_to(alpha: float, seconds: float) -> void:
+	if seconds <= 0.0:
+		fade.modulate.a = alpha
+		return
+	var tw := create_tween()
+	tw.tween_property(fade, "modulate:a", alpha, seconds)
+	await tw.finished
 
 
 ## Fade to black, show a title card, fade back. `midway` runs while the screen is black.

@@ -4,22 +4,28 @@
 ## (the asset folders carry a .gdignore), so a new export shows up on the next run.
 extends RefCounted
 
+const Locations := preload("res://scripts/locations.gd")
+
 var config: Dictionary
 var scene: Dictionary
 var hotspots: Array = []
 var data_path: String
+var location: String
 
 
-func _init() -> void:
+## `loc` names the location to load ("" = the start location of config.json).
+func _init(loc := "") -> void:
 	config = _json("config.json")
-	data_path = config.get("data", "data/scene.json")
-	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--data="):
-			data_path = arg.substr(7)
+	location = loc if loc != "" else Locations.start(config)
+	data_path = Locations.data_path(config, location)
+	if location == Locations.start(config):
+		for arg in OS.get_cmdline_user_args():
+			if arg.begins_with("--data="):
+				data_path = arg.substr(7)
 	scene = _json(data_path)
 	var hs := data_path.get_base_dir().path_join("hotspots.json")
 	hotspots = _json(hs) if FileAccess.file_exists(res(hs)) else []
-	print("data: %s (%s)" % [data_path, "STAND-IN" if data_path.begins_with("assets_stub") else "export"])
+	print("data: %s: %s (%s)" % [location, data_path, "STAND-IN" if data_path.begins_with("assets_stub") else "export"])
 
 
 static func res(path: String) -> String:

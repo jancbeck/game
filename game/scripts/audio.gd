@@ -49,7 +49,8 @@ func setup(data: SceneData, world3d: Node3D, navigation, comp, camera_rig) -> vo
 	levels = sounds.get("levels_db", {})
 	_setup_buses()
 	var a: Dictionary = data.config.get("audio", {})
-	var bed := _wav(a.get("rain", ""), true)
+	# a scene.json with "rain": false (an interior) has no rain bed
+	var bed := _wav(a.get("rain", ""), true) if data.scene.get("rain", true) != false else null
 	if bed:
 		_bed = AudioStreamPlayer.new()
 		_bed.stream = bed
@@ -94,6 +95,9 @@ func _setup_buses() -> void:
 			AudioServer.set_bus_name(AudioServer.bus_count - 1, name)
 			AudioServer.set_bus_send(AudioServer.bus_count - 1, "Master")
 	_amb_bus = AudioServer.get_bus_index("Ambience")
+	# a location change builds this node again on the same buses: start from no effects
+	for i in range(AudioServer.get_bus_effect_count(_amb_bus) - 1, -1, -1):
+		AudioServer.remove_bus_effect(_amb_bus, i)
 	_lp = AudioEffectLowPassFilter.new()
 	_lp.cutoff_hz = 12000.0
 	AudioServer.add_bus_effect(_amb_bus, _lp)

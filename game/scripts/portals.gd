@@ -9,6 +9,7 @@ extends Node
 signal door(sound: String, action: String, pos: Vector3)
 signal transit_started(portal)
 signal transit_finished(portal)
+signal travel(portal)          # the figure walked into a door out to another location (portal.to)
 
 const ENTER_M := 0.55          # how close to an end the figure must come
 const REARM_M := 1.2           # after stepping out, the end is quiet until the figure is this far
@@ -26,10 +27,15 @@ func setup(navigation, figure) -> void:
 	print("portals: %s" % ", ".join(nav.portals.map(func(p): return "%s (%.1f s)" % [p.id, p.seconds])))
 
 
+## The ends of a portal the figure can walk into: both, or only `a` for a door out to another location.
+func door_ends(pt: Dictionary) -> Array:
+	return [pt.a] if pt.to != "" else [pt.a, pt.b]
+
+
 ## The portal end a world point lies near (for hover and clicks): [portal, end] or null.
 func near(p: Vector3, reach := 1.3):
 	for pt in nav.portals:
-		for e in [pt.a, pt.b]:
+		for e in door_ends(pt):
 			var d: Vector3 = p - e
 			if Vector2(d.x, d.z).length() < reach and d.y > -0.6 and d.y < 3.0:
 				return [pt, e]
@@ -41,6 +47,8 @@ func near(p: Vector3, reach := 1.3):
 func route(goal: Vector3) -> bool:
 	var from: Vector3 = player.global_position
 	for pt in nav.portals:
+		if pt.to != "":
+			continue
 		for ends in [[pt.a, pt.b], [pt.b, pt.a]]:
 			var a: Vector3 = nav.nav_point(ends[0])
 			var b: Vector3 = nav.nav_point(ends[1])
@@ -66,9 +74,15 @@ func update() -> void:
 		return
 	for pt in nav.portals:
 		for ends in [[pt.a, pt.b], [pt.b, pt.a]]:
+			if pt.to != "" and ends[0] != pt.a:
+				continue
 			var d: Vector3 = p - ends[0]
 			if Vector2(d.x, d.z).length() < ENTER_M and absf(d.y) < 1.0:
-				_transit(pt, ends[0], ends[1])
+				if pt.to != "":
+					_quiet = [pt, ends[0]]
+					travel.emit(pt)
+				else:
+					_transit(pt, ends[0], ends[1])
 				return
 
 
@@ -97,7 +111,7 @@ func _transit(pt: Dictionary, from: Vector3, to: Vector3) -> void:
 		player.walk_to(goal)
 	else:
 		# step out of the doorway onto the walk
-		var step := _step_out(out)
+		var step := step_out(out)
 		if step.distance_to(out) > 0.3:
 			player.walk_to(step)
 	await tree.create_timer(0.8).timeout
@@ -107,7 +121,7 @@ func _transit(pt: Dictionary, from: Vector3, to: Vector3) -> void:
 
 ## A walkable point about a metre from a door: of eight directions, the one with the most
 ## walkable ground around it.
-func _step_out(at: Vector3) -> Vector3:
+func step_out(at: Vector3) -> Vector3:
 	var best := at
 	var best_score := -1.0
 	for k in 8:

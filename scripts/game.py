@@ -5,14 +5,13 @@
     scripts/game.py preview [--view ref|eye|plan] [--percent 50] [--check-scale]   # EEVEE still
     scripts/game.py draft   [step ...]          # every step at reduced quality, into renders/draft/
     scripts/game.py final   [step ...]          # the full game export; only stale steps run
-    scripts/game.py nightly                     # final, then check, logged to renders/nightly/
     scripts/game.py status  [--tier final]      # which steps are stale, and why
     scripts/game.py adopt                       # take the game/ export as current (see below)
 
 Tiers. `preview` renders one EEVEE still of the location (renders/preview/). `draft` runs the
 game-export steps at low samples or reduced size into renders/draft/<location>/, laid out like
 game/. `final` runs them at full quality into game/ (location.game_dir()). The steps, in order:
-layers, ids, wide, tiles, flipbooks, fire, lut, export (docs/pipeline.md).
+layers, ids, wide, tiles, flipbooks, fire, lut, export (the game-export skill).
 
 Staleness. Each step hashes its inputs (code without comments and docstrings, location files
 without `_doc` keys): the scene code and assets it runs, the location files and
@@ -412,8 +411,40 @@ def png_size(p):
     return struct.unpack(">II", head[16:24])
 
 
+def validate_story(game):
+    """Problems in the Ink story and what it names: items, hotspots, people, a stale main.json."""
+    probs = []
+    story = game / "data/story"
+    if not (story / "main.ink").exists():
+        return probs
+    src = "\n".join(p.read_text() for p in sorted(story.glob("*.ink")))
+    item_file = game / "data/items.json"
+    items = {i["id"] for i in json.loads(item_file.read_text()).get("items", [])} if item_file.exists() else set()
+    for m in re.finditer(r'(?:give_item|take_item|has_item)\(\s*"([^"]+)"', src):
+        if m.group(1) not in items:
+            probs.append(f"story: item '{m.group(1)}' is not in data/items.json")
+    hotspots = set()
+    for path in [game / "data/hotspots.json", *sorted(game.glob("locations/*/data/hotspots.json"))]:
+        if path.exists():
+            hotspots |= {h["id"] for h in json.loads(path.read_text())}
+    knots = set(re.findall(r"^===\s*(?:function\s+)?(\w+)\s*=*\s*$", src, re.M))
+    for k in sorted(knots):
+        if k.startswith("look_") and k[5:] not in hotspots:
+            probs.append(f"story: knot {k} is for a hotspot that no location has")
+    for npc in sorted((game / "data/npcs").glob("*.json")):
+        d = json.loads(npc.read_text())
+        if d.get("knot", f"talk_{d['id']}") not in knots:
+            probs.append(f"story: no knot {d.get('knot', 'talk_' + d['id'])} for {npc.name}")
+    if not (story / "main.json").exists():
+        probs.append("story: main.json is missing; run scripts/ink.py")
+    else:
+        import ink
+        probs += ink.stale()
+    return probs
+
+
 def validate_game(game):
-    """Problems in game/data against the data contract (docs/pipeline.md): files, ids, rects."""
+    """Problems in game/data against the data contract (the game-export skill): files, ids, rects."""
     probs = []
     cfg = json.loads((game / "config.json").read_text())
     scene_path = game / cfg.get("data", "data/scene.json")
@@ -545,6 +576,7 @@ def validate_game(game):
         need(v, "config.audio.crows")
     summary = (f"{len(L['groups'])} light groups, {len(tiles)} tiles, {len(s['flipbooks'])} flipbooks, "
                f"{len(c['perches'])} perches, {len(s['lights'])} lights, {len(hot)} hotspots")
+    probs += validate_story(game)
     return probs, summary
 
 
@@ -553,6 +585,8 @@ def godot_smoke(game):
     if not GODOT.exists():
         return [f"Godot not found at {GODOT}"], ""
     try:
+        # the Ink runtime registers global classes, which Godot learns from an import scan
+        subprocess.run([str(GODOT), "--headless", "--path", str(game), "--import"], capture_output=True, timeout=300)
         r = subprocess.run([str(GODOT), "--headless", "--path", str(game), "--script", "res://scripts/smoke.gd"],
                            capture_output=True, text=True, timeout=300)
     except subprocess.TimeoutExpired:
@@ -612,7 +646,6 @@ def main():
         t = sub.add_parser(tier, help=f"{tier} game export: only stale steps run")
         t.add_argument("steps", nargs="*", help=f"some of {ORDER} (default: all)")
         t.add_argument("--force", action="store_true", help="run the steps even when they are up to date")
-    sub.add_parser("nightly", help="final through the GPU queue, then check; logs to renders/nightly/")
     sub.add_parser("adopt", help="take the existing game/ export as up to date")
     st = sub.add_parser("status", help="which steps are stale")
     st.add_argument("--tier", choices=TIERS, default=None)
@@ -631,17 +664,6 @@ def main():
     elif args.cmd == "status":
         for tier in ([args.tier] if args.tier else TIERS):
             status(tier, loc)
-    elif args.cmd == "nightly":
-        log = ROOT / "renders" / "nightly" / f"{time.strftime('%Y-%m-%d_%H%M')}_{loc}.log"
-        log.parent.mkdir(parents=True, exist_ok=True)
-        me = [sys.executable, str(Path(__file__).resolve()), "--location", loc]
-        with log.open("w") as f:
-            code = subprocess.call(me + ["final"], stdout=f, stderr=subprocess.STDOUT)
-            if code == 0:
-                code = subprocess.call(me + ["check"], stdout=f, stderr=subprocess.STDOUT)
-        print(f"nightly {'passed' if code == 0 else 'FAILED'}; log {log}")
-        sys.exit(code)
-
 
 if __name__ == "__main__":
     main()
