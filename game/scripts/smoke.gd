@@ -46,7 +46,10 @@ func _finish() -> void:
 		if main.get(part) == null:
 			problems.append("main.%s is missing" % part)
 	var hotspots: int = data.hotspots.size() if data != null else 0
-	if problems.is_empty():
+	# the systems check plays the courtyard (Marl, the bell, the cookhouse door); other locations
+	# loaded with --data= get the load checks above only
+	var other := Array(OS.get_cmdline_user_args()).any(func(a): return a.begins_with("--data="))
+	if problems.is_empty() and not other:
 		problems.append_array(await SystemsCheck.new().run(self))
 	print("SMOKE %d frames, %d hotspots, %d nodes, %s" % [frames, hotspots, _count(root),
 		"ok" if problems.is_empty() else "; ".join(problems)])

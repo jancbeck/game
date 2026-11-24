@@ -50,6 +50,19 @@ plan keys (`age_dressing`, `ground_dressing`, `drips`, `west_ditch`).
   face. `crows`: perches. `humans`: 1.8 m scale figures (`--check-scale`).
 - The towers stand only at the back so they do not hide the yard from the camera.
 
+## Rooms and new locations
+
+An interior is a location with `"kind": "room"` in plan.json (cutaway walls, `ground`
+{terrain, floor, apron}, `platform.walk`/`surface`), built by `scene/game_room.py`, with
+`exits.list` and `people` (where a person stands) in location.json and `camera.width_m` in
+trace.json (the cookhouse frames 12.8 m at 200 px/m). Its export goes to
+`game/locations/<name>/` (`location.game_dir()`, paths prefixed by `location.rel_prefix()`);
+rooms export `"rain": false`. Check views: `game.py preview --view a,b,c` renders several keys of
+location.json `views` from one build (perspective needs `lens`, orthographic `ortho_scale`).
+
+Walk slabs on wall-walks are built at `WALK_TOP` (game_walk.py): the few-mm `h_offset` between
+blocks otherwise splits one walk into disconnected pieces.
+
 ## Props
 
 One module per prop: `scene/assets/<name>.py` with `build(kit, mats, rng) -> root` (contract in

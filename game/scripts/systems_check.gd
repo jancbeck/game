@@ -22,6 +22,7 @@ func run(t: SceneTree) -> Array[String]:
 	Session.fade_s = 0.0
 	await _frames(2)
 	await _story_and_dialogue()
+	_quest()
 	await _pad()
 	await _save_round_trip()
 	await _locations()
@@ -53,6 +54,54 @@ func _until(cond: Callable, max_frames := 240) -> bool:
 			return true
 		await tree.process_frame
 	return cond.call()
+
+
+# ---------- the quest, played through on the story alone ----------
+
+## Runs `knot`, taking at each choice the first option containing the next of `picks`; returns
+## the text it printed. Stops when the story ends or no option matches.
+func _play(m: Node, knot: String, picks: Array) -> String:
+	m.story.goto(knot)
+	var out := ""
+	var i := 0
+	while true:
+		while m.story.can_continue():
+			out += m.story.next_line().text + "\n"
+		var opts: Array = m.story.choices()
+		if opts.is_empty() or i >= picks.size():
+			break
+		var k := opts.find_custom(func(o): return picks[i] in o)
+		if k < 0:
+			problems.append("systems: quest: no option '%s' in %s" % [picks[i], opts])
+			break
+		m.story.choose(k)
+		i += 1
+	return out
+
+
+## "The rider nobody rang for" from Marl's offer to the letter, then restores the state.
+func _quest() -> void:
+	var m := main_node()
+	if m == null or not m.story.ok():
+		return
+	var saved: String = m.story.state_json()
+	var had: Array = ["broken_seal", "greasy_rag", "letter"].filter(func(i): return m.inventory.has(i))
+	_play(m, "talk_marl", ["anything I can do", "Leave"])
+	expect(m.story.get_var("rider") == 1, "quest: Marl's offer did not start it")
+	_play(m, "look_stable", ["Pick it up"])
+	expect(m.inventory.has("broken_seal"), "quest: the seal is not in the satchel")
+	_play(m, "look_bell", ["Untie it"])
+	expect(m.inventory.has("greasy_rag") and m.story.get_var("rider") == 3, "quest: the linen was not found")
+	var h := _play(m, "talk_hedda", ["Hold up the greasy linen", "Why tie", "Leave"])
+	expect("Tam" in h and m.story.get_var("rider") == 4, "quest: Hedda did not confess")
+	_play(m, "look_cookhouse", ["ease the letter"])
+	expect(m.inventory.has("letter") and m.story.get_var("rider") == 5, "quest: the letter was not taken")
+	var f := _play(m, "talk_marl", ["Give him the letter"])
+	expect("Recalled" in f and not m.inventory.has("letter") and m.story.get_var("rider") == 6, "quest: Marl's ending did not run")
+	m.story.restore(saved)
+	for id in ["broken_seal", "greasy_rag", "letter"]:
+		if m.inventory.has(id) and not id in had:
+			m.inventory.remove(id)
 
 
 # ---------- story, dialogue, hotspots ----------

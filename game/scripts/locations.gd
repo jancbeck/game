@@ -9,14 +9,18 @@ const DEFAULT_START := "courtyard"
 static var overrides := {}
 
 
+## The first location: `--start=<name>` on the command line, else config.json -> start.
 static func start(config: Dictionary) -> String:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--start="):
+			return arg.substr(8)
 	return config.get("start", DEFAULT_START)
 
 
 static func data_path(config: Dictionary, name: String) -> String:
 	if overrides.has(name):
 		return overrides[name]
-	if name == start(config):
+	if name == config.get("start", DEFAULT_START):
 		return config.get("data", "data/scene.json")
 	return "locations/%s/data/scene.json" % name
 

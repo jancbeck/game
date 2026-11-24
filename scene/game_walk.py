@@ -29,7 +29,7 @@ link than climb.
 Portals. The NW tower door at the stair landing and the NE tower door on the east chamfer are
 the two ends of one way through the towers: in at one door, through the NW tower, the gatehouse
 at wall-walk level and the NE tower, and out at the other (the wall-walk is continuous through
-the gatehouse; DIRECTION.md, consistency rules).
+the gatehouse; AGENTS.md, consistency rules).
 """
 
 import math
@@ -290,7 +290,7 @@ def wall_walks(plan, boxes, coll, obstacles=()):
         x1 -= md * ("+x" in edges)
         y0 += md * ("-y" in edges)
         y1 -= md * ("+y" in edges)
-        walks.append((name, poly(x0, x1, y0, y1), z1))
+        walks.append((name, poly(x0, x1, y0, y1), WALK_TOP))   # one level, so the walks join (h_offset differs by mm)
         # this curtain's parapets also stand where another curtain's walk overlaps it
         for e in edges:
             strip = {"+x": (hs[0] - md, hs[0], -hs[1], hs[1]), "-x": (-hs[0], -hs[0] + md, -hs[1], hs[1]),

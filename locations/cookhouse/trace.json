@@ -1,0 +1,13 @@
+{
+  "_doc": "Orthographic camera of the kitchen, the courtyard's direction (elevation 38 deg, yaw 11 deg) at twice its density: the frame is width_m wide. center_px is where the world origin lands in the 1536 x 1024 still.",
+  "camera": {
+    "elevation_deg": 38.0,
+    "yaw_deg": 11.0,
+    "px_per_m": 100.0,
+    "center_px": [
+      768,
+      692
+    ],
+    "width_m": 12.8
+  }
+}

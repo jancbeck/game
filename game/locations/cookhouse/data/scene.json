@@ -1,0 +1,734 @@
+{
+ "_doc": "Written by scene/export_game.py. Godot axes: godot (x, y, z) = blender (x, z, -y). Pixels: the 2560 x 1440 game frame, row 0 at the top.",
+ "conversion": {
+  "godot_from_blender": [
+   [
+    1.0,
+    0.0,
+    0.0
+   ],
+   [
+    0.0,
+    0.0,
+    1.0
+   ],
+   [
+    0.0,
+    -1.0,
+    0.0
+   ]
+  ],
+  "meters": 1.0
+ },
+ "camera": {
+  "_doc": "Orthographic game camera. basis columns are the camera's local +X (right), +Y (up), +Z (back; it looks along -Z), already in Godot axes. size is the frame width in meters (Godot keep_aspect = KEEP_WIDTH). The image-centre shift is baked into origin.",
+  "origin": [
+   -6.55473,
+   29.12319,
+   33.72115
+  ],
+  "basis_x": [
+   0.98163,
+   0.0,
+   0.19081
+  ],
+  "basis_y": [
+   0.11747,
+   0.78801,
+   -0.60435
+  ],
+  "basis_z": [
+   -0.15036,
+   0.61566,
+   0.77353
+  ],
+  "ortho_width_m": 12.8,
+  "ortho_height_m": 7.2,
+  "px_per_m": 200.0,
+  "resolution": [
+   2560,
+   1440
+  ],
+  "near": 1.0,
+  "far": 200.0,
+  "blender": {
+   "location": [
+    -6.554726600646973,
+    -33.72114562988281,
+    29.123186111450195
+   ],
+   "rotation_euler_xyz": [
+    0.9075711965560913,
+    0.0,
+    -0.19198621809482574
+   ],
+   "ortho_scale": 12.8,
+   "elevation_deg": 38.0,
+   "yaw_deg": 11.0,
+   "px_per_m": 200.0,
+   "world_origin_px": [
+    1280.0,
+    1080.0
+   ]
+  }
+ },
+ "depth": {
+  "_doc": "depth.f32: float32 little-endian, width*height, row 0 = top. Metres along the camera axis from the camera origin (orthographic). Sky pixels hold sky_m.",
+  "file": "locations/cookhouse/assets/depth.f32",
+  "width": 2560,
+  "height": 1440,
+  "min_m": 41.959327697753906,
+  "max_m": 52.72063446044922,
+  "sky_m": 196.0,
+  "sky_fraction": 0.0
+ },
+ "background": "locations/cookhouse/assets/layers/reference.png",
+ "layers": {
+  "color_space": "linear Rec.709, scene-referred, exposure already applied",
+  "view_transform": "AgX",
+  "look": "AgX - Punchy",
+  "exposure_applied_ev": 1.3,
+  "post": {
+   "_doc": "kuwahara: painterly brush size in px. bloom: glare strength above threshold. grade: lift/gamma/gain RGB. vignette: edge darkening 0..1.",
+   "kuwahara": 0,
+   "kuwahara_sharpness": 0.85,
+   "bloom": 0.6,
+   "bloom_threshold": 0.8,
+   "bloom_size": 0.6,
+   "grade": {
+    "lift": [
+     0.97,
+     0.975,
+     0.99
+    ],
+    "gamma": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "gain": [
+     1.0,
+     1.0,
+     1.02
+    ]
+   },
+   "vignette": 0.35,
+   "sharpen": 0,
+   "saturation": 0.9
+  },
+  "base": "locations/cookhouse/assets/layers/base.exr",
+  "groups": [
+   {
+    "id": "cookhouse_hearth",
+    "image": "locations/cookhouse/assets/layers/lg_cookhouse_hearth.exr",
+    "curve": "fire",
+    "seed": 2045931,
+    "prop": "kitchen_hearth",
+    "anchor": [
+     -1.3,
+     0.95,
+     -1.35
+    ]
+   },
+   {
+    "id": "cookhouse_oven",
+    "image": "locations/cookhouse/assets/layers/lg_cookhouse_oven.exr",
+    "curve": "fire",
+    "seed": 5616833,
+    "prop": "kitchen_oven",
+    "anchor": [
+     0.55,
+     0.98,
+     -1.14
+    ]
+   }
+  ],
+  "reference": "locations/cookhouse/assets/layers/reference.png",
+  "reference_post": "locations/cookhouse/assets/layers/reference_post.png"
+ },
+ "masks": {
+  "puddle": "locations/cookhouse/assets/masks/puddle.png",
+  "wet": "locations/cookhouse/assets/masks/wet.png",
+  "normal": "locations/cookhouse/assets/masks/normal.png",
+  "_doc": "normal: camera-space unit normal as rgb = n * 0.5 + 0.5 (x right, y up, z toward the camera). ids: 8-bit, 0 = nothing, k = hotspot k (1-based, hotspots.json order)",
+  "ids": "locations/cookhouse/assets/masks/ids.png"
+ },
+ "views": {
+  "_doc": "Zoom views. wide: zoom 0.5, its own camera block (same direction and image centre, twice the coverage). tiles: zoom 2 around each hotspot; rect is in main-frame px [x0, y0, w, h], the tile images are rect * scale px. A tile lists only the light groups that reach it; the others are zero there (their faint rest is in its base). Images, depth, ids and masks follow the main frame's formats.",
+  "wide": {
+   "camera": {
+    "_doc": "Orthographic game camera. basis columns are the camera's local +X (right), +Y (up), +Z (back; it looks along -Z), already in Godot axes. size is the frame width in meters (Godot keep_aspect = KEEP_WIDTH). The image-centre shift is baked into origin.",
+    "origin": [
+     -6.55473,
+     29.12319,
+     33.72115
+    ],
+    "basis_x": [
+     0.98163,
+     0.0,
+     0.19081
+    ],
+    "basis_y": [
+     0.11747,
+     0.78801,
+     -0.60435
+    ],
+    "basis_z": [
+     -0.15036,
+     0.61566,
+     0.77353
+    ],
+    "ortho_width_m": 25.6,
+    "ortho_height_m": 14.4,
+    "px_per_m": 100.0,
+    "resolution": [
+     2560,
+     1440
+    ],
+    "near": 1.0,
+    "far": 200.0,
+    "blender": {
+     "location": [
+      -6.554726600646973,
+      -33.72114562988281,
+      29.123186111450195
+     ],
+     "rotation_euler_xyz": [
+      0.9075711965560913,
+      0.0,
+      -0.19198621809482574
+     ],
+     "ortho_scale": 25.6,
+     "elevation_deg": 38.0,
+     "yaw_deg": 11.0,
+     "px_per_m": 100.0,
+     "world_origin_px": [
+      1280.0,
+      900.0
+     ]
+    }
+   },
+   "base": "locations/cookhouse/assets/wide/base.exr",
+   "groups": [
+    {
+     "id": "cookhouse_hearth",
+     "image": "locations/cookhouse/assets/wide/lg_cookhouse_hearth.exr"
+    },
+    {
+     "id": "cookhouse_oven",
+     "image": "locations/cookhouse/assets/wide/lg_cookhouse_oven.exr"
+    }
+   ],
+   "depth": "locations/cookhouse/assets/wide/depth.f32",
+   "depth_meta": {
+    "file": "locations/cookhouse/assets/wide/depth.f32",
+    "width": 2560,
+    "height": 1440,
+    "min_m": 38.90685272216797,
+    "max_m": 196.0,
+    "sky_m": 196.0,
+    "sky_fraction": 0.08801513671875
+   },
+   "ids": "locations/cookhouse/assets/wide/ids.png",
+   "masks": {
+    "puddle": "locations/cookhouse/assets/wide/puddle.png",
+    "wet": "locations/cookhouse/assets/wide/wet.png"
+   },
+   "reference": "locations/cookhouse/assets/wide/reference.png"
+  },
+  "tiles": [
+   {
+    "id": "hearth",
+    "hotspot": "hearth",
+    "rect": [
+     320,
+     190,
+     1280,
+     720
+    ],
+    "scale": 2,
+    "base": "locations/cookhouse/assets/tiles/hearth/base.exr",
+    "groups": [
+     {
+      "id": "cookhouse_hearth",
+      "image": "locations/cookhouse/assets/tiles/hearth/lg_cookhouse_hearth.exr"
+     },
+     {
+      "id": "cookhouse_oven",
+      "image": "locations/cookhouse/assets/tiles/hearth/lg_cookhouse_oven.exr"
+     }
+    ],
+    "depth": "locations/cookhouse/assets/tiles/hearth/depth.f32",
+    "ids": "locations/cookhouse/assets/tiles/hearth/ids.png",
+    "masks": {
+     "puddle": "locations/cookhouse/assets/tiles/hearth/puddle.png",
+     "wet": "locations/cookhouse/assets/tiles/hearth/wet.png"
+    },
+    "reference": "locations/cookhouse/assets/tiles/hearth/reference.png"
+   }
+  ]
+ },
+ "flipbooks": [
+  {
+   "id": "cookhouse_hearth_flame",
+   "atlas": "locations/cookhouse/assets/flipbooks/cookhouse_hearth_flame.png",
+   "cols": 6,
+   "rows": 4,
+   "frames": 24,
+   "fps": 24.0,
+   "loop": true,
+   "rect": [
+    913,
+    756,
+    141,
+    182
+   ],
+   "cell": [
+    141,
+    182
+   ],
+   "blend": "premul",
+   "encoding": "srgb",
+   "scale": 8.75,
+   "depth": null,
+   "depth_m": 45.415,
+   "group": "cookhouse_hearth",
+   "kind": "flame",
+   "density": 1,
+   "source": "mantaflow"
+  },
+  {
+   "id": "cookhouse_hearth_flame@2",
+   "atlas": "locations/cookhouse/assets/flipbooks/cookhouse_hearth_flame@2.png",
+   "cols": 6,
+   "rows": 4,
+   "frames": 24,
+   "fps": 24.0,
+   "loop": true,
+   "rect": [
+    913,
+    756,
+    141,
+    182
+   ],
+   "cell": [
+    282,
+    364
+   ],
+   "blend": "premul",
+   "encoding": "srgb",
+   "scale": 8.75,
+   "depth": null,
+   "depth_m": 45.415,
+   "group": "cookhouse_hearth",
+   "kind": "flame",
+   "density": 2,
+   "source": "mantaflow"
+  },
+  {
+   "id": "cookhouse_oven_flame",
+   "atlas": "locations/cookhouse/assets/flipbooks/cookhouse_oven_flame.png",
+   "cols": 5,
+   "rows": 5,
+   "frames": 24,
+   "fps": 24.0,
+   "loop": true,
+   "rect": [
+    1279,
+    691,
+    135,
+    118
+   ],
+   "cell": [
+    135,
+    118
+   ],
+   "blend": "premul",
+   "encoding": "srgb",
+   "scale": 7.0,
+   "depth": null,
+   "depth_m": 45.35,
+   "group": "cookhouse_oven",
+   "kind": "flame",
+   "density": 1,
+   "source": "mantaflow"
+  },
+  {
+   "id": "cookhouse_oven_flame@2",
+   "atlas": "locations/cookhouse/assets/flipbooks/cookhouse_oven_flame@2.png",
+   "cols": 5,
+   "rows": 5,
+   "frames": 24,
+   "fps": 24.0,
+   "loop": true,
+   "rect": [
+    1279,
+    691,
+    135,
+    118
+   ],
+   "cell": [
+    270,
+    236
+   ],
+   "blend": "premul",
+   "encoding": "srgb",
+   "scale": 7.25,
+   "depth": null,
+   "depth_m": 45.35,
+   "group": "cookhouse_oven",
+   "kind": "flame",
+   "density": 2,
+   "source": "mantaflow"
+  },
+  {
+   "id": "cookhouse_hearth_chimney_smoke",
+   "atlas": "locations/cookhouse/assets/flipbooks/cookhouse_hearth_chimney_smoke.png",
+   "cols": 1,
+   "rows": 6,
+   "frames": 6,
+   "fps": 8.0,
+   "loop": true,
+   "rect": [
+    855,
+    0,
+    1188,
+    360
+   ],
+   "cell": [
+    1188,
+    360
+   ],
+   "blend": "premul",
+   "encoding": "srgb",
+   "scale": 1.0,
+   "depth": null,
+   "depth_m": 43.678,
+   "group": null,
+   "kind": "smoke"
+  },
+  {
+   "id": "cookhouse_hearth_embers",
+   "atlas": "locations/cookhouse/assets/flipbooks/cookhouse_hearth_embers.png",
+   "cols": 3,
+   "rows": 2,
+   "frames": 6,
+   "fps": 23.4884,
+   "loop": true,
+   "rect": [
+    978,
+    25,
+    58,
+    71
+   ],
+   "cell": [
+    58,
+    71
+   ],
+   "blend": "premul",
+   "encoding": "srgb",
+   "scale": 5.5,
+   "depth": null,
+   "depth_m": 43.637,
+   "group": "cookhouse_hearth",
+   "kind": "embers"
+  }
+ ],
+ "crows": {
+  "_doc": "crow.glb faces Godot +Z (Blender -Y) at yaw 0, feet at the origin. Perch yaw is degrees about Godot +Y (the same angle as Blender rot_z). Nodes body, head, tail, wing_l, wing_r; the pivots sit at the neck, the tail base and the shoulders.",
+  "model": "locations/cookhouse/assets/crow.glb",
+  "head_height_m": 0.31,
+  "perches": [],
+  "start": []
+ },
+ "walk": {
+  "_doc": "walk.glb: the room's walkable floor, prop footprints cut out, no agent radius. exits: walking into one leaves for the location named by target.",
+  "mesh": "locations/cookhouse/assets/walk.glb",
+  "area_m2": 10.7,
+  "surfaces": [
+   "cobble",
+   "mud",
+   "straw",
+   "stone_stair",
+   "stone_walk",
+   "wood"
+  ],
+  "surface_area_m2": {
+   "cobble": 10.7
+  },
+  "wall_walks": {},
+  "links": [],
+  "exits": [
+   {
+    "id": "courtyard",
+    "pos": [
+     2.0,
+     0.0,
+     -1.55
+    ],
+    "label": "Yard",
+    "target": "courtyard"
+   }
+  ],
+  "portals": []
+ },
+ "proxy": "locations/cookhouse/assets/proxy.glb",
+ "proxy_counts": {
+  "walls": 4,
+  "prop_obstacles": 13
+ },
+ "ambient": {
+  "_doc": "blue-hour sky fill for real-time objects",
+  "color": [
+   0.03,
+   0.045,
+   0.09
+  ],
+  "moon": {
+   "direction_euler": [
+    44,
+    0,
+    -30
+   ],
+   "color": [
+    0.62,
+    0.74,
+    1.0
+   ],
+   "strength": 0.9,
+   "angle_deg": 25
+  },
+  "moon_direction": [
+   0.34733,
+   -0.71934,
+   -0.60159
+  ]
+ },
+ "lights": [
+  {
+   "name": "light_kitchen_hearth",
+   "position": [
+    -1.3,
+    0.95,
+    -1.35
+   ],
+   "color": [
+    1.0,
+    0.34,
+    0.06
+   ],
+   "watts": 238.0,
+   "reach_m": 9.0,
+   "radius_m": 0.2,
+   "inside_wall": false,
+   "group": "cookhouse_hearth"
+  },
+  {
+   "name": "light_kitchen_oven",
+   "position": [
+    0.55,
+    0.98,
+    -1.14
+   ],
+   "color": [
+    1.0,
+    0.3,
+    0.05
+   ],
+   "watts": 36.4,
+   "reach_m": 4.5,
+   "radius_m": 0.1,
+   "inside_wall": false,
+   "group": "cookhouse_oven"
+  }
+ ],
+ "checks": {
+  "layers": {
+   "raw_groups_vs_noisy_combined_identity": "Cycles combined is denoised; raw groups are not",
+   "raw_sum_vs_combined": {
+    "mean_abs": 0.002920770552009344,
+    "p99_abs": 0.016397155821323395,
+    "max_abs": 8.191349029541016,
+    "mean_rel": 0.09820639342069626
+   },
+   "denoised_sum_vs_combined": {
+    "mean_abs": 0.00026555921067483723,
+    "p99_abs": 0.0032248497009277344,
+    "max_abs": 2.3166427612304688,
+    "mean_rel": 0.00892901886254549
+   },
+   "display_8bit_vs_combined": {
+    "mean": 0.24944001374421296,
+    "p99": 4.0,
+    "max": 68,
+    "share_over_4": 0.007984302662037037
+   }
+  },
+  "mask_stats": {
+   "depth_holes_filled": 0,
+   "puddle_fraction": 0.005407986111111111,
+   "wet_mean": 0.21101905492481496,
+   "rough_hist": [
+    23772,
+    3842,
+    18160,
+    151408,
+    589778,
+    2043337,
+    505318,
+    114791,
+    174108,
+    37246
+   ]
+  },
+  "render": {
+   "samples": 16,
+   "percent": 100,
+   "seconds": 98,
+   "resolution": [
+    2560,
+    1440
+   ],
+   "exr": "/private/tmp/claude-501/r22-scene/game/locations/cookhouse/build/layers_exr/layers.exr"
+  },
+  "views": {
+   "wide": {
+    "checks": {
+     "raw_sum_vs_combined": {
+      "mean_abs": 0.0030942249577492476,
+      "p99_abs": 0.012176513671875,
+      "max_abs": 8.40625,
+      "mean_rel": 0.07891784608364105
+     },
+     "denoised_sum_vs_combined": {
+      "mean_abs": 0.00011946967424592003,
+      "p99_abs": 0.001239776611328125,
+      "max_abs": 2.3370628356933594,
+      "mean_rel": 0.0030470602214336395
+     },
+     "display_8bit_vs_combined": {
+      "mean": 0.10004069010416666,
+      "p99": 2.0,
+      "max": 61,
+      "share_over_4": 0.003032497829861111
+     }
+    },
+    "render": {
+     "data_seconds": 5,
+     "beauty_seconds": 25,
+     "samples": 8,
+     "data_samples": 2,
+     "regions": [
+      null
+     ],
+     "region_seconds": [
+      25
+     ]
+    },
+    "mask_stats": {
+     "depth_holes_filled": 407,
+     "puddle_fraction": 0.0013536241319444444,
+     "wet_mean": 0.19062920392000296,
+     "rough_hist": [
+      5970,
+      951,
+      5451,
+      47051,
+      476111,
+      2373455,
+      368545,
+      27349,
+      42922,
+      8921
+     ]
+    }
+   },
+   "tiles": {
+    "render": {
+     "data_seconds": 19,
+     "beauty_seconds": 65,
+     "samples": 8,
+     "data_samples": 2,
+     "regions": [
+      [
+       592,
+       332,
+       3248,
+       1868
+      ]
+     ],
+     "region_seconds": [
+      65
+     ]
+    },
+    "per_tile": {
+     "hearth": {
+      "checks": {
+       "raw_sum_vs_combined": {
+        "mean_abs": 0.00641051447018981,
+        "p99_abs": 0.03608894348144531,
+        "max_abs": 12.203125,
+        "mean_rel": 0.2156265676021576
+       },
+       "denoised_sum_vs_combined": {
+        "mean_abs": 0.0006687217392027378,
+        "p99_abs": 0.00605010986328125,
+        "max_abs": 2.039555549621582,
+        "mean_rel": 0.022493384778499603
+       },
+       "display_8bit_vs_combined": {
+        "mean": 0.3780032009548611,
+        "p99": 5.0,
+        "max": 90,
+        "share_over_4": 0.014904152199074074
+       }
+      },
+      "folded_into_base": [],
+      "ids_pixels": {
+       "hearth": 923036,
+       "oven": 169794,
+       "table": 1149,
+       "yard_door": 196287,
+       "pot_rack": 30118
+      }
+     }
+    }
+   }
+  }
+ },
+ "people": [
+  {
+   "id": "cook",
+   "position": [
+    -1.3,
+    0.0,
+    -0.55
+   ],
+   "face": [
+    -1.3,
+    1.0,
+    -1.9
+   ],
+   "stand": [
+    -0.55,
+    0.0,
+    -0.55
+   ],
+   "plan": {
+    "position": [
+     -1.3,
+     0.55
+    ],
+    "face": [
+     -1.3,
+     1.9
+    ],
+    "stand": [
+     -0.55,
+     0.55
+    ]
+   }
+  }
+ ],
+ "rain": false
+}

@@ -86,6 +86,14 @@ def table(key):
     return load("location.json")[key]
 
 
-def game_dir():
-    """Where the game export of this location goes. Every location writes to game/ for now."""
-    return ROOT / "game"
+def game_dir(location=None):
+    """Where the game export of a location goes: game/ for the first location (`DEFAULT`),
+    game/locations/<name>/ for every other one, with the same layout (assets/, data/, build/)."""
+    name = location or _name
+    return ROOT / "game" if name == DEFAULT else ROOT / "game" / "locations" / name
+
+
+def rel_prefix(location=None):
+    """Prefix of this location's files in scene.json, whose paths are relative to game/."""
+    name = location or _name
+    return "" if name == DEFAULT else f"locations/{name}/"

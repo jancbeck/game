@@ -15,6 +15,7 @@ python3 scripts/game.py draft   [step ...]     # low quality into renders/draft/
 python3 scripts/game.py final   [step ...]     # full quality into the game folder; only stale steps
 python3 scripts/game.py status  [--tier final] # which steps are stale, and the changed inputs
 python3 scripts/game.py adopt                  # mark the current export as up to date
+python3 scripts/game.py --location cookhouse draft --full-frame --to-game   # playable draft of a non-first location
 ```
 
 `final` runs only on the user's go, overnight. Each step hashes its inputs (code without

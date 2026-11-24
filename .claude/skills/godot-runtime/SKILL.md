@@ -81,6 +81,7 @@ modules.
 | F3 | Frame-time overlay: fps, mean, 1 % low, worst, draw calls, video memory, last hitch |
 | Tab | Outline every hotspot |
 | `--no-intro` | Start at zoom 1 |
+| `--start=<location>` | Start in another location (e.g. `cookhouse`) with its people |
 | `--off=rain,flipbooks,crows,background` | Hide parts |
 | `--data=<path>` | Load another scene.json |
 | `--capture` | Measures the view transform against `reference.png`, frame times, saves check frames to `game/shots/` (window) |

@@ -62,19 +62,25 @@ EFFECT_MATS = ("smoke", "fire", "flame", "ember", "spark", "mist", "haze", "stea
 EFFECT_EXACT = {"rain", "glow"}
 
 
+def width_m():
+    """Width of the game frame in metres: `width_m` of the location's trace.json camera, else WIDTH_M."""
+    return float(location.load("trace.json")["camera"].get("width_m", WIDTH_M))
+
+
 def g(v):
     """Blender point or direction -> Godot [x, y, z]."""
     return [round(c, 5) for c in TO_GODOT @ Vector(v)]
 
 
-def camera_game(spec, res=RES, width_m=WIDTH_M):
-    """Orthographic game camera: trace.json's camera with the still's image centre, `width_m` wide."""
-    return bs.ortho_camera(spec, STILL_RES, width_m, "HORIZONTAL")
+def camera_game(spec, res=RES, width=None):
+    """Orthographic game camera: trace.json's camera with the still's image centre, `width` m wide
+    (default `width_m()`)."""
+    return bs.ortho_camera(spec, STILL_RES, width or width_m(), "HORIZONTAL")
 
 
-def camera_info(spec, res=RES, width_m=WIDTH_M):
+def camera_info(spec, res=RES, width=None):
     """Pixel scale of the game frame, and the pixel where the world origin lands."""
-    s_old, s_new = spec["px_per_m"], res[0] / width_m
+    s_old, s_new = spec["px_per_m"], res[0] / (width or width_m())
     cu, cv = spec["center_px"]
     return {"px_per_m": s_new,
             "center_px": [res[0] / 2 + (cu - STILL_RES[0] / 2) * s_new / s_old,
@@ -194,24 +200,25 @@ def anchor(d):
 
 # ---------- shared by the game steps ----------
 
-def camera_block(cam, trace, res=RES, width_m=WIDTH_M):
+def camera_block(cam, trace, res=RES, width=None):
     """The camera block of scene.json (and of each zoom view)."""
+    width_m_ = width or width_m()
     mw = cam.matrix_world
     rot = mw.to_3x3().normalized()
     spec = trace["camera"]
-    info = camera_info(spec, res, width_m)
+    info = camera_info(spec, res, width_m_)
     return {
         "_doc": "Orthographic game camera. basis columns are the camera's local +X (right), +Y (up), "
                 "+Z (back; it looks along -Z), already in Godot axes. size is the frame width in meters "
                 "(Godot keep_aspect = KEEP_WIDTH). The image-centre shift is baked into origin.",
         "origin": g(mw.translation),
         "basis_x": g(rot.col[0]), "basis_y": g(rot.col[1]), "basis_z": g(rot.col[2]),
-        "ortho_width_m": width_m, "ortho_height_m": round(info["height_m"], 5),
+        "ortho_width_m": width_m_, "ortho_height_m": round(info["height_m"], 5),
         "px_per_m": round(info["px_per_m"], 5),
         "resolution": list(res),
         "near": 1.0, "far": 200.0,
         "blender": {"location": list(mw.translation), "rotation_euler_xyz": list(cam.rotation_euler),
-                    "ortho_scale": width_m, "elevation_deg": spec["elevation_deg"],
+                    "ortho_scale": width_m_, "elevation_deg": spec["elevation_deg"],
                     "yaw_deg": spec["yaw_deg"], "px_per_m": info["px_per_m"],
                     "world_origin_px": [round(c, 2) for c in info["center_px"]]},
     }

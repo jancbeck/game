@@ -19,6 +19,9 @@ SPECS = {
     # courtyard floor: cobbles with wet, reflective patches
     "cobble_wet": {"kind": "cobble", "a": (0.040, 0.034, 0.026), "b": (0.120, 0.098, 0.066),
                    "grout": (0.012, 0.010, 0.008), "cell": 3.2, "rough": (0.08, 0.75)},
+    # dry flagstones of a floor under a roof: larger stones than the courtyard's setts, no puddles
+    "flagstone": {"kind": "cobble", "a": (0.050, 0.047, 0.042), "b": (0.135, 0.125, 0.108),
+                  "grout": (0.020, 0.018, 0.014), "cell": 2.6, "rough": (0.42, 0.85)},
     # weathered planks: platforms, crates, cart, shed
     "wood_old": {"kind": "noise", "a": (0.040, 0.030, 0.020), "b": (0.125, 0.098, 0.068),
                  "scale": 14.0, "rough": (0.6, 0.95), "bump": 0.4},

@@ -71,6 +71,11 @@ def camera_ref(spec, res):
     return ortho_camera(spec, res, res[0] / spec["px_per_m"])
 
 
+def camera_view(view):
+    """Camera of a location.json `views` entry: perspective when it has a lens, else orthographic."""
+    return camera_eye(view) if "lens" in view else camera_plan(view)
+
+
 def camera_plan(view):
     data = bpy.data.cameras.new("cam")
     data.type = "ORTHO"
@@ -118,7 +123,7 @@ def _buried(x, y, z):
 def build_block(name, b, mats, heights, merlon):
     stone = mats["stone_wall"]
     rng = random.Random(name)
-    base = heights["lower_ward"]
+    base = b.get("base", heights["lower_ward"])
     # h_offset lowers a block by a few mm where it meets another of the same height, so the two tops are
     # not coplanar: a path tracer shades a face that lies inside another solid as black
     h = height(b["h"], heights) + b.get("h_offset", 0.0)
@@ -270,14 +275,23 @@ def build_terrain(mats):
 
 
 def build_ground(mats, plan, holes):
+    """The terrain and the floor of the platform polygon. plan["ground"] (all keys optional):
+    `terrain` (default true) builds the terrain of terrain.py; `floor` is the floor's material key
+    (default cobble_wet); `apron` {size [x, y], z, material} lays a flat skin of ground around the
+    place instead of the terrain, for a room outside which only a little ground shows."""
     lw = plan["heights"]["lower_ward"]
-    build_terrain(mats)
+    ground = plan.get("ground", {})
+    if ground.get("terrain", True):
+        build_terrain(mats)
+    apron = ground.get("apron")
+    if apron:
+        kit.box("apron", (*apron["size"], 0.4), (0, 0, apron["z"] - 0.2), mat=mats[apron.get("material", "mud")])
     poly = plan["platform"]["polygon"]
     n = len(poly)
     verts = [(x, y, 0.0) for x, y in poly] + [(x, y, lw - 0.3) for x, y in poly]
     faces = [list(range(n)), list(range(2 * n - 1, n - 1, -1))]
     faces += [[i, (i + 1) % n, n + (i + 1) % n, n + i] for i in range(n)]
-    floor = kit.mesh("courtyard_floor", verts, faces, mat=mats["cobble_wet"])
+    floor = kit.mesh("courtyard_floor", verts, faces, mat=mats[ground.get("floor", "cobble_wet")])
     # the platform's sides are its retaining walls
     floor.data.materials.append(mats["stone_wall"])
     for p in floor.data.polygons[2:]:
@@ -691,7 +705,7 @@ def main():
     ap.add_argument("--plan", default=None, help="plan.json to build instead of the location's")
     ap.add_argument("--layout", default=None, help="default: the location's layout.json")
     ap.add_argument("--out", default=str(ROOT / "renders" / "render.png"))
-    ap.add_argument("--view", choices=["ref", "plan", "eye"], default="ref")
+    ap.add_argument("--view", default="ref", help="ref, or names of location.json views (plan, eye, ...), comma-separated")
     ap.add_argument("--check-scale", action="store_true")
     ap.add_argument("--percent", type=int, default=None, help="render size in percent (overrides the layout)")
     ap.add_argument("--save-blend", default=None)
@@ -710,21 +724,29 @@ def main():
     views = location.table("views")
 
     mats = build_world(plan, layout, args.check_scale)
-    cam = {"ref": lambda: camera_ref(trace["camera"], res),
-           "plan": lambda: camera_plan(views["plan"]),
-           "eye": lambda: camera_eye(views["eye"])}[args.view]()
-    install_camera(cam, res)
+    names = args.view.split(",")
+    for name in names:
+        if name != "ref" and name not in views:
+            raise SystemExit(f"no view {name}; location.json views: {[k for k in views if not k.startswith('_')]}")
     setup_atmosphere(layout["environment"])
-    build_rain(layout.get("rain"), trace["camera"]["yaw_deg"], plan["platform"]["polygon"],
-               mats, random.Random(11),
-               clear=(cam.location.copy(), 5.0) if args.view == "eye" else None)
     if "post" in layout:
         setup_post(layout["post"])
-
     if args.save_blend:
         bpy.ops.wm.save_as_mainfile(filepath=str(Path(args.save_blend).resolve()))
-    render(Path(args.out).resolve(), layout["render"], args.passes)
-    print(f"rendered -> {args.out}")
+    out = Path(args.out).resolve()
+    # several views are rendered from one build: --out is then a folder and each view is <location>_<view>.png
+    for name in names:
+        cam = camera_ref(trace["camera"], res) if name == "ref" else camera_view(views[name])
+        install_camera(cam, res)
+        build_rain(layout.get("rain"), trace["camera"]["yaw_deg"], plan["platform"]["polygon"],
+                   mats, random.Random(11),
+                   clear=(cam.location.copy(), 5.0) if name != "ref" and "lens" in views[name] else None)
+        target = out / f"{location.name()}_{name}{'_scale' if args.check_scale else ''}.png" if len(names) > 1 else out
+        render(target, layout["render"], args.passes)
+        print(f"rendered -> {target}")
+        if len(names) > 1:
+            for ob in [o for o in bpy.data.objects if o.name.startswith(("rain_", "splashes"))] + [cam]:
+                bpy.data.objects.remove(ob)
 
 
 if __name__ == "__main__":

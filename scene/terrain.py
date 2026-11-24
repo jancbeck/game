@@ -13,10 +13,10 @@ The mound is left out in two places:
 
 The cliff. The castle stands on a rock spur whose south side drops about 10 m. Its edge (`EDGE`)
 runs 2.5-3.5 m outside the south parapet and the south-east curtain, and right under the cliff-side
-wall of the hall (`palas`) at the south-west corner, which stands on a promontory of the rock. Inside
-the edge, a strip of bare rock rises toward the wall feet as a rounded shoulder, so the parapet's
-retaining wall and the hall stand on rock. Outside it the face falls steeply, then runs out in a
-scree slope. The cliff dies out east of the east curtain, where the mound takes over, and runs on
+wall of the commander's tower (`palas`, plan block `sw_tower`) at the south-west corner, which stands
+on the rock shelf at the edge with a buttress down the face. Inside the edge, a strip of bare rock rises
+toward the wall feet as a rounded shoulder, so the parapet's retaining wall and the tower stand on rock.
+Outside it the face falls steeply, then runs out in a scree slope. The cliff dies out east of the east curtain, where the mound takes over, and runs on
 west beyond the west ditch. This is why the south side needs only a breast-high parapet.
 
 `ground_z(x, y)` is the world height of the terrain mesh at (x, y); `rock(x, y)` is 1 where the

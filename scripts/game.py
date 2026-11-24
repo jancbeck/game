@@ -3,7 +3,7 @@
 
     scripts/game.py check   [--location courtyard] [--no-build]     # about a minute, no GPU
     scripts/game.py preview [--view ref|eye|plan] [--percent 50] [--check-scale]   # EEVEE still
-    scripts/game.py draft   [step ...]          # every step at reduced quality, into renders/draft/
+    scripts/game.py draft   [step ...] [--full-frame] [--to-game]   # every step at reduced quality, into renders/draft/
     scripts/game.py final   [step ...]          # the full game export; only stale steps run
     scripts/game.py status  [--tier final]      # which steps are stale, and why
     scripts/game.py adopt                       # take the game/ export as current (see below)
@@ -12,6 +12,11 @@ Tiers. `preview` renders one EEVEE still of the location (renders/preview/). `dr
 game-export steps at low samples or reduced size into renders/draft/<location>/, laid out like
 game/. `final` runs them at full quality into game/ (location.game_dir()). The steps, in order:
 layers, ids, wide, tiles, flipbooks, fire, lut, export (the game-export skill).
+
+A draft is a quarter of the frame by default, which is enough to look at. `--full-frame` renders the whole
+2560 x 1440 frame at the draft's samples, so the export validates, and `--to-game` writes the draft into
+the location's game folder (game/ for the first location, game/locations/<name>/ for the others), where the
+stamps mark it as a draft: `final` renders those steps again.
 
 Staleness. Each step hashes its inputs (code without comments and docstrings, location files
 without `_doc` keys): the scene code and assets it runs, the location files and
@@ -42,6 +47,7 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+DEFAULT = "courtyard"            # the first location: its export lives in game/ itself
 sys.path.insert(0, str(ROOT / "scripts"))
 import gpu  # noqa: E402
 
@@ -74,7 +80,7 @@ STEPS = {
                  outputs=["build/view_wide.json", "assets/wide/base.exr"], est={"final": 960, "draft": 240}),
     "tiles": dict(runs=[("game_views.py", {"final": ["--view", "tiles", "--samples", "80"],
                                            "draft": ["--view", "tiles", "--samples", "8", "--data-samples", "2",
-                                                     "--only", "gate"]}, True)],
+                                                     "--only", "{first_hotspot}"]}, True)],
                   code=["game_views.py", "game_layers.py"], tables=[HOTSPOT_GEOMETRY],
                   outputs=["build/view_tiles.json"], est={"final": 3360, "draft": 300}),
     "flipbooks": dict(runs=[("game_flipbooks.py", {"final": [], "draft": ["--frames", "6"]}, True)],
@@ -97,6 +103,20 @@ STEPS = {
 }
 ORDER = list(STEPS)
 TIERS = ("draft", "final")
+SHARED_STEPS = ("lut",)         # written once into game/luts, not per location
+FULL_FRAME = False              # draft arguments render the whole frame (set by --full-frame)
+
+
+def tier_args(args, tier, loc):
+    """The arguments of a step's run for a tier: `{first_hotspot}` is the location's first hotspot, and a
+    full-frame draft renders 100 percent instead of 25."""
+    out = list(args[tier])
+    if "{first_hotspot}" in out:
+        first = json.loads((ROOT / "locations" / loc / "location.json").read_text())["hotspots"][0]["id"]
+        out = [first if a == "{first_hotspot}" else a for a in out]
+    if FULL_FRAME and tier == "draft" and "--percent" in out:
+        out[out.index("--percent") + 1] = "100"
+    return out
 
 
 # ---------- inputs ----------
@@ -201,7 +221,7 @@ def step_inputs(step, tier, loc, out):
             p = out / o
             if p.suffix == ".json" and p.exists():
                 inputs[f"{dep}:{o}"] = sha(p.read_bytes())
-    inputs["args"] = sha(json.dumps([r[1][tier] for r in s["runs"]]).encode())
+    inputs["args"] = sha(json.dumps([tier_args(r[1], tier, loc) for r in s["runs"]]).encode())
     inputs["blender"] = blender_version()
     return inputs
 
@@ -283,9 +303,9 @@ def run_job(name, cmd, render, default_est, log):
     return code, dt
 
 
-def run_steps(tier, steps, loc, force=False):
-    out = out_dir(tier, loc)
-    steps = steps or ORDER
+def run_steps(tier, steps, loc, force=False, to_game=False):
+    out = out_dir("final", loc) if to_game else out_dir(tier, loc)
+    steps = steps or [x for x in ORDER if loc == DEFAULT or x not in SHARED_STEPS]
     unknown = [s for s in steps if s not in STEPS]
     if unknown:
         sys.exit(f"unknown steps {unknown}; steps are {ORDER}")
@@ -301,7 +321,7 @@ def run_steps(tier, steps, loc, force=False):
             name = f"{loc}/{tier}/{step}" + ("" if render or len(STEPS[step]["runs"]) == 1 else "-cpu")
             share = STEPS[step]["est"][tier] if render or len(STEPS[step]["runs"]) == 1 else None
             log = out / "build" / "logs" / f"{name.rsplit('/', 1)[-1]}.log"
-            code, dt = run_job(name, blender_cmd(script, args[tier], loc, out), render, share, log)
+            code, dt = run_job(name, blender_cmd(script, tier_args(args, tier, loc), loc, out), render, share, log)
             total += dt
             if code != 0:
                 sys.exit(f"{tier}/{step} failed (exit {code}); later steps not run")
@@ -370,31 +390,45 @@ def status(tier, loc):
     out = out_dir(tier, loc)
     print(f"{tier} ({out}):")
     for step in ORDER:
+        if loc != DEFAULT and step in SHARED_STEPS:
+            continue
         stale, why, _ = staleness(step, tier, loc, out)
         est = gpu.estimate(f"{loc}/{tier}/{step}") or STEPS[step]["est"][tier]
         print(f"  {step:<10} {'STALE' if stale else 'ok   '}  ~{gpu._fmt_s(est):>9}  {why}")
 
 
 def preview(loc, view, percent, check_scale, force):
-    out = ROOT / "renders" / "preview" / f"{loc}_{view}{'_scale' if check_scale else ''}.png"
+    """EEVEE stills of one or more views (`view` is comma-separated). Views whose inputs did not change are
+    kept; the others are rendered from one scene build."""
+    names = view.split(",")
+    folder = ROOT / "renders" / "preview"
     inputs = file_hashes(scene_inputs() + [SCENE / "build_scene.py"]
                          + [ROOT / "locations" / loc / f for f in ("plan.json", "trace.json", "layout_preview.json",
                                                                    "layout.json", "location.json")])
-    inputs["args"] = f"{view} {percent} {check_scale} {blender_version()}"
-    sp = out.with_suffix(".json")
-    if out.exists() and sp.exists() and json.loads(sp.read_text()).get("hash") == digest(inputs) and not force:
-        print(f"preview up to date: {out}")
+    stale = []
+    for name in names:
+        out = folder / f"{loc}_{name}{'_scale' if check_scale else ''}.png"
+        inputs["args"] = f"{name} {percent} {check_scale} {blender_version()}"
+        sp = out.with_suffix(".json")
+        if out.exists() and sp.exists() and json.loads(sp.read_text()).get("hash") == digest(inputs) and not force:
+            print(f"preview up to date: {out}")
+        else:
+            stale.append((name, out, sp, digest(inputs)))
+    if not stale:
         return
-    out.parent.mkdir(parents=True, exist_ok=True)
+    folder.mkdir(parents=True, exist_ok=True)
     cmd = [str(BLENDER), "--background", "--python-exit-code", "1", "--python", str(SCENE / "build_scene.py"), "--",
            "--location", loc, "--layout", str(ROOT / "locations" / loc / "layout_preview.json"),
-           "--percent", str(percent), "--view", view, "--out", str(out)] + (["--check-scale"] if check_scale else [])
-    code, dt = run_job(f"{loc}/preview/{view}@{percent}", cmd, True, 70 + 60 * (percent / 100) ** 2,
-                       out.with_suffix(".log"))
+           "--percent", str(percent), "--view", ",".join(n for n, *_ in stale),
+           "--out", str(folder if len(stale) > 1 else stale[0][1])] + (["--check-scale"] if check_scale else [])
+    code, dt = run_job(f"{loc}/preview/{'+'.join(n for n, *_ in stale)}@{percent}", cmd, True,
+                       70 + len(stale) * 60 * (percent / 100) ** 2, folder / f"{loc}_{stale[0][0]}.log")
     if code:
         sys.exit(f"preview failed (exit {code})")
-    sp.write_text(json.dumps({"hash": digest(inputs), "seconds": round(dt)}))
-    print(f"preview -> {out} ({gpu._fmt_s(dt)})")
+    for name, out, sp, h in stale:
+        sp.write_text(json.dumps({"hash": h, "seconds": round(dt / len(stale))}))
+        print(f"preview -> {out}")
+    print(f"preview took {gpu._fmt_s(dt)}")
 
 
 # ---------- check ----------
@@ -443,11 +477,17 @@ def validate_story(game):
     return probs
 
 
-def validate_game(game):
-    """Problems in game/data against the data contract (the game-export skill): files, ids, rects."""
+def data_path(loc):
+    """scene.json of a location, relative to game/."""
+    return "data/scene.json" if loc == DEFAULT else f"locations/{loc}/data/scene.json"
+
+
+def validate_game(game, loc=DEFAULT):
+    """Problems in the game data of a location against the data contract (the game-export skill): files, ids,
+    rects. `game` is the game/ folder, which every path in scene.json is relative to."""
     probs = []
     cfg = json.loads((game / "config.json").read_text())
-    scene_path = game / cfg.get("data", "data/scene.json")
+    scene_path = game / data_path(loc)
     s = json.loads(scene_path.read_text())
     hot = json.loads((scene_path.parent / "hotspots.json").read_text())
     W, H = s["camera"]["resolution"]
@@ -566,28 +606,32 @@ def validate_game(game):
         for p in wk.get("portals", []):
             if p.get("sound") and p["sound"] not in snd.get("portals", {}):
                 probs.append(f"sounds.portals: no sound {p['sound']} for portal {p['id']}")
-        probs += [f"sounds.hotspots: unknown hotspot {k}" for k in snd.get("hotspots", {})
-                  if not k.startswith("_") and k not in hot_ids]
+        if loc == DEFAULT:
+            probs += [f"sounds.hotspots: unknown hotspot {k}" for k in snd.get("hotspots", {})
+                      if not k.startswith("_") and k not in hot_ids]
     else:
         probs.append(f"sounds: missing {snd_path.relative_to(game)}")
-    for k in ("rain", "fire"):
-        need(cfg.get("audio", {}).get(k), f"config.audio.{k}")
-    for v in cfg.get("audio", {}).get("crows", []):
-        need(v, "config.audio.crows")
+    if loc == DEFAULT:
+        for k in ("rain", "fire"):
+            need(cfg.get("audio", {}).get(k), f"config.audio.{k}")
+        for v in cfg.get("audio", {}).get("crows", []):
+            need(v, "config.audio.crows")
     summary = (f"{len(L['groups'])} light groups, {len(tiles)} tiles, {len(s['flipbooks'])} flipbooks, "
                f"{len(c['perches'])} perches, {len(s['lights'])} lights, {len(hot)} hotspots")
     probs += validate_story(game)
     return probs, summary
 
 
-def godot_smoke(game):
-    """Run the game headless for a few seconds; returns (problems, summary line)."""
+def godot_smoke(game, data=None):
+    """Run the game headless for a few seconds, on `data` (a scene.json relative to game/) when given;
+    returns (problems, summary line)."""
     if not GODOT.exists():
         return [f"Godot not found at {GODOT}"], ""
     try:
         # the Ink runtime registers global classes, which Godot learns from an import scan
         subprocess.run([str(GODOT), "--headless", "--path", str(game), "--import"], capture_output=True, timeout=300)
-        r = subprocess.run([str(GODOT), "--headless", "--path", str(game), "--script", "res://scripts/smoke.gd"],
+        r = subprocess.run([str(GODOT), "--headless", "--path", str(game), "--script", "res://scripts/smoke.gd"]
+                           + (["--", f"--data={data}"] if data else []),
                            capture_output=True, text=True, timeout=300)
     except subprocess.TimeoutExpired:
         return ["Godot smoke run timed out after 300 s"], ""
@@ -603,16 +647,21 @@ def godot_smoke(game):
 
 def check(loc, build=True):
     t0 = time.time()
-    game = out_dir("final", loc)
+    game = ROOT / "game"
     proc = None
     if build:
         cmd = [str(BLENDER), "--background", "--python-exit-code", "1", "--python", str(SCENE / "check_scene.py"),
                "--", "--location", loc]
         proc = subprocess.Popen(cmd, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-    probs, summary = validate_game(game)
-    print(f"data: {summary}; {len(probs)} problems")
-    gprobs, gsum = godot_smoke(game)
-    print(f"godot: {gsum}; {len(gprobs)} problems")
+    if not (game / data_path(loc)).exists():
+        print(f"no export of {loc} yet ({data_path(loc)}): data and game checks skipped")
+        probs, summary, gprobs, gsum = [], "no export", [], ""
+    else:
+        probs, summary = validate_game(game, loc)
+        print(f"data: {summary}; {len(probs)} problems")
+        gprobs, gsum = godot_smoke(game, None if loc == DEFAULT else data_path(loc))
+    if gsum:
+        print(f"godot: {gsum}; {len(gprobs)} problems")
     probs += gprobs
     if proc:
         output = proc.communicate()[0]
@@ -638,7 +687,7 @@ def main():
     c = sub.add_parser("check", help="build without rendering, validate the game data, run the game headless")
     c.add_argument("--no-build", action="store_true", help="skip the Blender scene build (seconds instead of a minute)")
     p = sub.add_parser("preview", help="EEVEE still of the location")
-    p.add_argument("--view", choices=("ref", "eye", "plan"), default="ref")
+    p.add_argument("--view", default="ref", help="ref, or a name of location.json views (eye, plan, ...)")
     p.add_argument("--percent", type=int, default=50)
     p.add_argument("--check-scale", action="store_true")
     p.add_argument("--force", action="store_true")
@@ -646,6 +695,10 @@ def main():
         t = sub.add_parser(tier, help=f"{tier} game export: only stale steps run")
         t.add_argument("steps", nargs="*", help=f"some of {ORDER} (default: all)")
         t.add_argument("--force", action="store_true", help="run the steps even when they are up to date")
+        if tier == "draft":
+            t.add_argument("--full-frame", action="store_true", help="render the whole frame at the draft's samples")
+            t.add_argument("--to-game", action="store_true",
+                           help="write into the location's game folder (not for the first location)")
     sub.add_parser("adopt", help="take the existing game/ export as up to date")
     st = sub.add_parser("status", help="which steps are stale")
     st.add_argument("--tier", choices=TIERS, default=None)
@@ -658,7 +711,12 @@ def main():
     if args.cmd == "preview":
         preview(loc, args.view, args.percent, args.check_scale, args.force)
     elif args.cmd in TIERS:
-        run_steps(args.cmd, args.steps, loc, args.force)
+        global FULL_FRAME
+        FULL_FRAME = getattr(args, "full_frame", False)
+        to_game = getattr(args, "to_game", False)
+        if to_game and loc == DEFAULT:
+            sys.exit("--to-game would overwrite the first location's export in game/; use it for another location")
+        run_steps(args.cmd, args.steps, loc, args.force, to_game)
     elif args.cmd == "adopt":
         adopt(loc)
     elif args.cmd == "status":

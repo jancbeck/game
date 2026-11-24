@@ -3,7 +3,7 @@
     /Applications/Blender.app/Contents/MacOS/Blender --background --python scene/export_game.py -- \
         [--location courtyard] [--out game]
 
-The last step of the game export (scripts/game.py final runs them all; docs/pipeline.md). The
+The last step of the game export (scripts/game.py final runs them all; the game-export skill). The
 render steps write their file lists to <out>/build/layers.json, flipbooks.json and
 view_<view>.json; the fire flipbooks of <out>/build/fire_flipbooks.json replace entries by id.
 This script builds the scene with the game camera (scene/game_frame.py) and writes:
@@ -37,6 +37,7 @@ sys.path.insert(0, str(ROOT / "scene"))
 import anim_crows  # noqa: E402
 import build_scene as bs  # noqa: E402
 import game_frame as gf  # noqa: E402
+import game_room  # noqa: E402
 import game_walk  # noqa: E402
 import location  # noqa: E402
 from game_frame import g, prop_parts, world_verts  # noqa: E402
@@ -47,7 +48,7 @@ BAND = (0.25, 1.8)
 # props that do not block walking (flat, scene-wide or covered by the wall boxes)
 NOT_OBSTACLES = {"grate", "drips", "ground_mist", "ground_dressing", "age_dressing", "road", "debris",
                  "straw_pile", "base_dressing", "gate_door", "palas", "west_ditch", "treeline", "tree",
-                 "dead_bush", "grass_tuft", "drip_bucket_well", "ladder"}
+                 "dead_bush", "grass_tuft", "drip_bucket_well", "ladder", "kitchen_door"}
 def hull2d(pts):
     """Convex hull (counter-clockwise) of 2D points, monotone chain."""
     pts = sorted(set((round(float(x), 4), round(float(y), 4)) for x, y in pts))
@@ -78,9 +79,9 @@ def block_boxes(plan):
     """Every masonry block as (name, center xy, half size, rot rad, z0, z1), as build_block lays it out."""
     out = []
     heights = plan["heights"]
-    base = heights["lower_ward"]
     for name, b in entries(plan["blocks"]):
         h = height(b["h"], heights) + b.get("h_offset", 0.0)
+        base = b.get("base", heights["lower_ward"])
         b = resolve_block(b)
         out.append((name, b["center"], (b["size"][0] / 2, b["size"][1] / 2), math.radians(b.get("rot_z", 0)),
                     base, h))
@@ -178,12 +179,13 @@ def export_proxies(plan, out):
     walls = wall_pieces(plan)
     for name, poly, z0, z1 in walls:
         objs.append(prism(f"wall_{name}", poly, z0, z1, coll))
-    # the barred gate leaves close the passage
-    from assets import gate_door as GD
-    gx0, gx1 = game_walk.GATE_X
-    gy = 3.0 + GD.DOOR_Y
-    objs.append(prism("gate_leaves", [(gx0, gy), (gx1, gy), (gx1, gy + 0.15), (gx0, gy + 0.15)], 0.0,
-                      GD.SPRING + GD.DOOR_R - 0.2, coll))
+    if plan.get("kind", "yard") == "yard":
+        # the barred gate leaves close the passage
+        from assets import gate_door as GD
+        gx0, gx1 = game_walk.GATE_X
+        gy = 3.0 + GD.DOOR_Y
+        objs.append(prism("gate_leaves", [(gx0, gy), (gx1, gy), (gx1, gy + 0.15), (gx0, gy + 0.15)], 0.0,
+                          GD.SPRING + GD.DOOR_R - 0.2, coll))
     hulls = obstacle_hulls(plan)
     for name, hull, top in hulls:
         objs.append(prism(name, hull, 0.0, top, coll))
@@ -232,7 +234,28 @@ def walk_obstacles(plan, z):
     return out
 
 
+def export_room_walk(plan, hulls, out):
+    """walk of a room (game_room.py): one floor mesh, no stairs, wall-walks or portals."""
+    coll = bpy.data.collections.new("walk")
+    bpy.context.scene.collection.children.link(coll)
+    floor = game_room.floor(plan, hulls, coll)
+    renamed = game_walk.surface_materials([floor])
+    export_glb([floor], out / "assets" / "walk.glb", materials="EXPORT")
+    game_walk.restore_names(renamed)
+    area = sum(f.area for f in floor.data.polygons)
+    surface = plan["platform"].get("surface", "cobble")
+    return {
+        "_doc": "walk.glb: the room's walkable floor, prop footprints cut out, no agent radius. exits: walking "
+                "into one leaves for the location named by target.",
+        "mesh": "assets/walk.glb", "area_m2": round(area, 1), "surfaces": list(game_walk.SURFACES),
+        "surface_area_m2": {surface: round(area, 1)}, "wall_walks": {}, "links": [],
+        "exits": game_room.exits(), "portals": [],
+    }
+
+
 def export_walk(plan, hulls, out):
+    if plan.get("kind", "yard") == "room":
+        return export_room_walk(plan, hulls, out)
     coll = bpy.data.collections.new("walk")
     bpy.context.scene.collection.children.link(coll)
     boxes = block_boxes(plan)
@@ -401,6 +424,18 @@ def export_views(build):
     return views, checks
 
 
+def prefixed(o, prefix):
+    """`o` with every string that starts with "assets/" given `prefix`: the files of a location other
+    than the first lie under game/locations/<name>/, and scene.json paths are relative to game/."""
+    if not prefix:
+        return o
+    if isinstance(o, dict):
+        return {k: prefixed(v, prefix) for k, v in o.items()}
+    if isinstance(o, list):
+        return [prefixed(v, prefix) for v in o]
+    return prefix + o if isinstance(o, str) and o.startswith("assets/") else o
+
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     ap = argparse.ArgumentParser()
@@ -450,12 +485,13 @@ def main():
     # runtime-loaded raw files: keep the Godot editor from importing them
     for d in ("assets", "build"):
         (out / d / ".gdignore").write_text("")
-    audio = out / "assets" / "audio"
-    audio.mkdir(exist_ok=True)
-    for name in ("rain_bed_t1_loop", "brazier_t1_loop"):
-        src = ROOT / "audio" / "sfx" / "stable-audio-3" / "norm" / f"{name}.wav"
-        if src.exists():
-            shutil.copyfile(src, audio / f"{name}.wav")
+    if location.name() == location.DEFAULT:
+        audio = out / "assets" / "audio"
+        audio.mkdir(exist_ok=True)
+        for name in ("rain_bed_t1_loop", "brazier_t1_loop"):
+            src = ROOT / "audio" / "sfx" / "stable-audio-3" / "norm" / f"{name}.wav"
+            if src.exists():
+                shutil.copyfile(src, audio / f"{name}.wav")
     views, view_checks = export_views(build)
     masks = {"puddle": "assets/masks/puddle.png", "wet": "assets/masks/wet.png",
              "normal": "assets/masks/normal.png",
@@ -488,6 +524,10 @@ def main():
         "checks": {"layers": layers["checks"], "mask_stats": layers["mask_stats"], "render": layers["render"],
                    "views": view_checks},
     }
+    if plan.get("kind", "yard") == "room":
+        scene["people"] = game_room.people()
+        scene["rain"] = False          # an interior: no rain particles, no rain bed
+    scene = prefixed(scene, location.rel_prefix())
     (out / "data" / "scene.json").write_text(json.dumps(scene, indent=1))
     (out / "data" / "hotspots.json").write_text(json.dumps(hotspots, indent=1, ensure_ascii=False))
     print(f"EXPORT done in {time.time() - t0:.0f}s: {counts}, {len(lights)} lights, {len(hotspots)} hotspots, "

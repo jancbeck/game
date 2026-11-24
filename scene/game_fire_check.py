@@ -1,7 +1,7 @@
 """Check frames for the fire flipbooks: each flipbook composited over the game frame, through the view transform.
 
     /Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --python scene/game_fire_check.py -- \
-        --flipbooks game/build/fire_flipbooks.json [--compare game/data/scene.json] --out <dir> [--ids a,b]
+        --flipbooks game/build/fire_flipbooks.json [--root game] [--compare game/data/scene.json] --out <dir> [--ids a,b]
 
 For every flipbook in the list it composites the atlas frames over base + all light groups (the
 group at intensity 1, as `reference.png`), premultiplied, as the runtime does; applies AgX with the
@@ -72,6 +72,7 @@ def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     ap = argparse.ArgumentParser()
     ap.add_argument("--flipbooks", default=str(GAME / "build" / "fire_flipbooks.json"))
+    ap.add_argument("--root", default=str(GAME), help="game dir the flipbooks' atlases are under")
     ap.add_argument("--compare", default=None)
     ap.add_argument("--compare-root", default=str(GAME), help="game dir the compared atlases are under")
     ap.add_argument("--ids", default=None)
@@ -96,7 +97,7 @@ def main():
     for fb in books:
         if args.ids and fb["id"] not in args.ids.split(","):
             continue
-        jobs.append((fb["id"], fb, GAME))
+        jobs.append((fb["id"], fb, Path(args.root)))
         if fb["id"] in compare:
             jobs.append((fb["id"] + "_compare", compare[fb["id"]], Path(args.compare_root)))
     for name, fb, root in jobs:

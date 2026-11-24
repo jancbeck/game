@@ -475,7 +475,8 @@ def setup(objects, perches):
             for ob in [root] + list(root.children_recursive):
                 ob.hide_render = True
             crows.hidden.append(root)
-    crows.fliers.append(Circler())
+    if crows.perched or crows.hidden:       # a place with no crows has no circling one either
+        crows.fliers.append(Circler())
     home = next((p for p in crows.perched if p.root.name == f"prop_{CROSSER}"), None)
     if home and perches:
         occupied = [p.loc0 for p in crows.perched]

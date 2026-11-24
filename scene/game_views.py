@@ -424,7 +424,7 @@ def main():
     if args.view == "ids":
         size, regions, SCALE = gf.RES, [None], 1
     elif args.view == "wide":
-        cam.data.ortho_scale = gf.WIDTH_M * WIDE_FACTOR
+        cam.data.ortho_scale = gf.width_m() * WIDE_FACTOR
         size, regions, SCALE = gf.RES, [None], 1
     else:
         SCALE = TILE_SCALE
@@ -503,7 +503,7 @@ def main():
         dm = data_outputs(D, cam, folder, 1.0 / WIDE_FACTOR, "assets/wide/")
         B = assemble(bparts, (0, 0, *size), bchan, False)
         bm = beauty_outputs(B, groups, gain, folder, "assets/wide/", select=False)
-        meta = {"camera": gf.camera_block(cam, trace, gf.RES, gf.WIDTH_M * WIDE_FACTOR), **bm, **dm,
+        meta = {"camera": gf.camera_block(cam, trace, gf.RES, gf.width_m() * WIDE_FACTOR), **bm, **dm,
                 "render": timing}
         (out / "build" / "view_wide.json").write_text(json.dumps(meta, indent=1))
     else:

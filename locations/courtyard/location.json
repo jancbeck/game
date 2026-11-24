@@ -1,10 +1,17 @@
 {
   "_doc": "Tables of the courtyard that are not geometry (plan.json), camera (trace.json) or look (layout*.json). Positions are plan metres: X east, Y north, Z up.",
   "views": {
-    "_doc": "Check views of build_scene.py --view, and the point the orbit video turns about. plan: orthographic, straight down. eye: perspective at a person's eye height.",
+    "_doc": "Check views of build_scene.py --view, and the point the orbit video turns about. plan: orthographic, straight down. eye: perspective at a person's eye height. Any other entry with a lens is a perspective view (location, target, lens), without a lens an orthographic one (location, ortho_scale).",
     "centre": [0.5, -3.0],
     "plan": {"location": [0.5, -3.0, 100], "ortho_scale": 34},
-    "eye": {"location": [-2.0, -9.0, 1.65], "target": [-0.5, 3.0, 2.6], "lens": 24}
+    "eye": {"location": [-2.0, -9.0, 1.65], "target": [-0.5, 3.0, 2.6], "lens": 24},
+    "tower_cliff": {"location": [-10.0, -35.0, -8.0], "target": [-16.8, -17.0, 0.5], "lens": 20},
+    "tower_east": {"location": [-4.0, -19.0, 1.5], "target": [-14.5, -15.0, 3.0], "lens": 28},
+    "tower_yard": {"location": [-6.0, -9.0, 4.0], "target": [-16.0, -16.0, 5.0], "lens": 28},
+    "tower_south": {"location": [-12.0, -33.0, 7.0], "target": [-16.8, -18.9, 4.0], "lens": 26},
+    "tower_top": {"location": [-6.0, -26.0, 15.0], "target": [-16.8, -16.2, 8.0], "lens": 30},
+    "se_corner_in": {"location": [4.0, -3.0, 8.0], "target": [11.8, -9.4, 4.0], "lens": 30},
+    "se_corner_out": {"location": [21.0, -19.0, 9.0], "target": [12.0, -9.8, 4.0], "lens": 30}
   },
   "light_groups": {
     "_doc": "Light-group ids for anim.py's flickering sources, by \"<plan key>/<index of the source within its prop>\". A source not listed gets its plan key.",
@@ -53,7 +60,7 @@
       "flame_vort": 1.2,
       "noise": 0.2,
       "smoke": 0.55,
-      "peak": 1.0,
+      "peak": 0.85,
       "emit_from": 0.84
     },
     "passage_torch": {
@@ -69,10 +76,10 @@
       "flame_vort": 1.5,
       "noise": 0.3,
       "smoke": 0.6,
-      "peak": 1.8,
+      "peak": 1.5,
       "emit_from": null,
       "surf": 0.035,
-      "temp": [1500.0, 2700.0]
+      "temp": [1300.0, 2100.0]
     },
     "cookhouse_oven": {
       "pad": [0.12, 0.12, 0.3, 0.05],
@@ -87,7 +94,7 @@
       "flame_vort": 1.2,
       "noise": 0.3,
       "smoke": 0.5,
-      "peak": 1.4,
+      "peak": 1.2,
       "emit_from": null,
       "chamber": 0.34
     }

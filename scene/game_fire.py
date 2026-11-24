@@ -10,16 +10,18 @@ Builds the static scene of game_frame.py once. For every open fire in location.j
 simulation (fuel and smoke) whose emitter is the fire's own fuel (coals, logs, torch head, oven
 coal bed), with a light wind that gusts like anim.gust() and, for the oven, the chamber walls
 and roof as colliders. Then it renders the baked grids (the cache's VDB files as a Volume object) in EEVEE at twice the game frame's pixel density, with every
-static object as a holdout, and writes two flipbooks per fire in the flipbook format of docs/pipeline.md:
+static object as a holdout, and writes two flipbooks per fire in the flipbook format of the game-export skill:
 
   assets/flipbooks/<fire>_flame.png      main frame density (the 2x render, averaged 2 x 2)
   assets/flipbooks/<fire>_flame@2.png    2x density, for the zoom tiles
   build/fire_flipbooks.json              the entries, merged by export_game.py
 
 Look. The volume shader turns the simulation's `flame` field into a temperature (TEMP_K) and
-takes the colour from Blender's blackbody node, so the flame runs from deep orange at the edges to
-pale yellow in the hottest core. Emission grows with flame^EMIT_POW, a steep stand-in for the
-T^4 law. Smoke is the simulation's `density`, dark grey, absorbing only. Both fade out before the
+takes the colour from Blender's blackbody node, so the flame runs from deep orange-red at the edges
+to orange in the hottest core. The temperatures stay low on purpose: the view transform turns a
+bright, yellow emission white, and a flame that is white in the middle reads as cold. Emission
+grows with flame^EMIT_POW, a steep stand-in for the T^4 law. Smoke is the simulation's `density`,
+dark grey, absorbing only. Both fade out before the
 domain walls, so the box never shows.
 
 Light. Flames only emit. Frames are rendered without lights or sky, the Cycles exposure of
@@ -52,8 +54,8 @@ import location  # noqa: E402
 
 FPS = 24
 WARMUP = 30            # frames before the fire has reached its height and the first smoke has left
-TEMP_K = (1250.0, 2400.0)   # temperature at flame 0 and 1
-EMIT_POW = 2.0
+TEMP_K = (1250.0, 2000.0)   # temperature at flame 0 and 1: deep orange-red at the rim, orange in the core
+EMIT_POW = 1.6
 SMOKE_DENSITY = 150.0   # absorption per metre per unit of the simulation's smoke density
 EDGE = (0.06, 0.22)      # flame values over which a tongue's rim goes from clear to lit
 CELL_RATE_S = 2.8e-6   # measured bake seconds per cell per frame (M1 Pro, gas with fire)
