@@ -21,6 +21,7 @@ const Ui := preload("res://scripts/ui.gd")
 const Dialogue := preload("res://scripts/dialogue.gd")
 const Saves := preload("res://scripts/saves.gd")
 const Settings := preload("res://scripts/settings.gd")
+const Music := preload("res://scripts/music.gd")
 const Chapters := preload("res://scripts/chapters.gd")
 const ChapterUI := preload("res://scripts/chapter_ui.gd")
 
@@ -440,7 +441,7 @@ func _builds() -> void:
 	m.menu._show("settings")
 	var rows: Array = m.menu.panel.find_children("*", "Button", true, false)
 	var sliders: Array = m.menu.panel.find_children("*", "HSlider", true, false)
-	expect(rows.size() == 5 and sliders.size() == 4, "the settings screen is missing rows (%d buttons, %d sliders)" % [rows.size(), sliders.size()])
+	expect(rows.size() == 5 and sliders.size() == 5, "the settings screen is missing rows (%d buttons, %d sliders)" % [rows.size(), sliders.size()])
 	rows[0].pressed.emit()
 	expect(Settings.get_value("text_speed") == "fast", "a settings row did not step to its next value")
 	Settings.set_value("text_speed", "instant")
@@ -450,6 +451,12 @@ func _builds() -> void:
 	sliders[2].value = 50
 	expect(absf(AudioServer.get_bus_volume_db(AudioServer.get_bus_index("Ambience")) - m.audio._zoom_db - m.audio.duck_db - linear_to_db(0.5)) < 0.1, "the ambience slider did not reach the Ambience bus")
 	sliders[2].value = 100
+	# the title music starts on its own bus and fades once a game begins
+	Music.title(m)
+	expect(Music.playing() and AudioServer.get_bus_index("Music") >= 0, "the title music did not start")
+	Music.fade_out()
+	expect(Music._tween.is_valid(), "the title music did not fade out")
+	Music._player.stop()
 	m.menu.close()
 	m.menu.open_pause()
 	expect(m.menu.mode == "pause" and m.menu.column.visible and m.menu.column.get_child_count() >= 6, "the pause menu did not open")

@@ -667,6 +667,7 @@ func _screen_settings() -> void:
 	_volume_row(box, "Voices", "voice")
 	_volume_row(box, "Ambience", "ambience")
 	_volume_row(box, "Effects", "effects")
+	_volume_row(box, "Music", "music")
 	box.add_child(_section("TEXT"))
 	_cycle_row(box, "Text speed", "text_speed", TEXT_SPEEDS, ["Instant", "Fast", "Normal", "Slow"])
 	_cycle_row(box, "Auto-advance", "auto_advance", [true, false], ["On: lines follow each other", "Off: press to go on"])

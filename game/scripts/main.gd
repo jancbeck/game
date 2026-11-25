@@ -36,6 +36,7 @@ const Session := preload("res://scripts/session.gd")
 const Story := preload("res://scripts/story.gd")
 const Settings := preload("res://scripts/settings.gd")
 const Saves := preload("res://scripts/saves.gd")
+const Music := preload("res://scripts/music.gd")
 const MenuUI := preload("res://scripts/menu_ui.gd")
 
 const AMBIENT := Color(0.50, 0.56, 0.74)
@@ -167,6 +168,9 @@ func _ready() -> void:
 	chapter.setup(self, ui.font)
 	if show_title:
 		menu.open_title()
+		Music.title(self)
+	else:
+		Music.fade_out()
 	rig.settled.connect(_on_view_settled)
 	if data.scene.get("rain", true) == false:
 		set_rain(false)
@@ -301,6 +305,7 @@ func _setup_camera(show_title: bool) -> void:
 ## New game: the build chosen on the title screen goes into the skills and the held intro plays.
 func begin_game(archetype: String, build: Dictionary) -> void:
 	skills.apply_build(archetype, build)
+	Music.fade_out()
 	rig.begin_intro()
 
 

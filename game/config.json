@@ -23,6 +23,8 @@
    "tower_hearth"
   ],
   "room": "assets/audio/room_tone_loop.wav",
+  "menu_music": "assets/audio/menu_music.mp3",
+  "menu_music_db": -8.0,
   "crows": [
    "assets/audio/crows/crows_t1.wav",
    "assets/audio/crows/crows_t2.wav"

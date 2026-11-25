@@ -1,17 +1,17 @@
-## The player's settings, kept in user://settings.json: four volumes (master, voice, ambience,
-## effects), the pace of text, whether lines follow each other on their own, fullscreen, and which
+## The player's settings, kept in user://settings.json: five volumes (master, voice, ambience,
+## effects, music), the pace of text, whether lines follow each other on their own, fullscreen, and which
 ## hints (mouse and keys, or controller) the panels show.
 ##
 ## Everything is static, so the values survive the rebuild of the world on a change of location.
-## The first read loads the file; `set_value` applies and saves. The master, voice and effects
-## volumes sit on the buses of the same name; the ambience bus also follows the zoom and the
+## The first read loads the file; `set_value` applies and saves. The master, voice, effects and
+## music volumes sit on the buses of the same name; the ambience bus also follows the zoom and the
 ## ducking under a voice (audio.gd), so audio.gd adds `db("ambience")` to what it computes.
 ##
 ##   Settings.set_value("voice", 0.5)   Settings.volume("master")   Settings.chars_per_second()
 extends RefCounted
 
-const VOLUMES := ["master", "voice", "ambience", "effects"]
-const BUS_OF := {master = "Master", voice = "Voice", effects = "Sfx"}
+const VOLUMES := ["master", "voice", "ambience", "effects", "music"]
+const BUS_OF := {master = "Master", voice = "Voice", effects = "Sfx", music = "Music"}
 ## Characters revealed per second for each pace of text; 0 shows a line at once.
 const TEXT_SPEEDS := {instant = 0.0, fast = 110.0, normal = 60.0, slow = 30.0}
 const HINTS := ["auto", "mouse", "pad"]
@@ -27,6 +27,7 @@ static func defaults() -> Dictionary:
 		voice = 1.0,
 		ambience = 1.0,
 		effects = 1.0,
+		music = 1.0,
 		text_speed = "fast",
 		auto_advance = true,
 		fullscreen = false,
