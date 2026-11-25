@@ -5,7 +5,9 @@ Cycles and played in Godot 4.7 as pre-rendered locations with live characters, l
 sound on top. The long-term goal is a story-driven RPG of Disco Elysium scale and immersion
 (10–20 hours): characters, dialogue and choices matter more than new tech.
 
-This file holds the goal, the art direction, the rules and how to work. Everything about *how
+This file holds the goal, the art direction, the rules and how to work. [ENGINE.md](ENGINE.md)
+separates the reusable engine from the garrison content; [POSTMORTEM.md](POSTMORTEM.md) holds
+the learnings of the proof of concept. Everything about *how
 to do a task* is in a project skill (`.claude/skills/`, table at the end).
 
 ## The game
