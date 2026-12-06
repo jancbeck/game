@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """One entry point for building, rendering, exporting and checking a location.
 
-    scripts/game.py check   [--location courtyard] [--no-build]     # about a minute, no GPU; the courtyard run also plays the whole quest
+    scripts/game.py check   [--location courtyard] [--no-build]     # about a minute, no GPU; the courtyard run also plays the whole quest, every location with a crowd.json runs --crowd-check, every painted location needs a finished QA pass (painted_qa.py)
     scripts/game.py preview [--view ref|eye|plan] [--percent 50] [--check-scale]   # EEVEE still
     scripts/game.py draft   [step ...] [--full-frame] [--all-tiles] [--to-game]   # every step at reduced quality, into renders/draft/
     scripts/game.py final   [step ...]          # the full game export; only stale steps run
@@ -717,6 +717,58 @@ def godot_smoke(game, data=None):
     return probs, summary
 
 
+def godot_crowds(game):
+    """Run --crowd-check headless for every location with a crowd.json; returns (problems, summary lines)."""
+    probs, lines = [], []
+    for crowd in sorted(game.glob("locations/*/data/crowd.json")):
+        loc = crowd.parents[1].name
+        try:
+            r = subprocess.run([str(GODOT), "--headless", "--path", str(game), "--audio-driver", "Dummy", "--",
+                                f"--start={loc}", "--no-intro", "--raw", "--crowd-check"],
+                               capture_output=True, text=True, timeout=300)
+        except subprocess.TimeoutExpired:
+            probs.append(f"crowd {loc}: the check timed out after 300 s")
+            continue
+        out = (r.stdout + r.stderr).splitlines()
+        probs += [f"crowd {loc}: {ln.strip()}" for ln in out
+                  if (ln.strip().startswith("FAIL") or re.search(r"SCRIPT ERROR|Parse Error", ln))
+                  and not any(x in ln for x in IGNORED_GODOT)][:20]
+        if r.returncode != 0:
+            probs.append(f"crowd {loc}: --crowd-check exited {r.returncode}")
+        lines.append(f"crowd {loc}: " + next((ln for ln in out if ln.startswith("CROWD-CHECK")), "no CROWD-CHECK line"))
+    return probs, lines
+
+
+def painted_qa(game):
+    """The QA pass of every painted location (scripts/painted_qa.py): problems when a build has no finished
+    pass, or open findings that data/qa_accepted.json does not accept for this build."""
+    probs, lines = [], []
+    for sc in sorted(game.glob("locations/*/data/scene.json")):
+        if "daylight" not in json.loads(sc.read_text()).get("layers", {}):
+            continue
+        loc, data = sc.parents[1].name, sc.parent
+        h = hashlib.sha1()
+        for p in (data.parent / "assets/depth.f32", data.parent / "assets/walk.glb", sc):
+            st = p.stat()
+            h.update(f"{p.name}:{st.st_size}:{st.st_mtime_ns};".encode())
+        build = h.hexdigest()[:16]
+        qa = json.loads((data / "qa.json").read_text()) if (data / "qa.json").exists() else {}
+        if qa.get("build") != build:
+            probs.append(f"qa {loc}: this build has no QA pass; run .venv/bin/python scripts/painted_qa.py --location {loc}")
+            continue
+        if not qa.get("review"):
+            probs.append(f"qa {loc}: the QA pass has no review yet; run .venv/bin/python scripts/painted_qa.py --location {loc} shots review")
+            continue
+        acc = json.loads((data / "qa_accepted.json").read_text()) if (data / "qa_accepted.json").exists() else {}
+        left = [f for f in qa["open"] if acc.get("build") != build or f not in acc.get("findings", [])]
+        if left:
+            probs.append(f"qa {loc}: {len(left)} open findings ({', '.join(left[:6])}{' ...' if len(left) > 6 else ''}); "
+                         f"see scripts/painted_qa.py --location {loc} report")
+        lines.append(f"qa {loc}: {len(qa['probes'])} probes reviewed, {len(qa['open'])} findings"
+                     + (f", accepted: {acc['reason']}" if qa["open"] and not left else ""))
+    return probs, lines
+
+
 def check(loc, build=True):
     t0 = time.time()
     game = ROOT / "game"
@@ -732,6 +784,14 @@ def check(loc, build=True):
         probs, summary = validate_game(game, loc)
         print(f"data: {summary}; {len(probs)} problems")
         gprobs, gsum = godot_smoke(game, None if loc == DEFAULT else data_path(loc))
+        cprobs, clines = godot_crowds(game)
+        gprobs += cprobs
+        for ln in clines:
+            print(ln)
+        qprobs, qlines = painted_qa(game)
+        gprobs += qprobs
+        for ln in qlines:
+            print(ln)
     if gsum:
         print(f"godot: {gsum}; {len(gprobs)} problems")
     probs += gprobs

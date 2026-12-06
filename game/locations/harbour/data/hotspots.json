@@ -1,0 +1,546 @@
+[
+ {
+  "id": "well",
+  "name": "Well",
+  "text": "The quarter's well. The rope has worn a groove in the stone lip, and the water tastes of the harbour in summer.",
+  "position": [
+   15.5,
+   0.0,
+   -1.5
+  ],
+  "volume": {
+   "center": [
+    15.5,
+    1.7,
+    -1.5
+   ],
+   "size": [
+    3.0,
+    3.4,
+    2.2
+   ],
+   "yaw_rad": 0.0
+  },
+  "stand": [
+   15.125,
+   0.0,
+   0.625
+  ],
+  "screen_px": [
+   1516.1,
+   1098.3
+  ]
+ },
+ {
+  "id": "crane",
+  "name": "Hand crane",
+  "text": "A hand crane, one man on the windlass and one to curse him. The jib creaks even when nothing hangs from it.",
+  "position": [
+   18.4563,
+   0.0,
+   -12.45
+  ],
+  "volume": {
+   "center": [
+    18.4563,
+    3.3414,
+    -12.45
+   ],
+   "size": [
+    2.687,
+    6.683,
+    4.5
+   ],
+   "yaw_rad": 0.0
+  },
+  "stand": [
+   19.2,
+   0.0,
+   -9.4
+  ],
+  "screen_px": [
+   1201.5,
+   646.8
+  ]
+ },
+ {
+  "id": "trough",
+  "name": "Trough",
+  "text": "A stone trough for the carters' mules. Something green lives at the bottom and nobody has asked it to leave.",
+  "position": [
+   9.81,
+   0.0,
+   -11.11
+  ],
+  "volume": {
+   "center": [
+    9.81,
+    0.55,
+    -11.11
+   ],
+   "size": [
+    3.22,
+    1.1,
+    1.82
+   ],
+   "yaw_rad": 0.0
+  },
+  "stand": [
+   11.125,
+   0.0,
+   -8.125
+  ],
+  "screen_px": [
+   914.0,
+   1034.5
+  ]
+ },
+ {
+  "id": "ship_west",
+  "name": "The near ship",
+  "text": "A coaster out of the Propontis, low in the water with amphorae. Her master sleeps aboard; the cargo is worth more than his word.",
+  "position": [
+   15.725,
+   0.0,
+   -18.6526
+  ],
+  "volume": {
+   "center": [
+    15.725,
+    2.875,
+    -18.6526
+   ],
+   "size": [
+    4.65,
+    9.35,
+    14.609
+   ],
+   "yaw_rad": 0.0
+  },
+  "stand": [
+   9.625,
+   0.0,
+   -16.875
+  ],
+  "screen_px": [
+   850.0,
+   568.5
+  ]
+ },
+ {
+  "id": "ship_east",
+  "name": "The far ship",
+  "text": "A round-bellied trader, yard lowered and lashed. She has been tied up long enough for weed to find her waterline.",
+  "position": [
+   26.225,
+   0.0,
+   -20.2526
+  ],
+  "volume": {
+   "center": [
+    26.225,
+    2.875,
+    -20.2526
+   ],
+   "size": [
+    4.65,
+    9.35,
+    14.609
+   ],
+   "yaw_rad": 0.0
+  },
+  "stand": [
+   23.625,
+   0.0,
+   -18.125
+  ],
+  "screen_px": [
+   1200.2,
+   231.8
+  ]
+ },
+ {
+  "id": "fish_stall",
+  "name": "Fish stall",
+  "text": "The morning's catch on wet boards: mackerel, bonito, a tub of something with too many arms. By evening the price is whatever you say.",
+  "position": [
+   29.5,
+   0.0,
+   -8.05
+  ],
+  "volume": {
+   "center": [
+    29.5,
+    1.275,
+    -8.05
+   ],
+   "size": [
+    5.0,
+    2.55,
+    3.9
+   ],
+   "yaw_rad": 0.0
+  },
+  "stand": [
+   26.375,
+   0.0,
+   -5.625
+  ],
+  "screen_px": [
+   1809.3,
+   543.2
+  ]
+ },
+ {
+  "id": "market",
+  "name": "Market stalls",
+  "text": "Two stalls under patched cloth. Onions, chickpeas, a crock of olives, and a scale that favours the house.",
+  "position": [
+   6.0,
+   0.0,
+   -8.45
+  ],
+  "volume": {
+   "center": [
+    6.0,
+    1.325,
+    -8.45
+   ],
+   "size": [
+    7.4,
+    2.65,
+    2.5
+   ],
+   "yaw_rad": 0.0
+  },
+  "stand": [
+   5.6,
+   0.0,
+   -6.7
+  ],
+  "screen_px": [
+   868.8,
+   1184.0
+  ]
+ },
+ {
+  "id": "tavern",
+  "name": "Tavern",
+  "text": "The harbour's tavern. Wine cut with resin, a pot that has not been empty since the last emperor, and benches under an awning that has seen better reigns.",
+  "position": [
+   26.325,
+   0.0,
+   0.275
+  ],
+  "volume": {
+   "center": [
+    26.325,
+    1.84,
+    0.275
+   ],
+   "size": [
+    3.45,
+    3.68,
+    7.75
+   ],
+   "yaw_rad": 0.0
+  },
+  "stand": [
+   27.2,
+   0.0,
+   3.4
+  ],
+  "screen_px": [
+   2011.9,
+   841.0
+  ]
+ },
+ {
+  "id": "hall",
+  "name": "Customs hall",
+  "text": "The harbour hall. Customs men upstairs, their strongroom behind the arcade, and a stair that every captain climbs with his purse in his hand.",
+  "position": [
+   2.435,
+   0.0,
+   -15.795
+  ],
+  "volume": {
+   "center": [
+    2.435,
+    4.15,
+    -15.795
+   ],
+   "size": [
+    11.97,
+    8.3,
+    2.51
+   ],
+   "yaw_rad": 0.0
+  },
+  "stand": [
+   4.6,
+   0.0,
+   -15.3
+  ],
+  "screen_px": [
+   439.4,
+   967.7
+  ]
+ },
+ {
+  "id": "beacon",
+  "name": "Beacon",
+  "text": "The mole's beacon: an iron basket on a stone pier. Lit at dusk for the boats still out, and paid for by a toll on the ones that come in.",
+  "position": [
+   22.75,
+   0.0,
+   -28.05
+  ],
+  "volume": {
+   "center": [
+    22.75,
+    1.8,
+    -28.05
+   ],
+   "size": [
+    2.1,
+    3.6,
+    2.1
+   ],
+   "yaw_rad": 0.0
+  },
+  "stand": [
+   23.625,
+   0.0,
+   -18.125
+  ],
+  "screen_px": [
+   756.6,
+   153.9
+  ]
+ },
+ {
+  "id": "cart",
+  "name": "Cart",
+  "text": "A two-wheeled cart, loaded and left. The mule has been led off to the trough; the carter, by the look of it, to the tavern.",
+  "position": [
+   22.2,
+   0.0,
+   -3.685
+  ],
+  "volume": {
+   "center": [
+    22.2,
+    0.675,
+    -3.685
+   ],
+   "size": [
+    4.4,
+    1.35,
+    1.87
+   ],
+   "yaw_rad": 0.0
+  },
+  "stand": [
+   21.125,
+   0.0,
+   -1.875
+  ],
+  "screen_px": [
+   1693.8,
+   891.4
+  ]
+ },
+ {
+  "id": "nets",
+  "name": "Drying nets",
+  "text": "Nets hung to dry on their racks, tarred and mended more often than the roofs here.",
+  "position": [
+   28.2113,
+   0.0,
+   -15.05
+  ],
+  "volume": {
+   "center": [
+    28.2113,
+    0.995,
+    -15.05
+   ],
+   "size": [
+    12.977,
+    2.21,
+    9.7
+   ],
+   "yaw_rad": 0.0
+  },
+  "stand": [
+   26.875,
+   0.0,
+   -8.875
+  ],
+  "screen_px": [
+   1483.1,
+   395.3
+  ]
+ },
+ {
+  "id": "chapel",
+  "name": "Chapel",
+  "text": "A chapel no bigger than a baker's oven, older than the square around it. The harbour's dead are named here before the sea is asked to give them back.",
+  "position": [
+   -10.5,
+   0.0,
+   11.3
+  ],
+  "volume": {
+   "center": [
+    -10.5,
+    4.2875,
+    11.3
+   ],
+   "size": [
+    9.6,
+    8.575,
+    9.2
+   ],
+   "yaw_rad": 0.0
+  },
+  "stand": [
+   -10.5,
+   0.0,
+   16.6
+  ],
+  "screen_px": [
+   996.7,
+   2076.1
+  ]
+ },
+ {
+  "id": "smithy",
+  "name": "Smithy",
+  "text": "The smith's shed. Hooks, hinges, mule shoes and, for the right captain, an anchor fluke welded at night with no questions.",
+  "position": [
+   14.0,
+   0.0,
+   18.5
+  ],
+  "volume": {
+   "center": [
+    14.0,
+    2.6,
+    18.5
+   ],
+   "size": [
+    6.8,
+    5.2,
+    5.8
+   ],
+   "yaw_rad": 0.0
+  },
+  "stand": [
+   14.125,
+   0.0,
+   19.625
+  ],
+  "screen_px": [
+   2244.1,
+   1661.2
+  ]
+ },
+ {
+  "id": "fountain",
+  "name": "Fountain",
+  "text": "The quarter's fountain, fed by a pipe from the old cistern. The water comes when it pleases and the women queue for it either way.",
+  "position": [
+   -2.0,
+   0.0,
+   20.0
+  ],
+  "volume": {
+   "center": [
+    -2.0,
+    1.05,
+    20.0
+   ],
+   "size": [
+    3.6,
+    2.1,
+    3.6
+   ],
+   "yaw_rad": 0.0
+  },
+  "stand": [
+   -3.375,
+   0.0,
+   22.125
+  ],
+  "screen_px": [
+   1673.5,
+   2209.1
+  ]
+ },
+ {
+  "id": "tree",
+  "name": "Plane tree",
+  "text": "A plane tree with a bench around its foot. The old men who sit here have settled every question of the empire and none of their own debts.",
+  "position": [
+   3.0013,
+   0.0,
+   9.05
+  ],
+  "volume": {
+   "center": [
+    3.0013,
+    3.475,
+    9.05
+   ],
+   "size": [
+    6.902,
+    6.95,
+    6.7
+   ],
+   "yaw_rad": 0.0
+  },
+  "stand": [
+   2.875,
+   0.0,
+   11.375
+  ],
+  "screen_px": [
+   1439.4,
+   1669.8
+  ]
+ },
+ {
+  "id": "shop",
+  "name": "Chandler's shop",
+  "text": "The chandler's shop: rope, pitch, lamp oil, sailcloth by the cubit. He gives credit to ships and none to sailors.",
+  "position": [
+   3.5,
+   0.0,
+   25.5
+  ],
+  "volume": {
+   "center": [
+    3.5,
+    4.2,
+    25.5
+   ],
+   "size": [
+    11.8,
+    8.4,
+    9.8
+   ],
+   "yaw_rad": 0.0
+  },
+  "stand": [
+   -3.2,
+   0.0,
+   25.5
+  ],
+  "screen_px": [
+   2106.4,
+   2085.2
+  ]
+ }
+]

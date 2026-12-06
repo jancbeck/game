@@ -135,7 +135,11 @@ are optional tooling, not a deliverable.
 - **EEVEE shadow budget**: watch for "Shadow buffer full"; raise `shadow_pool_size` or drop a light.
 - The Cycles still is static; fire and smoke shader noise follows scene frames, not `anim.apply(t)`.
 - TRELLIS.2 (`scripts/gen_prop.sh`) makes dark, noisy meshes; keep it for a hero prop procedural
-  modelling cannot reach.
+  modelling cannot reach. Its weights are not in the workspace: download them into
+  `weights/trellis2` before a run.
+
+A location can also be painted over a simple blockout instead of rendered: see the
+`painted-location` skill and the comparison in [POSTMORTEM.md](../../../POSTMORTEM.md).
 
 Before committing scene work: check the change in `preview` (default and `--view eye`) against a
 1.8 m figure and the consistency rules in `AGENTS.md`, then `scripts/game.py status` to see

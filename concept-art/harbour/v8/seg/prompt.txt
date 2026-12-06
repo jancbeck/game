@@ -1,0 +1,6 @@
+Image 1 is a finished painting of a medieval harbour town seen from above. Make a technical segmentation map of exactly this picture: the same framing, every outline in the same place to the pixel, nothing moved, nothing added, nothing left out. Flat colours with hard edges only: no shading, no texture, no outlines, no gradients, no text.
+- Bare ground (paving, mud, straw lying on the ground, puddles, steps you walk on, the top of the quay) is pure black (0,0,0).
+- Open water is pure blue (0,0,255).
+- Every separate thing that stands up or floats gets its own single flat colour, filled over its whole visible silhouette including thin parts: each building, each wall or tower, each ship, each stall, each cart, each barrel, each crate, each sack pile, each jar, each post, each bollard, each net rack, each tree, each well or fountain, each bench or stool.
+- Two things that touch or overlap in the picture must have clearly different colours. Use many strong, bright, clearly different colours; never use black, pure blue, or dark colours for a thing. Colours may repeat only for things far apart.
+- A building is one colour for walls and roof together. Goods standing on a cart or in a ship keep their own colours.

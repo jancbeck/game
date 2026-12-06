@@ -11,7 +11,8 @@
  "archetypes": "data/archetypes.json",
  "location_names": {
   "courtyard": "The courtyard",
-  "cookhouse": "The cookhouse"
+  "cookhouse": "The cookhouse",
+  "harbour": "The harbour"
  },
  "luts": "luts",
  "audio": {

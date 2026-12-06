@@ -94,5 +94,9 @@ user to unlock, never bypass signing. No attribution lines. Never push.
 
 ## End of a round
 
-Look at the result in the game (screenshots through the queue), commit, update the project
-memory, and propose what next round should do towards a Disco Elysium-sized game.
+Look at the result in the game: record a walk through every changed place through the queue
+and read the frames at full size. A passing check is not a result; both playtests found
+defects that every check had passed ([POSTMORTEM.md](../../../POSTMORTEM.md)). When a second
+fix of the same kind only moves the defect, stop and propose another foundation. Delete
+recordings and superseded takes, update the project memory, commit when the user asks, and
+propose what the next round should do.

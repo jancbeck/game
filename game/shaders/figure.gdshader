@@ -12,6 +12,12 @@
 //   - a baked occlusion (UV2.x) darkens creases; UV2.y says which cloth it is (wool, leather, linen, hair)
 //   - a cool rim from the sky on the upward-facing edges, so a figure in shade still parts from the wall
 //
+// The painted style (`painted`, FigureLook.style "painted") makes a figure sit in a painting: the cloth
+// pulled toward the hue of the painting around it, a brush mottle fixed in UV space, the light gathered
+// into a light side, a half tone and a shadow side with ragged edges, a lit edge on the light side, the
+// flat ambient partly replaced by the painting's own light, and a dark inner contour at grazing angles.
+// figure_outline.gdshader draws the outer contour.
+//
 // Vertex colour COLOR holds the garment colour in sRGB (characters/build_human.py): Godot stores a vertex
 // colour in 8 bits, and linear values would band in the dark wool.
 shader_type spatial;
@@ -36,31 +42,47 @@ uniform vec3 fill = vec3(0.0);           // the room's indirect light at the fig
 // the part's own look, set in fragment() and read by light()
 varying vec3 g_wrap;           // wrap of the diffuse light per colour channel
 varying vec4 g_look;           // x translucency, y sheen, z roughness, w specular
+varying float g_brush;         // the brush mottle, 0..1, for the ragged edge between light and shadow
+varying vec3 g_key;            // the hue of the painting around, its colour over its luminance
+
+#include "res://shaders/figure_paint.gdshaderinc"
+
+uniform bool painted = false;
+uniform float palette_pull = 0.2;        // share of the cloth's hue taken from the painting around it
+uniform float ambient_keep = 0.2;        // share of the flat ambient kept as it is
+uniform float plate_fill = 0.45;        // the rest of the ambient, in the painting's hue, more from above
+uniform float brush_amount = 0.25;       // brightness swing of the brush mottle
+uniform float brush_scale = 40.0;        // mottle frequency in UV units
+uniform float edge_light = 1.0;          // the lit edge on the light side
+uniform float sun_gain = 1.8;            // the direct light, against the weaker ambient
+uniform float light_key = 0.3;           // share of the painting's hue in the direct light
+uniform float inner_ink = 0.75;          // darkening of the inner contour
+varying vec3 g_plate;          // the painting's light where the figure stands
+varying float g_shade;         // that light against the painting's mean: a figure in a painted shadow is darker
 
 vec3 srgb_to_linear(vec3 c) {
 	return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c));
-}
-
-float hash31(vec3 p) {
-	p = fract(p * 0.3183099 + vec3(0.71, 0.113, 0.419));
-	p *= 17.0;
-	return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
-}
-
-float vnoise(vec3 x) {
-	vec3 i = floor(x);
-	vec3 f = fract(x);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(mix(hash31(i), hash31(i + vec3(1, 0, 0)), f.x),
-			mix(hash31(i + vec3(0, 1, 0)), hash31(i + vec3(1, 1, 0)), f.x), f.y),
-			mix(mix(hash31(i + vec3(0, 0, 1)), hash31(i + vec3(1, 0, 1)), f.x),
-			mix(hash31(i + vec3(0, 1, 1)), hash31(i + vec3(1, 1, 1)), f.x), f.y), f.z);
 }
 
 varying vec3 mpos;
 
 void vertex() {
 	mpos = VERTEX;
+	g_plate = vec3(0.0);
+	g_shade = 1.0;
+	if (painted) {
+		g_plate = plate_light(NODE_POSITION_WORLD);
+		g_shade = clamp(sqrt(luma(g_plate) / luma(plate_mean())), 0.6, 1.3);
+	}
+}
+
+// Brush mottle in UV space: two stretched noises across each other, like dabs laid in two directions.
+float brush(vec2 uv) {
+	vec2 q = uv * brush_scale;
+	float a = vnoise(vec3(q.x * 1.0, q.y * 2.6, 1.0));
+	float b = vnoise(vec3((q.x + q.y) * 2.2, (q.x - q.y) * 0.9, 5.0));
+	float c = vnoise(vec3(q * 5.0, 9.0));
+	return clamp(0.42 * a + 0.38 * b + 0.2 * c, 0.0, 1.0);
 }
 
 void fragment() {
@@ -106,13 +128,32 @@ void fragment() {
 			g_look = vec4(0.0, 0.0, 0.12, 1.0);
 		}
 	}
+	float ink = 0.0;
+	if (painted) {
+		g_brush = part == 2 ? 0.5 : brush(UV);
+		// the hue of the painting around: its colour over its luminance, kept within reason
+		float pl = luma(g_plate);
+		vec3 key = pl > 1e-4 ? clamp(g_plate / pl, vec3(0.35), vec3(2.2)) : vec3(1.0);
+		g_key = key;
+		albedo = mix(albedo, luma(albedo) * key, palette_pull * (part == 2 ? 0.0 : 1.0));
+		// the brush: brightness and a little hue per dab
+		float hue = fract(g_brush * 7.0) - 0.5;
+		albedo *= (1.0 + brush_amount * (g_brush - 0.5) * 2.0) * (vec3(1.0) + vec3(0.08, 0.0, -0.08) * hue);
+		// inner contour: surfaces turning away from the eye go dark, with a ragged width
+		float vdn0 = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+		ink = (1.0 - smoothstep(0.12, 0.34, vdn0 + (g_brush - 0.5) * 0.2)) * inner_ink * (part == 2 ? 0.0 : 1.0);
+		albedo *= 1.0 - ink;
+	} else {
+		g_brush = 0.5;
+		g_key = vec3(1.0);
+	}
 	ALBEDO = albedo;
 	ALPHA = alpha;
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;                      // the sky's reflection is left out: light() adds the lamps' highlight
-	AO = 1.0 - occlusion * ao_amount;
-	AO_LIGHT_AFFECT = 0.3;
+	AO = (1.0 - occlusion * ao_amount) * (painted ? ambient_keep : 1.0);
+	AO_LIGHT_AFFECT = painted ? 0.0 : 0.3;
 	// a cool rim from the sky, strongest on edges that face up
 	vec3 wn = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
 	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);
@@ -120,7 +161,12 @@ void fragment() {
 	// the floor lit by the fire, seen from below and from the side: a Lambert bounce
 	float down = clamp(0.5 - 0.5 * wn.y, 0.0, 1.0);
 	EMISSION = albedo * (bounce * down + fill) * (1.0 - occlusion * ao_amount);
-	EMISSION += rim_color * rim_strength * fres * (0.2 + 0.8 * up) * (1.0 - 0.7 * occlusion) * (part == 2 ? 0.0 : 1.0);
+	if (painted) {
+		// the ambient in the painting's hue, from above more than from below; no cool sky rim
+		EMISSION += albedo * g_key * luma(ambient_light) * plate_fill * g_shade * (0.4 + 0.6 * up) * (1.0 - occlusion * ao_amount);
+	} else {
+		EMISSION += rim_color * rim_strength * fres * (0.2 + 0.8 * up) * (1.0 - 0.7 * occlusion) * (part == 2 ? 0.0 : 1.0);
+	}
 }
 
 void light() {
@@ -128,21 +174,30 @@ void light() {
 	vec3 irr = LIGHT_COLOR * ATTENUATION / PI;
 	float m = max(irr.r, max(irr.g, irr.b));
 	irr /= 1.0 + m / irr_knee;
-	vec3 diff = clamp((vec3(ndl) + g_wrap) / (1.0 + g_wrap), 0.0, 1.0);
-	float vdn = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
-	float sheen = pow(1.0 - vdn, 3.0) * clamp(ndl + 0.35, 0.0, 1.0) * g_look.y;
-	// light through thin parts, red
-	float back = clamp(-ndl, 0.0, 1.0) * g_look.x;
-	vec3 trans = vec3(1.0, 0.35, 0.18) * back;
-	DIFFUSE_LIGHT += irr * (diff + vec3(sheen) + trans);
-	if (g_look.w > 0.0) {
-		vec3 h = normalize(LIGHT + VIEW);
-		float ndh = clamp(dot(NORMAL, h), 0.0, 1.0);
-		float a = max(g_look.z * g_look.z, 0.03);
-		float a2 = a * a;
-		float dd = ndh * ndh * (a2 - 1.0) + 1.0;
-		float d = a2 / (PI * dd * dd);
-		float f = 0.04 + 0.96 * pow(1.0 - clamp(dot(LIGHT, h), 0.0, 1.0), 5.0);
-		SPECULAR_LIGHT += irr * PI * d * f * 0.25 * clamp(ndl, 0.0, 1.0) * g_look.w * spec_gain;
+	if (painted) {
+		// three tones: shadow side, half tone, light side, with edges as ragged as the brush
+		float x = ndl + (g_brush - 0.5) * 0.4;
+		float tone = 0.45 * smoothstep(-0.2, -0.02, x) + 0.55 * smoothstep(0.3, 0.45, x);
+		float vdn = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+		float edge = smoothstep(0.5, 0.72, 1.0 - vdn) * smoothstep(0.2, 0.45, x) * edge_light;
+		DIFFUSE_LIGHT += irr * mix(vec3(1.0), g_key, light_key) * (tone + edge) * sun_gain;
+	} else {
+		vec3 diff = clamp((vec3(ndl) + g_wrap) / (1.0 + g_wrap), 0.0, 1.0);
+		float vdn = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+		float sheen = pow(1.0 - vdn, 3.0) * clamp(ndl + 0.35, 0.0, 1.0) * g_look.y;
+		// light through thin parts, red
+		float back = clamp(-ndl, 0.0, 1.0) * g_look.x;
+		vec3 trans = vec3(1.0, 0.35, 0.18) * back;
+		DIFFUSE_LIGHT += irr * (diff + vec3(sheen) + trans);
+		if (g_look.w > 0.0) {
+			vec3 h = normalize(LIGHT + VIEW);
+			float ndh = clamp(dot(NORMAL, h), 0.0, 1.0);
+			float a = max(g_look.z * g_look.z, 0.03);
+			float a2 = a * a;
+			float dd = ndh * ndh * (a2 - 1.0) + 1.0;
+			float d = a2 / (PI * dd * dd);
+			float f = 0.04 + 0.96 * pow(1.0 - clamp(dot(LIGHT, h), 0.0, 1.0), 5.0);
+			SPECULAR_LIGHT += irr * PI * d * f * 0.25 * clamp(ndl, 0.0, 1.0) * g_look.w * spec_gain;
+		}
 	}
 }

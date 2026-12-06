@@ -33,7 +33,7 @@ const TEXT_SPEEDS := ["instant", "fast", "normal", "slow"]
 const HINTS := ["auto", "mouse", "pad"]
 
 ## Flags that start straight in the world: debugging and the checks.
-const SKIP_FLAGS := ["--no-intro", "--start=", "--data=", "--capture", "--snap", "--clip=", "--npc-check",
+const SKIP_FLAGS := ["--no-intro", "--start=", "--data=", "--capture", "--snap", "--clip=", "--npc-check", "--place-check",
 	"--perf-check", "--ui-check", "--char-check", "--release-shot="]
 
 static var enabled := true          # smoke.gd turns it off: the checks play the world, not the title

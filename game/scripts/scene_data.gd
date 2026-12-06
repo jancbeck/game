@@ -170,9 +170,23 @@ static func gtx_path(path: String) -> String:
 	return RELEASE.path_join(path.get_basename() + ".gtx")
 
 
-## An EXR of the export as half-float RGBA with mipmaps.
+## A .hdrh file: two little-endian uint32 (width, height), then half-float RGB, top row first.
+static func hdrh_image(path: String) -> Image:
+	var bytes := FileAccess.get_file_as_bytes(res(path))
+	if bytes.size() < 8:
+		push_error("cannot load image " + path)
+		return null
+	var w := bytes.decode_u32(0)
+	var h := bytes.decode_u32(4)
+	if bytes.size() != 8 + w * h * 6:
+		push_error("%s: %d bytes, expected %d x %d half-float RGB" % [path, bytes.size(), w, h])
+		return null
+	return Image.create_from_data(w, h, false, Image.FORMAT_RGBH, bytes.slice(8))
+
+
+## An EXR of the export, or a .hdrh file, as half-float RGBA with mipmaps.
 static func hdr_raw(path: String) -> Image:
-	var img := image(path)
+	var img := hdrh_image(path) if path.ends_with(".hdrh") else image(path)
 	if img:
 		if img.get_format() != Image.FORMAT_RGBAH:
 			img.convert(Image.FORMAT_RGBAH)
@@ -183,7 +197,9 @@ static func hdr_raw(path: String) -> Image:
 ## An HDR layer: the release data's compressed image (BC6H or ASTC HDR, with mipmaps) when it is
 ## in use, else the raw EXR. Safe on worker threads once a SceneData exists.
 static func hdr_image(path: String) -> Image:
-	if uses_release(path):
+	if path == "":
+		return null
+	if uses_release(path) and not path.ends_with(".hdrh"):
 		var img := read_gtx(gtx_path(path))
 		if img:
 			return img
@@ -225,4 +241,11 @@ static func read_gtx(gtx: String) -> Image:
 ## Frame size in pixels (the camera resolution of the export).
 func frame_size() -> Vector2i:
 	var r: Array = scene.camera.get("resolution", [2560, 1440])
+	return Vector2i(int(r[0]), int(r[1]))
+
+
+## What the screen shows of the frame at zoom 1, in frame pixels (camera.screen). A frame larger than
+## the screen scrolls with the figure.
+func screen_size() -> Vector2i:
+	var r: Array = scene.camera.get("screen", scene.camera.get("resolution", [2560, 1440]))
 	return Vector2i(int(r[0]), int(r[1]))

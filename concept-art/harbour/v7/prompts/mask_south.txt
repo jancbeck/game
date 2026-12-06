@@ -1,0 +1,5 @@
+Image 1 is a finished painting of a town square seen from above. Make a technical mask of exactly this picture: the same framing, every outline in the same place to the pixel, nothing moved, nothing added. Use only three flat colours with hard edges, no shading, no texture, no outlines, no anti-aliased gradients:
+- pure black (0,0,0): the bare ground a person can walk on: the paving of the square, the top of the quay and of the mole, mud, puddles, straw and dirt lying flat on the ground, and shadows on the ground.
+- pure blue (0,0,255): open water.
+- pure white (255,255,255): everything else, that is every thing that stands up from the ground or floats: buildings, walls, towers, roofs, stairs, the chapel, the smithy shed with its posts and everything in it, the tree with trunk and crown and its stone bench, the fountain, stalls and awnings with their posts, carts, barrels, baskets, crates, sacks, jars, tables, benches, bollards, net racks and nets, the washing line and its posts, the trough, the beacon.
+Thin things count: every rope, mast, pole and post is white along its whole length. A shadow is never white.

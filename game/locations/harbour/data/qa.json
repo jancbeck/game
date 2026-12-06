@@ -1,0 +1,1335 @@
+{
+ "build": "04a4100e48745084",
+ "location": "harbour",
+ "truth": {
+  "on_thing_objects": 90,
+  "on_thing_cells": 969,
+  "blocked_patches": 4,
+  "blocked_cells": 43
+ },
+ "probes": [
+  {
+   "id": "on_thing_01",
+   "kind": "on_thing",
+   "hour": 12.5,
+   "pos": [
+    -11.62,
+    0.0,
+    15.38
+   ],
+   "px": [
+    1113,
+    2390
+   ],
+   "note": "76 walkable cells lie on painted object 557",
+   "cells": 76
+  },
+  {
+   "id": "on_thing_02",
+   "kind": "on_thing",
+   "hour": 12.5,
+   "pos": [
+    14.38,
+    0.0,
+    -0.12
+   ],
+   "px": [
+    1526,
+    1235
+   ],
+   "note": "39 walkable cells lie on painted object 111",
+   "cells": 39
+  },
+  {
+   "id": "on_thing_03",
+   "kind": "on_thing",
+   "hour": 12.5,
+   "pos": [
+    1.88,
+    0.0,
+    10.38
+   ],
+   "px": [
+    1447,
+    1875
+   ],
+   "note": "29 walkable cells lie on painted object 478",
+   "cells": 29
+  },
+  {
+   "id": "on_thing_04",
+   "kind": "on_thing",
+   "hour": 12.5,
+   "pos": [
+    -29.12,
+    0.0,
+    13.88
+   ],
+   "px": [
+    365,
+    2835
+   ],
+   "note": "26 walkable cells lie on painted object 526",
+   "cells": 26
+  },
+  {
+   "id": "on_thing_05",
+   "kind": "on_thing",
+   "hour": 12.5,
+   "pos": [
+    21.12,
+    0.0,
+    -27.38
+   ],
+   "px": [
+    719,
+    289
+   ],
+   "note": "26 walkable cells lie on painted object 418",
+   "cells": 26
+  },
+  {
+   "id": "on_thing_06",
+   "kind": "on_thing",
+   "hour": 12.5,
+   "pos": [
+    -30.38,
+    0.0,
+    11.38
+   ],
+   "px": [
+    217,
+    2800
+   ],
+   "note": "25 walkable cells lie on painted object 503",
+   "cells": 25
+  },
+  {
+   "id": "on_thing_07",
+   "kind": "on_thing",
+   "hour": 12.5,
+   "pos": [
+    -3.12,
+    0.0,
+    28.12
+   ],
+   "px": [
+    1949,
+    2508
+   ],
+   "note": "24 walkable cells lie on painted object 558",
+   "cells": 24
+  },
+  {
+   "id": "on_thing_08",
+   "kind": "on_thing",
+   "hour": 12.5,
+   "pos": [
+    33.38,
+    0.0,
+    6.62
+   ],
+   "px": [
+    2539,
+    894
+   ],
+   "note": "24 walkable cells lie on painted object 36",
+   "cells": 24
+  },
+  {
+   "id": "on_thing_09",
+   "kind": "on_thing",
+   "hour": 12.5,
+   "pos": [
+    -0.38,
+    0.0,
+    29.12
+   ],
+   "px": [
+    2097,
+    2459
+   ],
+   "note": "23 walkable cells lie on painted object 469",
+   "cells": 23
+  },
+  {
+   "id": "on_thing_10",
+   "kind": "on_thing",
+   "hour": 12.5,
+   "pos": [
+    -6.12,
+    0.0,
+    29.88
+   ],
+   "px": [
+    1900,
+    2640
+   ],
+   "note": "19 walkable cells lie on painted object 481",
+   "cells": 19
+  },
+  {
+   "id": "on_thing_11",
+   "kind": "on_thing",
+   "hour": 12.5,
+   "pos": [
+    3.88,
+    0.0,
+    -6.62
+   ],
+   "px": [
+    857,
+    1346
+   ],
+   "note": "18 walkable cells lie on painted object 294",
+   "cells": 18
+  },
+  {
+   "id": "on_thing_12",
+   "kind": "on_thing",
+   "hour": 12.5,
+   "pos": [
+    16.88,
+    0.0,
+    -17.62
+   ],
+   "px": [
+    936,
+    678
+   ],
+   "note": "18 walkable cells lie on painted object 247",
+   "cells": 18
+  },
+  {
+   "id": "on_thing_13",
+   "kind": "on_thing",
+   "hour": 12.5,
+   "pos": [
+    -3.88,
+    0.0,
+    20.62
+   ],
+   "px": [
+    1624,
+    2320
+   ],
+   "note": "18 walkable cells lie on painted object 502",
+   "cells": 18
+  },
+  {
+   "id": "on_thing_14",
+   "kind": "on_thing",
+   "hour": 12.5,
+   "pos": [
+    10.38,
+    0.0,
+    -17.38
+   ],
+   "px": [
+    690,
+    866
+   ],
+   "note": "17 walkable cells lie on painted object 450",
+   "cells": 17
+  },
+  {
+   "id": "on_thing_15",
+   "kind": "on_thing",
+   "hour": 12.5,
+   "pos": [
+    20.88,
+    0.0,
+    -20.62
+   ],
+   "px": [
+    975,
+    483
+   ],
+   "note": "16 walkable cells lie on painted object 423",
+   "cells": 16
+  },
+  {
+   "id": "on_thing_16",
+   "kind": "on_thing",
+   "hour": 12.5,
+   "pos": [
+    9.38,
+    0.0,
+    -16.62
+   ],
+   "px": [
+    680,
+    915
+   ],
+   "note": "16 walkable cells lie on painted object 453",
+   "cells": 16
+  },
+  {
+   "id": "on_thing_17",
+   "kind": "on_thing",
+   "hour": 12.5,
+   "pos": [
+    14.62,
+    0.0,
+    -16.88
+   ],
+   "px": [
+    877,
+    762
+   ],
+   "note": "16 walkable cells lie on painted object 257",
+   "cells": 16
+  },
+  {
+   "id": "on_thing_18",
+   "kind": "on_thing",
+   "hour": 12.5,
+   "pos": [
+    -3.88,
+    0.0,
+    18.38
+   ],
+   "px": [
+    1536,
+    2257
+   ],
+   "note": "16 walkable cells lie on painted object 517",
+   "cells": 16
+  },
+  {
+   "id": "on_thing_19",
+   "kind": "on_thing",
+   "hour": 12.5,
+   "pos": [
+    15.62,
+    0.0,
+    -9.62
+   ],
+   "px": [
+    1201,
+    936
+   ],
+   "note": "16 walkable cells lie on painted object 441",
+   "cells": 16
+  },
+  {
+   "id": "on_thing_20",
+   "kind": "on_thing",
+   "hour": 12.5,
+   "pos": [
+    15.62,
+    0.0,
+    -20.12
+   ],
+   "px": [
+    788,
+    643
+   ],
+   "note": "15 walkable cells lie on painted object 355",
+   "cells": 15
+  },
+  {
+   "id": "on_thing_21",
+   "kind": "on_thing",
+   "hour": 12.5,
+   "pos": [
+    20.88,
+    0.0,
+    -14.88
+   ],
+   "px": [
+    1201,
+    643
+   ],
+   "note": "14 walkable cells lie on painted object 434",
+   "cells": 14
+  },
+  {
+   "id": "on_thing_22",
+   "kind": "on_thing",
+   "hour": 12.5,
+   "pos": [
+    17.88,
+    0.0,
+    20.88
+   ],
+   "px": [
+    2490,
+    1722
+   ],
+   "note": "14 walkable cells lie on painted object 521",
+   "cells": 14
+  },
+  {
+   "id": "on_thing_23",
+   "kind": "on_thing",
+   "hour": 12.5,
+   "pos": [
+    -3.38,
+    0.0,
+    25.62
+   ],
+   "px": [
+    1841,
+    2445
+   ],
+   "note": "14 walkable cells lie on painted object 477",
+   "cells": 14
+  },
+  {
+   "id": "on_thing_24",
+   "kind": "on_thing",
+   "hour": 12.5,
+   "pos": [
+    9.62,
+    0.0,
+    -16.12
+   ],
+   "px": [
+    709,
+    922
+   ],
+   "note": "14 walkable cells lie on painted object 452",
+   "cells": 14
+  },
+  {
+   "id": "blocked_01",
+   "kind": "blocked",
+   "hour": 12.5,
+   "pos": [
+    25.12,
+    0.0,
+    7.88
+   ],
+   "px": [
+    2264,
+    1158
+   ],
+   "note": "17 cells (1.1 m2) of bare ground are not walkable",
+   "cells": 17
+  },
+  {
+   "id": "blocked_02",
+   "kind": "blocked",
+   "hour": 12.5,
+   "pos": [
+    -13.38,
+    0.0,
+    21.88
+   ],
+   "px": [
+    1300,
+    2619
+   ],
+   "note": "10 cells (0.6 m2) of bare ground are not walkable",
+   "cells": 10
+  },
+  {
+   "id": "blocked_03",
+   "kind": "blocked",
+   "hour": 12.5,
+   "pos": [
+    29.12,
+    0.0,
+    -10.88
+   ],
+   "px": [
+    1683,
+    525
+   ],
+   "note": "8 cells (0.5 m2) of bare ground are not walkable",
+   "cells": 8
+  },
+  {
+   "id": "blocked_04",
+   "kind": "blocked",
+   "hour": 12.5,
+   "pos": [
+    24.62,
+    0.0,
+    -2.38
+   ],
+   "px": [
+    1841,
+    887
+   ],
+   "note": "8 cells (0.5 m2) of bare ground are not walkable",
+   "cells": 8
+  },
+  {
+   "id": "outline_01",
+   "kind": "outline",
+   "hour": 12.5,
+   "pos": [
+    -0.12,
+    0.0,
+    -15.12
+   ],
+   "px": [
+    365,
+    1221
+   ],
+   "note": "38 % of the figure is behind painted object 285"
+  },
+  {
+   "id": "outline_02",
+   "kind": "outline",
+   "hour": 12.5,
+   "pos": [
+    11.12,
+    0.0,
+    16.62
+   ],
+   "px": [
+    2057,
+    1791
+   ],
+   "note": "40 % of the figure is behind painted object 469"
+  },
+  {
+   "id": "outline_03",
+   "kind": "outline",
+   "hour": 12.5,
+   "pos": [
+    -16.62,
+    0.0,
+    12.12
+   ],
+   "px": [
+    788,
+    2438
+   ],
+   "note": "40 % of the figure is behind painted object 526"
+  },
+  {
+   "id": "outline_04",
+   "kind": "outline",
+   "hour": 12.5,
+   "pos": [
+    -14.12,
+    0.0,
+    5.88
+   ],
+   "px": [
+    641,
+    2195
+   ],
+   "note": "40 % of the figure is behind painted object 557"
+  },
+  {
+   "id": "outline_05",
+   "kind": "outline",
+   "hour": 12.5,
+   "pos": [
+    38.12,
+    0.0,
+    -3.12
+   ],
+   "px": [
+    2343,
+    490
+   ],
+   "note": "40 % of the figure is behind painted object 36"
+  },
+  {
+   "id": "outline_06",
+   "kind": "outline",
+   "hour": 12.5,
+   "pos": [
+    -1.12,
+    0.0,
+    30.88
+   ],
+   "px": [
+    2136,
+    2529
+   ],
+   "note": "41 % of the figure is behind painted object 518"
+  },
+  {
+   "id": "outline_07",
+   "kind": "outline",
+   "hour": 12.5,
+   "pos": [
+    40.62,
+    0.0,
+    -10.38
+   ],
+   "px": [
+    2156,
+    219
+   ],
+   "note": "41 % of the figure is behind painted object 417"
+  },
+  {
+   "id": "outline_08",
+   "kind": "outline",
+   "hour": 12.5,
+   "pos": [
+    9.88,
+    0.0,
+    6.12
+   ],
+   "px": [
+    1595,
+    1534
+   ],
+   "note": "39 % of the figure is behind painted object 475"
+  },
+  {
+   "id": "outline_09",
+   "kind": "outline",
+   "hour": 12.5,
+   "pos": [
+    -13.88,
+    0.0,
+    24.12
+   ],
+   "px": [
+    1369,
+    2696
+   ],
+   "note": "40 % of the figure is behind painted object 500"
+  },
+  {
+   "id": "outline_10",
+   "kind": "outline",
+   "hour": 12.5,
+   "pos": [
+    14.12,
+    0.0,
+    14.12
+   ],
+   "px": [
+    2077,
+    1638
+   ],
+   "note": "40 % of the figure is behind painted object 521"
+  },
+  {
+   "id": "outline_11",
+   "kind": "outline",
+   "hour": 12.5,
+   "pos": [
+    -1.88,
+    0.0,
+    22.38
+   ],
+   "px": [
+    1772,
+    2313
+   ],
+   "note": "41 % of the figure is behind painted object 535"
+  },
+  {
+   "id": "outline_12",
+   "kind": "outline",
+   "hour": 12.5,
+   "pos": [
+    29.12,
+    0.0,
+    -9.12
+   ],
+   "px": [
+    1752,
+    574
+   ],
+   "note": "41 % of the figure is behind painted object 25"
+  },
+  {
+   "id": "outline_13",
+   "kind": "outline",
+   "hour": 12.5,
+   "pos": [
+    5.12,
+    0.0,
+    -10.62
+   ],
+   "px": [
+    749,
+    1200
+   ],
+   "note": "40 % of the figure is behind painted object 444"
+  },
+  {
+   "id": "outline_14",
+   "kind": "outline",
+   "hour": 12.5,
+   "pos": [
+    8.12,
+    0.0,
+    -10.38
+   ],
+   "px": [
+    877,
+    1123
+   ],
+   "note": "40 % of the figure is behind painted object 26"
+  },
+  {
+   "id": "outline_15",
+   "kind": "outline",
+   "hour": 12.5,
+   "pos": [
+    15.62,
+    0.0,
+    -3.38
+   ],
+   "px": [
+    1447,
+    1110
+   ],
+   "note": "38 % of the figure is behind painted object 348"
+  },
+  {
+   "id": "shadow_01",
+   "kind": "shadow",
+   "hour": 17.0,
+   "pos": [
+    -8.62,
+    0.0,
+    35.38
+   ],
+   "px": [
+    2018,
+    2863
+   ],
+   "note": "a wall stands right behind the figure"
+  },
+  {
+   "id": "shadow_02",
+   "kind": "shadow",
+   "hour": 17.0,
+   "pos": [
+    22.38,
+    0.0,
+    -26.62
+   ],
+   "px": [
+    798,
+    275
+   ],
+   "note": "a wall stands right behind the figure"
+  },
+  {
+   "id": "shadow_03",
+   "kind": "shadow",
+   "hour": 17.0,
+   "pos": [
+    24.62,
+    0.0,
+    8.38
+   ],
+   "px": [
+    2264,
+    1186
+   ],
+   "note": "a wall stands right behind the figure"
+  },
+  {
+   "id": "shadow_04",
+   "kind": "shadow",
+   "hour": 17.0,
+   "pos": [
+    -8.12,
+    0.0,
+    -14.12
+   ],
+   "px": [
+    90,
+    1471
+   ],
+   "note": "a wall stands right behind the figure"
+  },
+  {
+   "id": "shadow_05",
+   "kind": "shadow",
+   "hour": 17.0,
+   "pos": [
+    -30.62,
+    0.0,
+    13.62
+   ],
+   "px": [
+    296,
+    2870
+   ],
+   "note": "a wall stands right behind the figure"
+  },
+  {
+   "id": "shadow_06",
+   "kind": "shadow",
+   "hour": 17.0,
+   "pos": [
+    42.12,
+    0.0,
+    -10.88
+   ],
+   "px": [
+    2195,
+    163
+   ],
+   "note": "a wall stands right behind the figure"
+  },
+  {
+   "id": "shadow_07",
+   "kind": "shadow",
+   "hour": 17.0,
+   "pos": [
+    -6.62,
+    0.0,
+    15.38
+   ],
+   "px": [
+    1310,
+    2250
+   ],
+   "note": "a wall stands right behind the figure"
+  },
+  {
+   "id": "shadow_08",
+   "kind": "shadow",
+   "hour": 17.0,
+   "pos": [
+    16.62,
+    0.0,
+    21.62
+   ],
+   "px": [
+    2470,
+    1777
+   ],
+   "note": "a wall stands right behind the figure"
+  },
+  {
+   "id": "lamp_01",
+   "kind": "lamp",
+   "hour": 23.0,
+   "pos": [
+    27.12,
+    0.0,
+    3.62
+   ],
+   "px": [
+    2175,
+    984
+   ],
+   "note": "1.5 m from the lamp tavern_door"
+  },
+  {
+   "id": "lamp_02",
+   "kind": "lamp",
+   "hour": 23.0,
+   "pos": [
+    24.62,
+    0.0,
+    -0.62
+   ],
+   "px": [
+    1910,
+    936
+   ],
+   "note": "1.7 m from the lamp tavern_awning"
+  },
+  {
+   "id": "lamp_03",
+   "kind": "lamp",
+   "hour": 23.0,
+   "pos": [
+    26.62,
+    0.0,
+    -4.38
+   ],
+   "px": [
+    1841,
+    776
+   ],
+   "note": "1.5 m from the lamp tavern_awning_2"
+  },
+  {
+   "id": "lamp_04",
+   "kind": "lamp",
+   "hour": 23.0,
+   "pos": [
+    4.88,
+    0.0,
+    -15.12
+   ],
+   "px": [
+    562,
+    1082
+   ],
+   "note": "1.5 m from the lamp hall_arcade"
+  },
+  {
+   "id": "lamp_05",
+   "kind": "lamp",
+   "hour": 23.0,
+   "pos": [
+    -0.62,
+    0.0,
+    -15.62
+   ],
+   "px": [
+    326,
+    1221
+   ],
+   "note": "1.5 m from the lamp hall_door"
+  },
+  {
+   "id": "lamp_06",
+   "kind": "lamp",
+   "hour": 23.0,
+   "pos": [
+    21.38,
+    0.0,
+    -27.38
+   ],
+   "px": [
+    729,
+    282
+   ],
+   "note": "1.5 m from the lamp beacon"
+  },
+  {
+   "id": "overhead_01",
+   "kind": "overhead",
+   "hour": 12.5,
+   "pos": [
+    -19.38,
+    0.0,
+    24.38
+   ],
+   "px": [
+    1162,
+    2856
+   ],
+   "note": "under the rope at px [[1036, 2622], [1296, 2706]]; walkable: False",
+   "walkable": false
+  }
+ ],
+ "shots": true,
+ "review": {
+  "reviewer": "claude -p --model opus",
+  "verdicts": {
+   "on_thing_01": {
+    "verdict": "ok",
+    "note": "Feet on paving between bench and lowest step, beside the door."
+   },
+   "on_thing_02": {
+    "verdict": "defect",
+    "note": "Figure stands inside the round well, legs inside the stone ring."
+   },
+   "on_thing_03": {
+    "verdict": "defect",
+    "note": "Figure stands inside the stone ring around the tree trunk."
+   },
+   "on_thing_04": {
+    "verdict": "defect",
+    "note": "Figure hidden inside the building; a stray brown speck shows on the wall."
+   },
+   "on_thing_05": {
+    "verdict": "defect",
+    "note": "Feet on the quay parapet edge beside the beacon pillar, over the water."
+   },
+   "on_thing_06": {
+    "verdict": "defect",
+    "note": "Feet on the dung or stone pile against the wall."
+   },
+   "on_thing_07": {
+    "verdict": "defect",
+    "note": "Figure stands on the barrel under the stall awning."
+   },
+   "on_thing_08": {
+    "verdict": "defect",
+    "note": "Feet on the building facade above the laundry line, not on ground."
+   },
+   "on_thing_09": {
+    "verdict": "defect",
+    "note": "Figure floats against the wall by the lantern, feet off the ground."
+   },
+   "on_thing_10": {
+    "verdict": "defect",
+    "note": "Figure stands on the bench."
+   },
+   "on_thing_11": {
+    "verdict": "defect",
+    "note": "Feet in the produce basket at the market stall."
+   },
+   "on_thing_12": {
+    "verdict": "defect",
+    "note": "Figure stands on the boat by the furled sail."
+   },
+   "on_thing_13": {
+    "verdict": "defect",
+    "note": "Figure stands inside the fountain basin."
+   },
+   "on_thing_14": {
+    "verdict": "defect",
+    "note": "Feet on the stacked sacks beside the amphorae."
+   },
+   "on_thing_15": {
+    "verdict": "defect",
+    "note": "Feet over the quay edge coping, above the water."
+   },
+   "on_thing_16": {
+    "verdict": "defect",
+    "note": "Feet on the stacked sacks beside the amphorae."
+   },
+   "on_thing_17": {
+    "verdict": "defect",
+    "note": "Figure stands on the boat deck by the gangplank."
+   },
+   "on_thing_18": {
+    "verdict": "defect",
+    "note": "Figure stands on the barrel next to the fountain."
+   },
+   "on_thing_19": {
+    "verdict": "defect",
+    "note": "Figure stands in the handcart full of produce."
+   },
+   "on_thing_20": {
+    "verdict": "defect",
+    "note": "Figure stands on crates in the moored boat."
+   },
+   "on_thing_21": {
+    "verdict": "defect",
+    "note": "Feet over the quay wall face above the water, by the hoist."
+   },
+   "on_thing_22": {
+    "verdict": "ok",
+    "note": "Feet on straw-covered ground beside the shed corner post."
+   },
+   "on_thing_23": {
+    "verdict": "defect",
+    "note": "Figure stands in the stall's baskets, under the shelf."
+   },
+   "on_thing_24": {
+    "verdict": "defect",
+    "note": "Feet on the stacked sacks beside the amphorae."
+   },
+   "blocked_01": {
+    "verdict": "ok",
+    "note": "Laundry line and posts occupy the spot; laundry overlaps the figure semi-transparently."
+   },
+   "blocked_02": {
+    "verdict": "ok",
+    "note": "The cart occupies the place; figure overlaps its wheel."
+   },
+   "blocked_03": {
+    "verdict": "ok",
+    "note": "Net drying rack against the wall occupies the place."
+   },
+   "blocked_04": {
+    "verdict": "defect",
+    "note": "Open paving under the awning edge in front of stools; looks walkable."
+   },
+   "outline_01": {
+    "verdict": "ok",
+    "note": "Clean vertical cut along the stair wall corner."
+   },
+   "outline_02": {
+    "verdict": "unsure",
+    "note": "Figure mostly under the roofs; ragged brown patch visible in the shed opening."
+   },
+   "outline_03": {
+    "verdict": "ok",
+    "note": "Clean cut along the roof edge."
+   },
+   "outline_04": {
+    "verdict": "ok",
+    "note": "Clean cut along the building corner."
+   },
+   "outline_05": {
+    "verdict": "ok",
+    "note": "Figure fully hidden behind the roof, no specks."
+   },
+   "outline_06": {
+    "verdict": "defect",
+    "note": "Ragged, smeared upper body above the roof; cut does not read cleanly."
+   },
+   "outline_07": {
+    "verdict": "ok",
+    "note": "Cut follows the round tower edge."
+   },
+   "outline_08": {
+    "verdict": "defect",
+    "note": "Stray dark speck right of the figure beside the tree foliage."
+   },
+   "outline_09": {
+    "verdict": "ok",
+    "note": "Clean cut along the roof ridge."
+   },
+   "outline_10": {
+    "verdict": "ok",
+    "note": "Clean cut along the roof edge."
+   },
+   "outline_11": {
+    "verdict": "ok",
+    "note": "Cut follows the awning; legs show plausibly below it."
+   },
+   "outline_12": {
+    "verdict": "ok",
+    "note": "Cut follows the fish-stall awning; nets layered plausibly."
+   },
+   "outline_13": {
+    "verdict": "ok",
+    "note": "Clean cut along the stall canopy."
+   },
+   "outline_14": {
+    "verdict": "defect",
+    "note": "Small dark speck and ragged bit below the red canopy edge."
+   },
+   "outline_15": {
+    "verdict": "ok",
+    "note": "Cut follows the well roof; legs show beside the post plausibly."
+   },
+   "shadow_01": {
+    "verdict": "unsure",
+    "note": "Figure against the wall by the wheel; no shadow clearly visible."
+   },
+   "shadow_02": {
+    "verdict": "defect",
+    "note": "No visible figure shadow on the sunlit pier top."
+   },
+   "shadow_03": {
+    "verdict": "ok",
+    "note": "Shadow lies on the ground toward the right and ends."
+   },
+   "shadow_04": {
+    "verdict": "ok",
+    "note": "Faint shadow on the paving to the right, by the stairs."
+   },
+   "shadow_05": {
+    "verdict": "unsure",
+    "note": "Figure covers the wall area where its shadow would fall."
+   },
+   "shadow_06": {
+    "verdict": "unsure",
+    "note": "Figure by the door wall; shadow not clearly visible."
+   },
+   "shadow_07": {
+    "verdict": "ok",
+    "note": "Shadow lies on the ground to the lower right."
+   },
+   "shadow_08": {
+    "verdict": "unsure",
+    "note": "Grey translucent blob on the straw; unclear whether it is grounded."
+   },
+   "lamp_01": {
+    "verdict": "ok",
+    "note": "Lit door and cobbles about as sharp as the unlit paint."
+   },
+   "lamp_02": {
+    "verdict": "ok",
+    "note": "Lit stall area sharp, no smearing."
+   },
+   "lamp_03": {
+    "verdict": "ok",
+    "note": "Lamp-lit stall paint stays sharp."
+   },
+   "lamp_04": {
+    "verdict": "unsure",
+    "note": "Lit floor under the arch looks slightly soft and glowy."
+   },
+   "lamp_05": {
+    "verdict": "defect",
+    "note": "Lit floor around the barrels is visibly blurrier than the paint next to it."
+   },
+   "lamp_06": {
+    "verdict": "ok",
+    "note": "Lit beacon pillar top is sharp."
+   },
+   "overhead_01": {
+    "verdict": "ok",
+    "note": "Figure walks plausibly just in front of and under the washing line."
+   }
+  }
+ },
+ "open": [
+  "on_thing_02",
+  "on_thing_03",
+  "on_thing_04",
+  "on_thing_05",
+  "on_thing_06",
+  "on_thing_07",
+  "on_thing_08",
+  "on_thing_09",
+  "on_thing_10",
+  "on_thing_11",
+  "on_thing_12",
+  "on_thing_13",
+  "on_thing_14",
+  "on_thing_15",
+  "on_thing_16",
+  "on_thing_17",
+  "on_thing_18",
+  "on_thing_19",
+  "on_thing_20",
+  "on_thing_21",
+  "on_thing_23",
+  "on_thing_24",
+  "blocked_04",
+  "outline_06",
+  "outline_08",
+  "outline_14",
+  "shadow_02",
+  "lamp_05"
+ ],
+ "sheets": [
+  {
+   "file": "on_thing_01.jpg",
+   "kind": "on_thing",
+   "probes": [
+    "on_thing_01",
+    "on_thing_02",
+    "on_thing_03",
+    "on_thing_04"
+   ]
+  },
+  {
+   "file": "on_thing_02.jpg",
+   "kind": "on_thing",
+   "probes": [
+    "on_thing_05",
+    "on_thing_06",
+    "on_thing_07",
+    "on_thing_08"
+   ]
+  },
+  {
+   "file": "on_thing_03.jpg",
+   "kind": "on_thing",
+   "probes": [
+    "on_thing_09",
+    "on_thing_10",
+    "on_thing_11",
+    "on_thing_12"
+   ]
+  },
+  {
+   "file": "on_thing_04.jpg",
+   "kind": "on_thing",
+   "probes": [
+    "on_thing_13",
+    "on_thing_14",
+    "on_thing_15",
+    "on_thing_16"
+   ]
+  },
+  {
+   "file": "on_thing_05.jpg",
+   "kind": "on_thing",
+   "probes": [
+    "on_thing_17",
+    "on_thing_18",
+    "on_thing_19",
+    "on_thing_20"
+   ]
+  },
+  {
+   "file": "on_thing_06.jpg",
+   "kind": "on_thing",
+   "probes": [
+    "on_thing_21",
+    "on_thing_22",
+    "on_thing_23",
+    "on_thing_24"
+   ]
+  },
+  {
+   "file": "blocked_01.jpg",
+   "kind": "blocked",
+   "probes": [
+    "blocked_01",
+    "blocked_02",
+    "blocked_03",
+    "blocked_04"
+   ]
+  },
+  {
+   "file": "outline_01.jpg",
+   "kind": "outline",
+   "probes": [
+    "outline_01",
+    "outline_02",
+    "outline_03",
+    "outline_04"
+   ]
+  },
+  {
+   "file": "outline_02.jpg",
+   "kind": "outline",
+   "probes": [
+    "outline_05",
+    "outline_06",
+    "outline_07",
+    "outline_08"
+   ]
+  },
+  {
+   "file": "outline_03.jpg",
+   "kind": "outline",
+   "probes": [
+    "outline_09",
+    "outline_10",
+    "outline_11",
+    "outline_12"
+   ]
+  },
+  {
+   "file": "outline_04.jpg",
+   "kind": "outline",
+   "probes": [
+    "outline_13",
+    "outline_14",
+    "outline_15"
+   ]
+  },
+  {
+   "file": "shadow_01.jpg",
+   "kind": "shadow",
+   "probes": [
+    "shadow_01",
+    "shadow_02",
+    "shadow_03",
+    "shadow_04"
+   ]
+  },
+  {
+   "file": "shadow_02.jpg",
+   "kind": "shadow",
+   "probes": [
+    "shadow_05",
+    "shadow_06",
+    "shadow_07",
+    "shadow_08"
+   ]
+  },
+  {
+   "file": "lamp_01.jpg",
+   "kind": "lamp",
+   "probes": [
+    "lamp_01",
+    "lamp_02",
+    "lamp_03",
+    "lamp_04"
+   ]
+  },
+  {
+   "file": "lamp_02.jpg",
+   "kind": "lamp",
+   "probes": [
+    "lamp_05",
+    "lamp_06"
+   ]
+  },
+  {
+   "file": "overhead_01.jpg",
+   "kind": "overhead",
+   "probes": [
+    "overhead_01"
+   ]
+  }
+ ]
+}

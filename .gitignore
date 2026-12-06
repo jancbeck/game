@@ -17,3 +17,11 @@ audio/.weights/
 audio/.work/
 scene/textures/
 dist/
+/build/
+concept-art/**/*.png
+concept-art/**/*.jpg
+concept-art/**/*.webp
+concept-art/**/*.mp4
+concept-art/**/*.log
+concept-art/**/*.out
+concept-art/**/*.response.json

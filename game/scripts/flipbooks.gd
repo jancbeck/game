@@ -2,7 +2,7 @@
 ## the frame, at its depth, with its blend mode, and its brightness follows its light group.
 ##
 ## scene.json -> flipbooks [{id, atlas, cols, rows, frames, fps, loop, rect, blend, depth, depth_m,
-## group, cell?, encoding?, scale?}]. Atlas cells are row-major from the top left. With encoding
+## group, cell?, encoding?, scale?, daylight?, opacity?}]. With "daylight" the element takes the hour's smoke tint. Atlas cells are row-major from the top left. With encoding
 ## "srgb" (the default) the PNG holds sRGB-encoded linear values: rgb = srgb_to_linear(png) * scale.
 ## Blend "add": under + rgb. "premul": rgb + (1 - a) * under. "alpha": straight alpha.
 ##
@@ -27,6 +27,8 @@ uniform vec2 cell_uv;       // one cell's size in atlas UV
 uniform float frame = 0.0;
 uniform float depth_m = 40.0;
 uniform float gain = 1.0;
+uniform vec3 tint = vec3(1.0);
+uniform float opacity = 1.0;   // of a premultiplied element: above 1 thickens it
 uniform float fade = 1.0;   // cross-fade between the 1x and @2 entries
 varying vec2 local;
 
@@ -43,8 +45,9 @@ void fragment() {
 	vec2 cell = vec2(mod(f, grid.x), floor(f / grid.x));
 	vec2 uv = (cell + clamp(local, 0.001, 0.999)) * cell_uv;
 	vec4 c = texture(atlas, uv);
+	c = vec4(c.rgb * opacity, min(c.a * opacity, 1.0));
 	%s
-	ALBEDO = c.rgb * gain * %s;
+	ALBEDO = c.rgb * gain * tint * %s;
 	ALPHA = %s;
 }
 """
@@ -87,6 +90,7 @@ func setup(data: SceneData, comp) -> void:
 		mat.set_shader_parameter("grid", Vector2(cols, rows))
 		mat.set_shader_parameter("cell_uv", cell / Vector2(img.get_size()))
 		mat.set_shader_parameter("depth_m", float(fb.get("depth_m", 40.0)))
+		mat.set_shader_parameter("opacity", float(fb.get("opacity", 1.0)))
 		var quad := QuadMesh.new()
 		quad.size = Vector2(2, 2)
 		var mi := MeshInstance3D.new()
@@ -141,3 +145,5 @@ func update(t: float) -> void:
 		b.mat.set_shader_parameter("frame", f)
 		b.mat.set_shader_parameter("fade", w)
 		b.mat.set_shader_parameter("gain", b.scale * compositor.intensity(fb.get("group")))
+		if fb.get("daylight", false) and not compositor.daylight.is_empty():
+			b.mat.set_shader_parameter("tint", compositor.day.smoke)

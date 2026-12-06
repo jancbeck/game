@@ -27,6 +27,10 @@ uniform vec3 lift = vec3(1.0);
 uniform vec3 gamma = vec3(1.0);
 uniform vec3 gain = vec3(1.0);
 uniform float vignette = 0.0;
+uniform float focus_strength = 0.0;          // how far the frame darkens away from the figure, 0..1
+uniform vec2 focus_at = vec2(0.5);
+uniform float focus_radius = 0.35;           // fully lit within this distance, in screen widths
+uniform float focus_soft = 0.3;              // width of the falloff, in screen widths
 uniform vec2 frame_size = vec2(2560.0, 1440.0);
 uniform vec2 vignette_axes = vec2(0.95, 0.9);   // ellipse size, both relative to the frame width
 uniform float vignette_sigma = 100.0;            // Gaussian sigma of the mask blur, frame px
@@ -85,6 +89,13 @@ void fragment() {
 		// Blender 5 ColorBalance, lift/gamma/gain, on linear values
 		u = pow(max(((u - 1.0) * (2.0 - lift) + 1.0) * gain, 0.0), 1.0 / gamma);
 		u *= 1.0 - vignette + vignette * vignette_mask(UV);
+		if (focus_strength > 0.0) {
+			vec2 d = (UV - focus_at) * vec2(1.0, frame_size.y / frame_size.x);
+			float far = smoothstep(focus_radius, focus_radius + focus_soft, length(d));
+			float lum = dot(u, vec3(0.2126, 0.7152, 0.0722));
+			// darker and a little greyer away from the figure
+			u = mix(u, vec3(lum), 0.35 * focus_strength * far) * (1.0 - focus_strength * far);
+		}
 		c = u * exposure_gain;
 	}
 	vec3 display;

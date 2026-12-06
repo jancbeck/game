@@ -36,7 +36,7 @@ var post_on := true
 
 
 func setup(data: SceneData) -> void:
-	frame = data.frame_size()
+	frame = data.screen_size()
 	sv = SubViewport.new()
 	sv.name = "World"
 	sv.own_world_3d = true
@@ -105,6 +105,11 @@ func _setup_post(data: SceneData, m: ShaderMaterial, hmat: ShaderMaterial) -> vo
 		var c: Array = g.get(key, [1.0, 1.0, 1.0])
 		m.set_shader_parameter(key, Vector3(c[0], c[1], c[2]))
 	m.set_shader_parameter("vignette", float(p.get("vignette", 0.0)))
+	# focus: the frame darkens away from the player's figure (post.focus {strength, radius, soft}, radius and soft in screen widths)
+	var f: Dictionary = p.get("focus", {})
+	m.set_shader_parameter("focus_strength", float(f.get("strength", 0.0)))
+	m.set_shader_parameter("focus_radius", float(f.get("radius", 0.35)))
+	m.set_shader_parameter("focus_soft", float(f.get("soft", 0.3)))
 	m.set_shader_parameter("frame_size", Vector2(frame))
 	# setup_post blurs the mask 300 px; Blender's Gaussian blur of size s has sigma s / 3
 	m.set_shader_parameter("vignette_sigma", 100.0)
@@ -112,6 +117,15 @@ func _setup_post(data: SceneData, m: ShaderMaterial, hmat: ShaderMaterial) -> vo
 	if post_on:
 		print("post: saturation %.2f, bloom %.2f above %.2f, grade, vignette %.2f, before %.1f EV of exposure" % [
 			sat, strength, float(p.get("bloom_threshold", 1.0)), float(p.get("vignette", 0.0)), log(e) / log(2.0)])
+
+
+var _focus := Vector2(0.5, 0.5)
+
+
+## Where the figure is on screen (0..1); the focus follows it with a little lag.
+func set_focus(uv: Vector2) -> void:
+	_focus = _focus.lerp(uv.clamp(Vector2.ZERO, Vector2.ONE), 0.06)
+	mat.set_shader_parameter("focus_at", _focus)
 
 
 func set_post(on: bool) -> void:

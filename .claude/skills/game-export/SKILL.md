@@ -85,7 +85,8 @@ flipbooks, crows, walk, proxy, lights), `hotspots.json`, `sounds.json`, `config.
 ## Release build
 
 The dev game reads raw EXRs. A release converts them to GPU-compressed textures and exports a
-Mac app (no GPU needed for the build):
+Mac app (no GPU needed for the build). `game/release` and `dist` are build outputs and are not
+kept in the workspace: run `build` and `export` when an app is needed.
 
 ```bash
 python3 scripts/release.py build [--format astc|bc6h] [--force]   # ~100 s for ASTC, incremental, into game/release/

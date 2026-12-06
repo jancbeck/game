@@ -1,0 +1,775 @@
+{
+ "_doc": "Written by scripts/harbour_assemble.py. Godot axes: godot (x, y, z) = blender (x, z, -y). Pixels: the picture (camera.resolution), row 0 at the top; the screen shows camera.screen of it and follows the figure.",
+ "camera": {
+  "origin": [
+   -52.4375,
+   84.8528,
+   60.4375
+  ],
+  "basis_x": [
+   0.7071,
+   0.0,
+   0.7071
+  ],
+  "basis_y": [
+   0.5,
+   0.7071,
+   -0.5
+  ],
+  "basis_z": [
+   -0.5,
+   0.7071,
+   0.5
+  ],
+  "ortho_width_m": 46.0,
+  "ortho_height_m": 51.75,
+  "px_per_m": 55.65217,
+  "resolution": [
+   2560,
+   2880
+  ],
+  "screen": [
+   2560,
+   1440
+  ],
+  "near": 1.0,
+  "far": 400.0
+ },
+ "depth": {
+  "file": "locations/harbour/assets/depth.f32",
+  "width": 5120,
+  "height": 5760,
+  "min_m": 84.24917602539062,
+  "max_m": 148.1332550048828
+ },
+ "layers": {
+  "view_transform": "AgX",
+  "look": "AgX - Punchy",
+  "exposure_applied_ev": 0.0,
+  "color_space": "linear Rec.709, scene-referred",
+  "post": {
+   "focus": {
+    "strength": 0.75,
+    "radius": 0.32,
+    "soft": 0.3
+   },
+   "bloom": 0.5,
+   "bloom_threshold": 4.0,
+   "bloom_size": 0.6,
+   "saturation": 1.0,
+   "vignette": 0.0,
+   "grade": {
+    "lift": [
+     1,
+     1,
+     1
+    ],
+    "gamma": [
+     1,
+     1,
+     1
+    ],
+    "gain": [
+     1,
+     1,
+     1
+    ]
+   }
+  },
+  "base": "",
+  "groups": [
+   {
+    "id": "tavern_door",
+    "image": "locations/harbour/assets/layers/tavern_door.hdrh",
+    "curve": "lamp",
+    "anchor": [
+     27.7,
+     2.5,
+     2.2
+    ],
+    "lit_after_h": 0.25
+   },
+   {
+    "id": "tavern_awning",
+    "image": "locations/harbour/assets/layers/tavern_awning.hdrh",
+    "curve": "lamp",
+    "anchor": [
+     26.3,
+     1.05,
+     -0.6
+    ],
+    "lit_after_h": 0.33
+   },
+   {
+    "id": "tavern_awning_2",
+    "image": "locations/harbour/assets/layers/tavern_awning_2.hdrh",
+    "curve": "lamp",
+    "anchor": [
+     26.3,
+     1.05,
+     -2.9
+    ],
+    "lit_after_h": 0.4
+   },
+   {
+    "id": "hall_arcade",
+    "image": "locations/harbour/assets/layers/hall_arcade.hdrh",
+    "curve": "lamp",
+    "anchor": [
+     4.6,
+     3.0,
+     -16.6
+    ],
+    "lit_after_h": 0.85
+   },
+   {
+    "id": "hall_door",
+    "image": "locations/harbour/assets/layers/hall_door.hdrh",
+    "curve": "lamp",
+    "anchor": [
+     -1.6,
+     6.4,
+     -16.8
+    ],
+    "lit_after_h": 0.95
+   },
+   {
+    "id": "beacon",
+    "image": "locations/harbour/assets/layers/beacon.hdrh",
+    "curve": "fire",
+    "anchor": [
+     22.75,
+     3.5,
+     -28.05
+    ],
+    "lit_after_h": 0.0
+   },
+   {
+    "id": "fish_stall",
+    "image": "locations/harbour/assets/layers/fish_stall.hdrh",
+    "curve": "lamp",
+    "anchor": [
+     29.9,
+     2.3,
+     -6.3
+    ],
+    "lit_after_h": 0.6
+   },
+   {
+    "id": "forge",
+    "image": "locations/harbour/assets/layers/forge.hdrh",
+    "curve": "fire",
+    "anchor": [
+     15.75,
+     1.25,
+     17.15
+    ],
+    "lit_after_h": 0.5
+   },
+   {
+    "id": "chapel_door",
+    "image": "locations/harbour/assets/layers/chapel_door.hdrh",
+    "curve": "lamp",
+    "anchor": [
+     -9.3,
+     2.7,
+     15.25
+    ],
+    "lit_after_h": 1.1
+   },
+   {
+    "id": "shop",
+    "image": "locations/harbour/assets/layers/shop.hdrh",
+    "curve": "lamp",
+    "anchor": [
+     -0.25,
+     2.6,
+     24.4
+    ],
+    "lit_after_h": 0.72
+   },
+   {
+    "id": "house_west",
+    "image": "locations/harbour/assets/layers/house_west.hdrh",
+    "curve": "lamp",
+    "anchor": [
+     -24.0,
+     2.6,
+     22.25
+    ],
+    "lit_after_h": 1.22
+   }
+  ],
+  "figure_style": "painted",
+  "daylight": {
+   "_doc": "The picture is one painting per time of day, mixed by the hour; lamps burn from lamps_on_h to lamps_off_h. day_s: seconds of play per day.",
+   "plates": [
+    {
+     "id": "morning",
+     "hour": 7.0,
+     "image": "locations/harbour/assets/plates/morning.hdrh",
+     "ambient": [
+      0.62,
+      0.6,
+      0.62
+     ],
+     "ambient_energy": 3.6,
+     "sun": [
+      1.0,
+      0.8,
+      0.62
+     ],
+     "sun_energy": 1.6,
+     "sun_from": [
+      -0.2491,
+      0.4983,
+      -0.8305
+     ],
+     "shadow": 0.3,
+     "glint": [
+      0.9,
+      0.75,
+      0.6
+     ],
+     "smoke": [
+      0.75,
+      0.68,
+      0.64
+     ]
+    },
+    {
+     "id": "noon",
+     "hour": 12.5,
+     "image": "locations/harbour/assets/plates/noon.hdrh",
+     "ambient": [
+      0.6,
+      0.64,
+      0.72
+     ],
+     "ambient_energy": 5.0,
+     "sun": [
+      1.0,
+      0.96,
+      0.88
+     ],
+     "sun_energy": 2.6,
+     "sun_from": [
+      -0.2401,
+      0.8652,
+      -0.4401
+     ],
+     "shadow": 1.0,
+     "glint": [
+      1.2,
+      1.15,
+      1.05
+     ],
+     "smoke": [
+      0.9,
+      0.9,
+      0.9
+     ]
+    },
+    {
+     "id": "evening",
+     "hour": 18.5,
+     "image": "locations/harbour/assets/plates/evening.hdrh",
+     "ambient": [
+      0.6,
+      0.5,
+      0.52
+     ],
+     "ambient_energy": 3.0,
+     "sun": [
+      1.0,
+      0.62,
+      0.36
+     ],
+     "sun_energy": 1.8,
+     "sun_from": [
+      -0.6196,
+      0.482,
+      -0.6196
+     ],
+     "shadow": 1.0,
+     "glint": [
+      1.2,
+      0.65,
+      0.3
+     ],
+     "smoke": [
+      0.7,
+      0.52,
+      0.45
+     ]
+    },
+    {
+     "id": "night",
+     "hour": 21.5,
+     "image": "locations/harbour/assets/plates/night.hdrh",
+     "ambient": [
+      0.3,
+      0.38,
+      0.6
+     ],
+     "ambient_energy": 3.4,
+     "sun": [
+      0.62,
+      0.74,
+      1.0
+     ],
+     "sun_energy": 0.35,
+     "sun_from": [
+      -0.5035,
+      0.7553,
+      -0.4196
+     ],
+     "shadow": 0.35,
+     "glint": [
+      0.05,
+      0.07,
+      0.1
+     ],
+     "smoke": [
+      0.38,
+      0.4,
+      0.48
+     ]
+    }
+   ],
+   "day_s": 600.0,
+   "start_hour": 17.0,
+   "lamps_on_h": 19.3,
+   "lamps_off_h": 5.6
+  },
+  "motion": {
+   "_doc": "Painted things that move, as frames of a generated clip. frames: one RGBA atlas per frame, colour = sqrt(light / max), alpha = where the frame replaces the painting. ref: the light of the frames' own painting at 1/4 size, same coding; the game multiplies a frame by the hour's light over ref. Per object: rect in picture px, atlas rect in atlas px.",
+   "frames": "locations/harbour/assets/motion/f_%03d.png",
+   "count": 72,
+   "fps": 12.0,
+   "max": 4.0,
+   "size": [
+    1760,
+    1296
+   ],
+   "ref": "locations/harbour/assets/motion/ref.png",
+   "objects": [
+    {
+     "id": "tree",
+     "rect": [
+      1168,
+      1408,
+      544,
+      448
+     ],
+     "atlas": [
+      0,
+      848,
+      544,
+      448
+     ]
+    },
+    {
+     "id": "washing",
+     "rect": [
+      2080,
+      864,
+      480,
+      368
+     ],
+     "atlas": [
+      560,
+      848,
+      480,
+      368
+     ]
+    },
+    {
+     "id": "banner",
+     "rect": [
+      240,
+      768,
+      160,
+      304
+     ],
+     "atlas": [
+      1056,
+      848,
+      160,
+      304
+     ]
+    },
+    {
+     "id": "fountain",
+     "rect": [
+      1568,
+      2080,
+      192,
+      208
+     ],
+     "atlas": [
+      1232,
+      848,
+      192,
+      208
+     ]
+    },
+    {
+     "id": "water",
+     "rect": [
+      0,
+      0,
+      1760,
+      832
+     ],
+     "atlas": [
+      0,
+      0,
+      1760,
+      832
+     ]
+    }
+   ]
+  },
+  "puddle_wind": 0.7
+ },
+ "masks": {
+  "ids": "locations/harbour/assets/masks/ids.png",
+  "puddle": "locations/harbour/assets/masks/puddle.png"
+ },
+ "flipbooks": [
+  {
+   "id": "tavern_chimney_smoke",
+   "atlas": "assets/flipbooks/cookhouse_oven_chimney_smoke.png",
+   "cols": 6,
+   "rows": 6,
+   "frames": 32,
+   "fps": 8.0,
+   "loop": true,
+   "rect": [
+    2333,
+    72,
+    447,
+    410
+   ],
+   "cell": [
+    588,
+    539
+   ],
+   "blend": "premul",
+   "encoding": "srgb",
+   "scale": 1.0,
+   "depth": null,
+   "depth_m": 124.811,
+   "group": null,
+   "daylight": true,
+   "opacity": 1.7
+  },
+  {
+   "id": "beacon_flame",
+   "atlas": "assets/flipbooks/fire_basket_flame.png",
+   "cols": 9,
+   "rows": 8,
+   "frames": 72,
+   "fps": 24.0,
+   "loop": true,
+   "rect": [
+    705,
+    -37,
+    118,
+    163
+   ],
+   "cell": [
+    91,
+    126
+   ],
+   "blend": "premul",
+   "encoding": "srgb",
+   "scale": 6.25,
+   "depth": null,
+   "depth_m": 138.169,
+   "group": "beacon"
+  },
+  {
+   "id": "forge_flame",
+   "atlas": "assets/flipbooks/fire_basket_flame.png",
+   "cols": 9,
+   "rows": 8,
+   "frames": 72,
+   "fps": 24.0,
+   "loop": true,
+   "rect": [
+    2233,
+    1583,
+    62,
+    86
+   ],
+   "cell": [
+    91,
+    126
+   ],
+   "blend": "premul",
+   "encoding": "srgb",
+   "scale": 6.25,
+   "depth": null,
+   "depth_m": 114.695,
+   "group": "forge"
+  },
+  {
+   "id": "forge_smoke",
+   "atlas": "assets/flipbooks/cookhouse_oven_chimney_smoke.png",
+   "cols": 6,
+   "rows": 6,
+   "frames": 32,
+   "fps": 8.0,
+   "loop": true,
+   "rect": [
+    2214,
+    1241,
+    313,
+    287
+   ],
+   "cell": [
+    588,
+    539
+   ],
+   "blend": "premul",
+   "encoding": "srgb",
+   "scale": 1.0,
+   "depth": null,
+   "depth_m": 110.641,
+   "group": null,
+   "daylight": true,
+   "opacity": 1.2
+  }
+ ],
+ "walk": {
+  "mesh": "locations/harbour/assets/walk.glb",
+  "area_m2": 5240.8125,
+  "start": [
+   17.0,
+   0.0,
+   3.0
+  ],
+  "exits": [],
+  "links": [],
+  "portals": []
+ },
+ "proxy": "locations/harbour/assets/proxy.glb",
+ "ambient": {
+  "moon": {
+   "color": [
+    0.62,
+    0.74,
+    1.0
+   ]
+  },
+  "moon_direction": [
+   0.3,
+   -0.75,
+   -0.55
+  ]
+ },
+ "lights": [
+  {
+   "name": "light_tavern_door",
+   "position": [
+    27.7,
+    2.5,
+    2.2
+   ],
+   "color": [
+    1.0,
+    0.56,
+    0.22
+   ],
+   "watts": 70.0,
+   "reach_m": 9.0,
+   "radius_m": 0.2,
+   "inside_wall": false,
+   "group": "tavern_door"
+  },
+  {
+   "name": "light_tavern_awning",
+   "position": [
+    26.3,
+    1.05,
+    -0.6
+   ],
+   "color": [
+    1.0,
+    0.56,
+    0.22
+   ],
+   "watts": 70.0,
+   "reach_m": 9.0,
+   "radius_m": 0.2,
+   "inside_wall": false,
+   "group": "tavern_awning"
+  },
+  {
+   "name": "light_tavern_awning_2",
+   "position": [
+    26.3,
+    1.05,
+    -2.9
+   ],
+   "color": [
+    1.0,
+    0.56,
+    0.22
+   ],
+   "watts": 70.0,
+   "reach_m": 9.0,
+   "radius_m": 0.2,
+   "inside_wall": false,
+   "group": "tavern_awning_2"
+  },
+  {
+   "name": "light_hall_arcade",
+   "position": [
+    4.6,
+    3.0,
+    -16.6
+   ],
+   "color": [
+    1.0,
+    0.56,
+    0.22
+   ],
+   "watts": 70.0,
+   "reach_m": 9.0,
+   "radius_m": 0.2,
+   "inside_wall": false,
+   "group": "hall_arcade"
+  },
+  {
+   "name": "light_hall_door",
+   "position": [
+    -1.6,
+    6.4,
+    -16.8
+   ],
+   "color": [
+    1.0,
+    0.56,
+    0.22
+   ],
+   "watts": 70.0,
+   "reach_m": 9.0,
+   "radius_m": 0.2,
+   "inside_wall": false,
+   "group": "hall_door"
+  },
+  {
+   "name": "light_beacon",
+   "position": [
+    22.75,
+    3.5,
+    -28.05
+   ],
+   "color": [
+    1.0,
+    0.45,
+    0.14
+   ],
+   "watts": 320.0,
+   "reach_m": 14.0,
+   "radius_m": 0.2,
+   "inside_wall": false,
+   "group": "beacon"
+  },
+  {
+   "name": "light_fish_stall",
+   "position": [
+    29.9,
+    2.3,
+    -6.3
+   ],
+   "color": [
+    1.0,
+    0.56,
+    0.22
+   ],
+   "watts": 70.0,
+   "reach_m": 9.0,
+   "radius_m": 0.2,
+   "inside_wall": false,
+   "group": "fish_stall"
+  },
+  {
+   "name": "light_forge",
+   "position": [
+    15.75,
+    1.25,
+    17.15
+   ],
+   "color": [
+    1.0,
+    0.45,
+    0.14
+   ],
+   "watts": 320.0,
+   "reach_m": 14.0,
+   "radius_m": 0.2,
+   "inside_wall": false,
+   "group": "forge"
+  },
+  {
+   "name": "light_chapel_door",
+   "position": [
+    -9.3,
+    2.7,
+    15.25
+   ],
+   "color": [
+    1.0,
+    0.56,
+    0.22
+   ],
+   "watts": 70.0,
+   "reach_m": 9.0,
+   "radius_m": 0.2,
+   "inside_wall": false,
+   "group": "chapel_door"
+  },
+  {
+   "name": "light_shop",
+   "position": [
+    -0.25,
+    2.6,
+    24.4
+   ],
+   "color": [
+    1.0,
+    0.56,
+    0.22
+   ],
+   "watts": 70.0,
+   "reach_m": 9.0,
+   "radius_m": 0.2,
+   "inside_wall": false,
+   "group": "shop"
+  },
+  {
+   "name": "light_house_west",
+   "position": [
+    -24.0,
+    2.6,
+    22.25
+   ],
+   "color": [
+    1.0,
+    0.56,
+    0.22
+   ],
+   "watts": 70.0,
+   "reach_m": 9.0,
+   "radius_m": 0.2,
+   "inside_wall": false,
+   "group": "house_west"
+  }
+ ],
+ "rain": false,
+ "figure_scale": 1.8
+}

@@ -1,13 +1,26 @@
 ---
 name: sound-effects
-description: Make, cut, level and wire sound effects for the garrison game with Stable Audio 3 (local MLX via galley-v2 tools) - prompts, footstep cutting per surface, normalisation, loops, the game.html contact sheet, and game/data/sounds.json. Use it whenever a new sound, footstep surface, ambience, door or object sound is needed, or levels or loudness feel wrong in the game.
+description: Source, make, cut, level and wire sound for the game - recorded libraries first, Stable Audio 3 (local MLX via galley-v2 tools) for gaps, the user's pick on a contact sheet, prompts, footstep cutting per surface, normalisation, loops, the game.html contact sheet, and game/data/sounds.json. Use it whenever a new sound, footstep surface, ambience, door or object sound is needed, or levels or loudness feel wrong in the game.
 ---
 
 # Sound effects
 
-Stable Audio 3 (`medium` DiT + `same-l` decoder, MLX) is the sound-effect model; it runs through
-`~/workspace/projects/galley-v2/tools/sfx`. MOSS-SoundEffect v2 was tried and sounded worse.
-There is no music model in the workflow. Everything lives in `audio/`.
+## Where a sound comes from
+
+1. **A recorded library first:** ambiences, footsteps, weather, fire, animals, doors. The
+   sources and their licences are in [POSTMORTEM.md](../../../POSTMORTEM.md), "Sound sources".
+2. **Stable Audio 3 for gaps** (`medium` DiT + `same-l` decoder, MLX, through
+   `~/workspace/projects/galley-v2/tools/sfx`). MOSS-SoundEffect v2 sounds worse.
+3. **The user picks every take by ear** on a contact sheet with 3–5 takes per sound. Scripts
+   only reject takes (clipping, rumble on a bird call, tones); a pick by statistics gave a
+   crow call with a car in it.
+
+Ambience and music decide how a scene is judged: the painted harbour read as a real place
+only with music and a busy street recording playing. Give a new scene its ambience early.
+The title music is a Lyria 3.5 take (`audio/music/menu`, prompt and contact sheet there),
+played by `game/scripts/music.gd` on a Music bus. Locations have no music yet.
+
+Everything lives in `audio/`.
 
 **Taste:** dry sounds. No synthetic reverb on anything ("a church", "a barrel"); the courtyard
 is open to the sky. Spot effects end their prompt in "dry close-miked film sound effect, no

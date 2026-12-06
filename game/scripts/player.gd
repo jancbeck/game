@@ -23,6 +23,7 @@ const LEAN_PER_YAW_RATE := 0.012   # rad of lean into a turn per rad/s of yaw ra
 const MAX_LEAN := 0.07
 
 var nav                     # navigation.gd
+var crowd                   # crowd.gd, when the location has people: the walk goes around them
 var model := "player"       # characters/<model>/recipe.json; "" for the procedural figure
 var idle_clip := "idle"     # the clip played when standing: "stir" for a cook, "sleep" for a sleeper
 var talk_clip := "talk"     # the clip blended in while a line plays: "sit_talk" for a person at a desk
@@ -52,6 +53,7 @@ var _speed_ratio := 1.0     # distance covered this tick over SPEED * delta: 1 o
 # floor shadow (shaders/figure_shadow.gdshader); lights.gd feeds it the lamps near the figure
 var shadow_mat: ShaderMaterial
 var body_height := 1.7
+var size := 1.0            # a location may draw its figures larger (scene.json -> figure_scale); stride and speed grow with it
 var body_radius := 0.2
 
 # free cloth (characters/posefit.py): shape keys of the skirt or cloak, switched on with the clips
@@ -78,10 +80,11 @@ func _ready() -> void:
 		_size_shadow()
 
 
-## The floor shadow: a quad on the floor under the figure, depth-tested against the frame.
+## The shadow: a quad on the floor under the figure that marks the screen area figure_shadow.gdshader
+## works on; the shader draws the shadow on whatever surface the picture shows there.
 func _build_shadow() -> void:
 	var quad := QuadMesh.new()
-	quad.size = Vector2(4.4, 4.4)
+	quad.size = Vector2(14.0, 14.0)      # room for a long shadow of a low sun
 	quad.orientation = PlaneMesh.FACE_Y
 	var blob := MeshInstance3D.new()
 	blob.name = "FloorShadow"
@@ -160,10 +163,11 @@ func set_bounce(c: Color, fill: Color) -> void:
 
 ## Called by lights.gd every frame: the lamps (xyz, weight) whose light this figure blocks.
 func set_shadow_lamps(a: Vector4, b: Vector4, c: Vector4) -> void:
+	FigureLook.fit_shadow(shadow_mat)
 	shadow_mat.set_shader_parameter("foot", global_position)
 	shadow_mat.set_shader_parameter("pool_yaw", rotation.y)
-	shadow_mat.set_shader_parameter("body_height", body_height)
-	shadow_mat.set_shader_parameter("body_radius", body_radius)
+	shadow_mat.set_shader_parameter("body_height", body_height * size)
+	shadow_mat.set_shader_parameter("body_radius", body_radius * size)
 	shadow_mat.set_shader_parameter("lamp_a", a)
 	shadow_mat.set_shader_parameter("lamp_b", b)
 	shadow_mat.set_shader_parameter("lamp_c", c)
@@ -172,6 +176,8 @@ func set_shadow_lamps(a: Vector4, b: Vector4, c: Vector4) -> void:
 ## Walk the navmesh path to target; returns false when there is no path.
 func walk_to(target: Vector3) -> bool:
 	_path = nav.path(global_position, target)
+	if crowd != null:
+		_path = crowd.detour(_path)
 	_next = 1
 	walking = _path.size() >= 2
 	return walking
@@ -180,6 +186,21 @@ func walk_to(target: Vector3) -> bool:
 func stop() -> void:
 	walking = false
 	_path = PackedVector3Array()
+
+
+## Where the walk under way ends (the figure's own position when it stands).
+func goal() -> Vector3:
+	return _path[_path.size() - 1] if walking and not _path.is_empty() else global_position
+
+
+## How far the walk under way still goes from `from`, along the path.
+func path_left(from: Vector3) -> float:
+	if not walking or _next >= _path.size():
+		return 0.0
+	var left := from.distance_to(_path[_next])
+	for i in range(_next + 1, _path.size()):
+		left += _path[i].distance_to(_path[i - 1])
+	return left
 
 
 func face(point: Vector3) -> void:
@@ -196,7 +217,7 @@ func _physics_process(delta: float) -> void:
 	if not walking:
 		_animate(delta, false)
 		return
-	var budget := SPEED * delta
+	var budget := SPEED * size * delta
 	var moved := false
 	var start := global_position
 	while budget > 0.0 and _next < _path.size():
@@ -207,7 +228,7 @@ func _physics_process(delta: float) -> void:
 			var dir := Vector3(d.x, 0.0, d.z) / run
 			rotation.y = lerp_angle(rotation.y, atan2(-dir.x, -dir.z), minf(1.0, delta * TURN_RATE))
 		# horizontal speed on the ground; a near-vertical step (ladder) climbs at CLIMB
-		var cost := run if run > absf(d.y) * 0.3 else absf(d.y) * SPEED / CLIMB
+		var cost := run if run > absf(d.y) * 0.3 else absf(d.y) * SPEED * size / CLIMB
 		if cost <= budget:
 			global_position = target
 			budget -= cost
@@ -216,9 +237,15 @@ func _physics_process(delta: float) -> void:
 			global_position += d * (budget / cost)
 			budget = 0.0
 		moved = true
-	_speed_ratio = clampf(start.distance_to(global_position) / maxf(delta * SPEED, 0.0001), 0.35, 1.1)
+	if crowd != null:
+		global_position = crowd.player_step(start, global_position, delta)
+		var aside: Vector3 = global_position - start
+		moved = aside.length() > 0.1 * SPEED * size * delta
+		if moved and aside.length() > 0.001:
+			rotation.y = lerp_angle(rotation.y, atan2(-aside.x, -aside.z), minf(1.0, delta * TURN_RATE))
+	_speed_ratio = clampf(start.distance_to(global_position) / maxf(delta * SPEED * size, 0.0001), 0.35, 1.1)
 	_animate(delta, moved)
-	if _next >= _path.size():
+	if walking and _next >= _path.size():
 		walking = false
 		arrived.emit()
 

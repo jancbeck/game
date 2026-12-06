@@ -1,0 +1,7 @@
+Image 1 is a finished painting of a town square seen from above. Make a technical colour map of exactly this picture: the same framing, every outline in the same place to the pixel, nothing moved, nothing added. Flat colours with hard edges only: no shading, no texture, no outlines, no gradients. Fill the whole silhouette of each of these five things with its colour, as far as it is visible, including its thin parts:
+- the small chapel with its tiled roof, drum and dome, its door and steps: pure red (255,0,0)
+- the smithy: the open shed with its tiled roof, posts and chimney and the forge, anvil and tools inside it: pure green (0,255,0)
+- the plane tree with its trunk, its whole crown of leaves and the round stone bench at its foot: yellow (255,255,0)
+- the stone fountain with basin, pillar and bowl: cyan (0,255,255)
+- the shop: the two-storey house with the canvas awning at the right, with its tiled roof, the awning, its posts and the goods under it: magenta (255,0,255)
+Everything else is pure black (0,0,0): ground, the other houses, carts, barrels, crates, benches, washing lines and every other thing.

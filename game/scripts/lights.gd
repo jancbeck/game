@@ -20,14 +20,18 @@ const FILL_RADIUS_M := 2.4
 const FILL_GAIN := 1.0
 const FILL_MAX := 1.6
 const FILL_CHROMA := 0.55
+const STILL_EVERY := 4                  # frames between two light updates of a figure that stands still
 
 var lights: Array = []         # [{node, energy, pos, group, seed, curve}]
 var compositor
+var _frame := 0
+var sky := Vector4.ZERO        # the sun or moon for figure shadows: xyz where it stands (unit), w its irradiance (0 = none)
 
 
 func setup(data: SceneData, comp) -> void:
 	compositor = comp
 	FigureLook.apply_scene(data.scene.get("rain", true) == false)
+	FigureLook.use_picture(data.scene, comp.mat.get_shader_parameter("depth_m") if comp.mat else null)
 	var linked := 0
 	for i in data.scene.get("lights", []).size():
 		var l: Dictionary = data.scene.lights[i]
@@ -73,9 +77,13 @@ func update(t: float) -> void:
 
 
 ## Every figure gets the three lamps that light it most (xyz and the share of the floor's light each
-## gives), for the shadow it casts on the floor (figure_shadow.gdshader).
+## gives), for the shadow it casts on the floor (figure_shadow.gdshader). A figure that stands still
+## (crowd_figure.gd's `still`) gets them every STILL_EVERY frames, in turns.
 func _update_shadows() -> void:
+	_frame += 1
 	for fig in get_tree().get_nodes_in_group("figures"):
+		if fig.get("still") == true and (_frame + fig.get_instance_id()) % STILL_EVERY != 0:
+			continue
 		var centre: Vector3 = fig.global_position + Vector3(0.0, 0.9, 0.0)
 		var best: Array = []             # [[irradiance, position], ...] strongest first
 		var on_floor := Vector3.ZERO     # irradiance of the floor under the figure, per colour channel
@@ -106,6 +114,14 @@ func _update_shadows() -> void:
 				at -= 1
 			if at < 3:
 				best.insert(at, [irr, p])
+				if best.size() > 3:
+					best.pop_back()
+		if sky.w > 0.0:
+			var at := best.size()
+			while at > 0 and best[at - 1][0] < sky.w:
+				at -= 1
+			if at < 3:
+				best.insert(at, [sky.w, fig.global_position + Vector3(sky.x, sky.y, sky.z) * 60.0])
 				if best.size() > 3:
 					best.pop_back()
 		var total := AMBIENT_IRRADIANCE

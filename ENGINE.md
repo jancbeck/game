@@ -1,35 +1,39 @@
 # The engine: a template for pre-rendered RPGs
 
-This repository holds two things: an engine for pre-rendered, voiced, Disco Elysium-style
-games, and the garrison content built on it. This file separates the two, lists every feature
-the engine supports and how it is built, and describes how to start a new game from it. The
-learnings are in [POSTMORTEM.md](POSTMORTEM.md).
+This repository holds an engine for pre-rendered, voiced, Disco Elysium-style games and two
+sets of test content built on it: the rendered garrison and the painted harbour. This file
+separates engine from content, lists what the engine can do and how, and describes how to start
+a new scene or a new game. What worked and what failed is in [POSTMORTEM.md](POSTMORTEM.md);
+read it first.
 
-## The pipeline
+## Two ways to make a location
+
+Both end in the same game data: a picture in scene-linear light, a depth map, masks, a walk
+mesh, light layers and a `scene.json`. The runtime does not know which way made them.
 
 ```mermaid
 flowchart LR
-    subgraph content["Content (per game)"]
-        BR["Location brief"] --> PL["locations/&lt;name&gt;/<br/>plan, trace, layout, location"]
-        PR["scene/assets props<br/>scene/mats materials"]
-        CH["characters/&lt;id&gt;/<br/>portrait, voice design, lines, figure recipe"]
-        ST["game/data/story/*.ink<br/>game/data/*.json"]
-        AU["audio/ sound sources"]
+    subgraph rendered["Rendered location"]
+        PL["locations/&lt;name&gt;/<br/>plan, trace, layout, location"] --> BL["Blender build<br/>scene/build_scene.py"]
+        BL --> EX["Export steps (Cycles)<br/>layers, ids, wide, tiles, flipbooks, fire, walk"]
     end
-    subgraph engine["Engine (reused)"]
-        BL["Blender build<br/>scene/build_scene.py, kit, materials"]
-        EX["Export steps<br/>layers, ids, wide, tiles, flipbooks, fire, lut, walk"]
-        GD["Godot runtime<br/>game/scripts"]
-        TL["Tools<br/>game.py, gpu.py, release.py, character.py, ink.py"]
+    subgraph painted["Painted location"]
+        BO["Blockout<br/>concept-art/&lt;name&gt;/blockout"] --> GP["gpt-image<br/>base, hours, maps, upscale"]
+        GP --> AS["Recover and assemble<br/>painted_depth, painted_masks, harbour_assemble"]
+        BO --> AS
     end
-    PL --> BL
-    PR --> BL
-    BL --> EX --> GD
-    CH -->|"TTS, InfiniteTalk, MPFB"| GD
-    ST --> GD
-    AU --> GD
-    TL -.drives.-> BL & EX & GD
+    EX --> GD["game/locations/&lt;name&gt;/<br/>scene.json, assets"]
+    AS --> GD
+    CH["characters/&lt;id&gt;/"] -->|"TTS, InfiniteTalk, MPFB"| RT["Godot runtime<br/>game/scripts"]
+    ST["game/data/story/*.ink<br/>game/data/*.json"] --> RT
+    GD --> RT
 ```
+
+| | Rendered | Painted |
+|--|----------|---------|
+| Skills | `scene-build`, `game-export` | `painted-location` |
+| Geometry and picture | Agree by construction | Disagree; depth and walk map are estimates |
+| State | Reliable, slow to change | Experimental; fails in play (see the post-mortem) |
 
 ## Engine and content, file by file
 
@@ -37,19 +41,20 @@ flowchart LR
 
 | Area | Files |
 |------|-------|
-| Blender build | `scene/build_scene.py`, `kit.py`, `planlib.py`, `location.py`, `materials.py`, `mats/_scan.py`, `game_room.py`, `terrain.py` (still courtyard-specific; generalise it) |
+| Blender build | `scene/build_scene.py`, `kit.py`, `planlib.py`, `location.py`, `materials.py`, `mats/_scan.py`, `game_room.py`, `terrain.py` (still courtyard-specific) |
 | Export | `scene/export_game.py`, `game_frame.py`, `game_layers.py`, `game_views.py`, `game_walk.py`, `game_fire.py`, `game_flipbooks.py`, `bake_view_lut.py`, `anim.py`, `anim_crows.py` |
 | Generic props | `scene/assets/__init__.py`, `_fire.py`, `_lights.py`, `_tube.py`, `_sweep.py`, `human.py`, `crow.py`, `crow_flying.py`, `ground_mist.py`, `drips.py`, `grass_tuft.py`, `debris.py` |
+| Painted pipeline | `scripts/upscale_painting.py`, `relight_plates.py`, `plate_register.py`, `depth_model.py`, `painted_depth.py`, `painted_masks.py`, `painted_motion.py`, `occlusion_audit.py` |
 | Godot runtime | everything in `game/scripts/` and `game/shaders/`, `game/addons/inkgd` |
 | Tools | `scripts/game.py`, `gpu.py`, `release.py`, `ink.py`, `character.py`, `design_voice.py`, `make_character.py`, `walkcheck.py`, `fetch_textures.py`, `fetch_character_assets.py`, `compare.py` |
 | Process | `.claude/skills/` except `story-bible`, and `AGENTS.md` without its game sections |
 
 ### Content: replace these
 
-`locations/*`, the garrison props in `scene/assets/` (gallows, forge, kitchen, tower, ditch,
-shed and others), `characters/*`, `game/data/*` (story, npcs, items, journal, chapters,
-skills, archetypes, sounds), `audio/`, `ref/`, `.claude/skills/story-bible`, and the game
-sections of `AGENTS.md`.
+`locations/*`, the garrison props in `scene/assets/`, `characters/*`, `game/data/*`, `audio/`,
+`ref/`, `concept-art/*`, `build/*`, `.claude/skills/story-bible`, and the game sections of
+`AGENTS.md`. `scripts/harbour_assemble.py` is harbour content inside a script: its paths,
+lamp table and texts must move to a data file before a second painted location is built.
 
 ## Features and how each is built
 
@@ -57,117 +62,110 @@ sections of `AGENTS.md`.
 
 | Feature | How |
 |---------|-----|
-| Photoreal pre-rendered set | Blender builds the location from `plan.json` with procedural props and Poly Haven scan materials. Cycles renders it once, offline. |
-| Fixed orthographic camera per location | `trace.json`: elevation, yaw, metres per frame. Rooms use a steeper, squarer camera. |
-| Live light | The frame is split into light groups. Godot draws `base + Σ group × intensity`, with flicker curves ported from Blender (`curves.gd`, `anim.py`). |
-| Characters behind walls | The export writes a depth pass. Live figures, crows and rain are depth-tested against it. |
-| Zoom | A wide frame for zoom 0.5, the main frame at 1, and tiles at 2× per hotspot, streamed one layer per frame. |
-| Colour grading | AgX "Punchy" baked to a 3D LUT, plus the still's post: saturation, bloom, lift/gamma/gain, vignette. |
-| Weather | GPU rain particles with wind, gusts and depth-tested splashes. Wet surfaces come from the render. |
-| Animated elements | Flipbooks for smoke, fire and banners, rendered at their depth. Crows are live 3D with perch, idle and take-off. |
+| Pre-rendered set | Rendered: Cycles, once, offline. Painted: gpt-image over a blockout. |
+| Fixed orthographic camera per location | `camera` in scene.json. Rooms use a steeper, squarer camera. |
+| A picture larger than the screen | `camera.resolution` is the picture, `camera.screen` what shows at zoom 1; the view follows the figure and stops at the edges (`camera_rig.gd` `follow`). |
+| Live light | `base + Σ group × intensity`, with flicker curves ported from Blender (`curves.gd`, `anim.py`). |
+| Time of day | Painted locations only: plates per hour, mixed (`layers.daylight`, `compositor.gd`). Lamps come on by the hour. |
+| Characters behind walls | Live figures, crows and rain are depth-tested against the picture's depth. |
+| Zoom | Rendered: a wide frame for 0.5 and tiles at 2x per hotspot. Painted: plates at twice the size. |
+| Colour grading | AgX "Punchy" baked to a 3D LUT, plus saturation, bloom, lift/gamma/gain, vignette, and an optional focus that darkens away from the figure. |
+| Weather | GPU rain particles with wind, gusts and depth-tested splashes. |
+| Animated elements | Flipbooks for smoke, fire and banners. Live 3D crows. Video-model clips that replace a painted object (`layers.motion`). |
 | Interiors | A location with `"kind": "room"`: cutaway walls, an invisible ceiling, point lights only, no rain, a room tone. |
 
 ### People
 
 | Feature | How |
 |---------|-----|
-| 3D figure | MPFB human plus CMU motion capture (`make_character.py`, `characters/<id>/recipe.json`). AnimationTree blends idle, walk and talk; the walk follows ground speed. |
-| Figure look | `figure.gdshader`: matte wool, skin wrap, sky rim, white balance against fire light, lamp knee, baked occlusion, a floor shadow from three lamps. |
-| Talking portrait | A gpt-image portrait framed on the face. InfiniteTalk on RunPod turns each line into a clip, shown as frames in the dialogue column, with a listening loop between lines. |
-| Voice | Designed from a text description (Qwen3-TTS VoiceDesign) or cloned. A 15–18 s reference voices every line through `tools/say`. |
-| One command per person | `scripts/character.py <id> voice pick clips game` renders, picks, makes clips and writes the game data from `character.json`. |
+| 3D figure | MPFB human plus CMU motion capture (`make_character.py`, `characters/<id>/recipe.json`). AnimationTree blends idle, walk and talk. |
+| Figure look | `figure.gdshader`. Photoreal by default; `layers.figure_style: "painted"` gives a contour, three tones and brush texture. |
+| Figure shadow | Rendered: a capsule on the floor from three lamps. Painted: on the surface rebuilt from the depth, also from sun or moon. Neither tests for things between surface and light. |
+| Crowd | `data/crowd.json`: standers with tasks, routines, lanes (`crowd.gd`, `crowd_pose.gd`, `crowd_props.gd`). |
+| Talking portrait | A gpt-image portrait framed on the face; InfiniteTalk turns each line into a clip; a listening loop between lines. |
+| Voice | Designed from a text description (Qwen3-TTS VoiceDesign) or cloned; every line through `tools/say`. |
+| One command per person | `scripts/character.py <id> voice pick clips game`. |
 
 ### Play
 
 | Feature | How |
 |---------|-----|
-| Click to walk | Navmesh baked from the exported walk mesh plus stair links. Footsteps by surface. |
-| Hotspots | An id mask from the render. Hover glows and Tab outlines everything. Look texts come from Ink knots `look_<id>`. |
+| Click to walk | Navmesh baked from the walk mesh plus stair links. Footsteps by surface. |
+| Hotspots | An id mask. Hover glows, Tab outlines everything. Look texts are Ink knots `look_<id>`. |
 | Doors and locations | Portals within a location; exits to other locations with a fade and an autosave. |
 | Dialogue | Ink through inkgd. Tags for speaker, voice line, skill line, check and journal; externals for items, flags, rolls and chapter end. |
-| Skills and checks | Six skills from JSON. Passive checks speak as inner voices. White checks can be retried; red checks are one try only. Dice are seeded by game seed, check and attempt, so a loaded save never rerolls. |
-| Character creation | Archetypes or a custom spread of points. |
-| Journal, inventory, character sheet | `journal.gd`, `inventory.gd`, `sheet_ui.gd`, fed by Ink tags and externals. |
+| Skills and checks | Six skills from JSON. Passive checks speak as inner voices. White checks can be retried, red checks not. Dice are seeded, so a loaded save never rerolls. |
+| Character creation, journal, inventory, sheet | `archetypes.gd`, `journal.gd`, `inventory.gd`, `sheet_ui.gd`. |
 | Chapters | `end_chapter("<id>")`: a card, then a page of the player's choices and rolls. |
-| Saves | Slots, quick save, autosave on location change. Ink state, skills, rolls and journal. |
-| Menus and settings | Title, pause, load and save, settings for volumes, text speed, auto-advance and fullscreen. |
-| Controller | Xbox pad through InputMap actions: stick walks, D-pad selects the nearest interactable, A/B/X/Y and shoulders. |
-| Audio | Ambience bus with a zoom low-pass, a fire loop at the hearth, voices duck the ambience, no reverb. |
+| Saves | Slots, quick save, autosave on location change. |
+| Menus and settings | Title, pause, load and save; volumes, text speed, auto-advance, fullscreen. |
+| Controller | Xbox pad through InputMap actions. |
+| Audio | Ambience bus with a zoom low-pass, a fire loop, voices duck the ambience, no reverb. Title music on its own bus (`music.gd`). Locations have no music or street ambience yet. |
 
 ### Tooling
 
 | Feature | How |
 |---------|-----|
-| Render tiers | `game.py check` (no GPU), `preview` (EEVEE), `draft` (low samples), `final` (Cycles). Only stale steps re-run, by content hash. |
-| GPU queue | `gpu.py run` serialises every GPU job and logs timings. |
-| Automatic checks | Smoke test, systems test on a fixture story, a scripted playthrough, menu/UI/character screenshot runs, walkability check without rendering. |
-| Release | `release.py`: ASTC HDR compressed textures, one `.pck`, a Mac app, and a check that runs inside the exported app. |
+| Render tiers | `game.py check` (no GPU), `preview`, `draft`, `final`. Only stale steps re-run. |
+| GPU queue | `gpu.py run` runs every GPU job alone and logs timings. |
+| Automatic checks | Smoke test, systems test, a scripted playthrough, a crowd simulation, menu/UI/character screenshot runs, walkability and occlusion checks without the game. |
+| QA pass for painted locations | `scripts/painted_qa.py`: truth checks against the object map, the figure photographed on every probe, an outside reviewer's verdicts. Runs after every assemble; `game.py check` needs it finished. |
+| Release | `release.py`: compressed textures, one `.pck`, a Mac app, a check inside the exported app. Its outputs (`game/release`, `dist`) are not kept; build them when needed. |
 
-## Features a Disco Elysium-scale game still needs
+## What the engine still needs
 
-The engine does not have these yet.
-
-**Rendering and camera**
+**Picture and camera**
 - A fixed internal render resolution with upscaling, so 5K screens run at 60 fps.
-- A camera that pans across a frame larger than the screen, with edge regions.
-- Figure shadows from the skinned mesh, blocked by proxy geometry.
-- A screen-space outline for live figures and items.
-- Time of day and weather states as alternative light-group sets of one render.
-- Visual regression: golden screenshots per location with a diff threshold.
+- Figure shadows that stop at things between surface and light.
+- Lamp light at the plates' resolution for painted locations.
+- Time of day for rendered locations.
+- Golden screenshots per location with a diff threshold.
+- A painted location defined by data, not by a script per location.
 
 **Characters**
-- NPCs that walk routes and schedules, change position with story state, and say ambient barks.
-- Story-driven world changes: props and hotspots that appear or vanish by Ink variable.
-- A local talking-head model, so lines can be re-voiced without a cloud cost per clip.
-- Better figures: a retarget with a corrected rest pose, cloth, and hand scale checks.
+- NPCs that change position with story state and say ambient barks.
+- Props and hotspots that appear or vanish by Ink variable.
+- A local talking-head model.
+- Better photoreal figures: corrected rest pose, cloth, hand scale.
 
 **Role-playing systems**
-- A thought cabinet: thoughts found in dialogue, researched over time, with effects on skills.
-- Health and morale as two damage tracks, with consumables.
-- Experience, skill points on level-up, and retrying a white check after a skill rises.
-- Clothing and items that change skill values.
-- A clock: time passes with actions, and events and people depend on it.
-- A map of discovered locations, with travel between them.
-- A full dialogue log to scroll back.
-- More voices per skill, including a location voice (like Shivers) triggered by place.
+- A thought cabinet, health and morale, experience and level-up, clothing that changes skills,
+  a clock that events depend on, a map with travel, a dialogue log, a location voice.
 
 **Production**
-- Localisation: every line keyed, text tables per language.
-- Accessibility: text size, contrast, subtitles for every voice and sound cue.
-- Music: a system for stems and stingers (there is no music model in the workflow).
-- A dialogue editor view or a graph export of the Ink story for review.
-- A bug log and a QA checklist run every round.
+- Ambience and music per location, with stems and stingers.
+- Localisation, accessibility, a graph export of the Ink story.
+- A bug log and a QA pass at the target screen every round.
 
-## Starting a new game from this template
+## Starting a new scene
 
-1. **Copy the engine.** Make a new repository with the engine files from the table above.
-   Delete the content, keep one small test location and one test character so every check
-   still runs.
-2. **Write the briefs before any build.**
-   - A world and story outline (the new `story-bible` skill).
-   - Art direction: time, weather, palette, references, and the consistency rules.
-   - One brief per location: function of every building or room, the camera, the walk routes,
-     the exits, what must be readable at the main camera.
-   - One brief per character: role, look, voice description.
-3. **Set the targets.** The target machine and screen, frame rate, and quality bar for each area
-   (look, motion, sound).
-4. **Build in rounds.**
-   - The coordinator splits work by file ownership and briefs fresh agents with the skills.
-   - A QA agent runs the checklist at the target resolution and files bugs.
-   - You approve art direction, character art and audio.
-5. **Point Claude at it with references.** A reference image for a location or a character, plus
-   its brief, is enough input. The pipeline turns it into a location or a speaking person.
+1. Read [POSTMORTEM.md](POSTMORTEM.md), "Rules for the next scene" and "Open question".
+2. Agree the method with the user: rendered, painted with the simple-scene rules, or one of
+   the untried foundations.
+3. Write the brief: function of every building, camera, walk routes, exits, what must be
+   readable. The user approves it.
+4. Build one screen. Add sound early. Record a walk through every zone and look at it.
+5. The user plays it. Grow the scene only when it plays without a defect.
 
-## Splitting the skills for reuse
+## Starting a new game
+
+1. Copy the engine files of the table above. Keep one small test location and one test
+   character so every check still runs.
+2. Write the world and story outline (a new `story-bible` skill), the art direction, and one
+   brief per location and per character.
+3. Set the target machine, screen and frame rate, and measure there from the first round.
+4. Build in rounds: the coordinator splits work by file ownership, a separate reviewer looks
+   at the game, the user approves art direction, character art and audio.
+
+## The skills
 
 | Skill | Reuse |
 |-------|-------|
-| `agent-workflow` | As is. Add the QA agent, the bug log and the acceptance checklist. |
-| `scene-build` | Keep the generic parts: locations, rooms, props, materials, look. Move the courtyard facts to the game's own notes. |
+| `agent-workflow` | As is. |
+| `scene-build` | The generic parts: locations, rooms, props, materials, look. The courtyard facts are content. |
 | `game-export` | As is. |
+| `painted-location` | As is; it holds the verdict and the rules for a next painted scene. |
 | `godot-runtime` | As is. |
 | `npc-pipeline` | As is. |
-| `sound-effects` | Rewrite: library first, generation for gaps, you pick on a contact sheet. |
+| `sound-effects` | Library first, generation for gaps, the user picks on a contact sheet. |
 | `story-bible` | New per game. |
-| New: `location-brief` | How to write and approve a location brief before building. |
-| New: `qa-pass` | The acceptance checklist, golden screenshots, performance at the target screen, bug filing. |

@@ -16,6 +16,14 @@ Windowed runs need the sandbox disabled; run those that measure or screenshot th
 `scripts/gpu.py run`. When you start the game for the user, stop it afterwards: a running game
 keeps the Mac busy and plays audio in the background.
 
+Recordings (`--write-movie shots/<name>/f.png --fixed-fps 24`) go under `game/shots/`. The
+folder must exist before the run, and 300 frames take 2–3 minutes. `game/shots/.gdignore`
+keeps Godot from importing the frames; delete a recording once it has been looked at.
+
+A painted location (the harbour) uses the same runtime with more layers: plates per hour, a
+view that follows the figure, clips of moving things, a crowd, figures in a painted style.
+Those layers, their flags and `--crowd-check` are in the `painted-location` skill.
+
 ## How the frame is drawn
 
 `game/config.json` names the data (`data/scene.json`, `data/sounds.json`); `main.gd` wires the
@@ -138,6 +146,7 @@ The save made at the card loads to the card; the title's Continue is disabled fo
 | `--npc-check` | Talks to the first person, saves screenshots |
 | `--perf-check` | Loads four tiles and zooms onto each, for `logs/perf.csv` |
 | `--playthrough-check` | The whole quest from New game to the chapter card through real clicks, doors and portals; screenshots in `game/shots/playthrough/` (also headless, 4× speed, inside `game.py check`) |
+| `--qa-shots=<probes.json>` | The figure on every probe of a painted location's QA pass, one frame each into `game/shots/qa/` (`scripts/painted_qa.py`) |
 | `--release-check` | Used by `release.py check` in the exported app; `--shots-dir=<abs>` |
 | `--menu-check` | Screenshots of title, new game, settings, load, pause, save (scratch saves) |
 | `--ui-check` | Satchel, F1 quest panel, pad selection, a pad-highlighted dialogue, the character sheet, the journal, a conversation of skill voices and check options (screenshots) |

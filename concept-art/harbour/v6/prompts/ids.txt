@@ -1,0 +1,14 @@
+Image 1 is a finished painting of a harbour square seen from above. Make a technical colour map of exactly this picture: the same framing, every outline in the same place to the pixel, nothing moved, nothing added. Flat colours with hard edges only: no shading, no texture, no outlines, no gradients. Fill the whole silhouette of each of these twelve things with its colour, as far as it is visible, including its thin parts:
+- the well with its tiled roof: pure red (255,0,0)
+- the wooden crane on the quay with its jib, rope and hanging load: pure green (0,255,0)
+- the stone water trough with its post: yellow (255,255,0)
+- the ship nearer to the bottom of the picture, with hull, mast, yard, rigging and gangplank: cyan (0,255,255)
+- the ship farther up, moored at the mole, with hull, mast, yard, rigging and gangplank: magenta (255,0,255)
+- the fish stall under the pale tarpaulin next to the tavern, with its tables: orange (255,128,0)
+- the two market stalls with cloth roofs at the lower left, with their baskets and goods: violet (128,0,255)
+- the tavern building at the right with its tiled roof, chimney, striped awning and the benches under it: pure blue (0,0,255)
+- the large hall at the left with its tiled roof, battlements, arcade, banner and outside stair: white (255,255,255)
+- the stone beacon pier at the end of the mole with its iron fire basket: dark green (0,128,0)
+- the two-wheeled cart loaded with sacks in the middle of the square: mid grey (128,128,128)
+- the wooden racks with fishing nets hung on them by the sea wall: pink (255,128,192)
+Everything else is pure black (0,0,0): ground, water, walls, the round tower, the shed, barrels, crates, jars, the small handcart, the washing line and every other thing.

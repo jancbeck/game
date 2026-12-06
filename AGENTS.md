@@ -5,10 +5,14 @@ Cycles and played in Godot 4.7 as pre-rendered locations with live characters, l
 sound on top. The long-term goal is a story-driven RPG of Disco Elysium scale and immersion
 (10–20 hours): characters, dialogue and choices matter more than new tech.
 
+The repository is a workbench for experiments, not a game in production. It holds two test
+builds on one engine: the rendered garrison described here, and a painted harbour
+(`painted-location` skill). Before planning a new scene, read [POSTMORTEM.md](POSTMORTEM.md):
+it compares both methods and gives the rules for the next scene.
+
 This file holds the goal, the art direction, the rules and how to work. [ENGINE.md](ENGINE.md)
-separates the reusable engine from the garrison content; [POSTMORTEM.md](POSTMORTEM.md) holds
-the learnings of the proof of concept. Everything about *how
-to do a task* is in a project skill (`.claude/skills/`, table at the end).
+separates the reusable engine from the content. Everything about *how to do a task* is in a
+project skill (`.claude/skills/`, table at the end).
 
 ## The game
 
@@ -21,8 +25,9 @@ to do a task* is in a project skill (`.claude/skills/`, table at the end).
   Six skills (`game/data/skills.json`) speak as inner voices (passive checks), gate responses
   with white and red dice checks, and fill a journal; C opens the character sheet, J the journal.
   The Ink tags and externals are in `npc-pipeline`.
-- **Locations.** One folder per place in `locations/<name>/`. Today: the courtyard, and the
-  cookhouse interior. Later: a village, a mine, a river port.
+- **Locations.** Rendered: the courtyard, the cookhouse and the commander's tower, one folder
+  per place in `locations/<name>/`. Painted: the harbour, a test scene with a day cycle, a
+  crowd and a picture two screens tall (`concept-art/harbour`, `game/locations/harbour`).
 - **Input.** Mouse, and an Xbox controller (left stick walks, the D-pad cycles interactables).
 
 ## What the place is
@@ -71,7 +76,9 @@ read at the main camera count as missing.
   The courtyard is open to the sky. At most a 0.3 s soft ambience 18 dB under a voice.
 - **Portraits close on the face**: head and a little shoulder, the face filling the square.
 - **No click marker** or other UI where the player clicked; a period cursor is fine.
-- Sound effects come from Stable Audio 3. There is no music model in the workflow.
+- Sound comes from recorded libraries first and from Stable Audio 3 for gaps. The user picks
+  every take by ear; scripts only reject. The title music is a Lyria take the user chose
+  (`audio/music/menu`).
 
 ## How the user wants to work
 
@@ -83,6 +90,12 @@ read at the main camera count as missing.
 - Final Cycles renders (up to 2 h) run only when the user says so, overnight. Use preview and
   draft tiers while working.
 - Log estimate against actual time in `timings.csv`.
+- Look at the game before reporting: record the place and read the frames at full size. A
+  passing check is not a result.
+- When a second fix of the same kind only moves the defect, stop and propose another
+  foundation.
+- Keep the workspace small: no archive of old versions, one raw take per generated clip, no
+  new all-caps files in the repository root.
 - Commits are signed (Secretive, Secure Enclave). If signing fails with "agent refused
   operation", the Mac is locked: ask the user to unlock it. No attribution lines. Never push.
 
@@ -105,10 +118,11 @@ goes through `scripts/gpu.py run`.
 | `agent-workflow` | Running a round: worktrees, briefs, GPU queue, render tiers, hand-back, merge, commit |
 | `scene-build` | The Blender scene: locations, plan, props, materials, terrain, look, previews, videos |
 | `game-export` | Blender → Godot export steps, `game.py` tiers and stale steps, the data contract |
+| `painted-location` | A location from a painting: the pipeline, the harbour's verdict, the rules for a next painted scene |
 | `godot-runtime` | The Godot game code: modules, debug keys and flags, checks, performance |
 | `story-bible` | The world, people, arc, tone, inner voices and writing rules; read before writing any line |
 | `npc-pipeline` | A new character: portrait, designed or cloned voice, lines, talking clips, dialogue |
-| `sound-effects` | Stable Audio 3 sound effects, footsteps, normalisation, `sounds.json` |
+| `sound-effects` | Sound sources, Stable Audio 3 effects, footsteps, normalisation, `sounds.json` |
 
 ## Stack
 

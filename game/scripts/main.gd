@@ -10,6 +10,7 @@
 ##   flipbooks.gd     flames, smoke, mist
 ##   rain.gd          rain drops as GPU particles, splashes where they land
 ##   crows.gd         perched and flying crows
+##   crowd.gd         the standing, working and passing people of a location with a crowd.json
 ##   navigation.gd    navmesh from walk.glb, surfaces, links, exits, portals
 ##   portals.gd       doors the figure goes through
 ##   interaction.gd   hover, clicks, outline, interactions, exits
@@ -38,6 +39,7 @@ const Settings := preload("res://scripts/settings.gd")
 const Saves := preload("res://scripts/saves.gd")
 const Music := preload("res://scripts/music.gd")
 const MenuUI := preload("res://scripts/menu_ui.gd")
+const FigureLook := preload("res://scripts/figure_look.gd")
 
 const AMBIENT := Color(0.50, 0.56, 0.74)
 const AMBIENT_ENERGY := 2.0
@@ -56,7 +58,10 @@ var compositor
 var lights
 var flipbooks
 var rain
+var environment: Environment
+var sky_light: DirectionalLight3D
 var crows
+var crowd                         # crowd.gd: the location's people, when it has a crowd.json
 var nav
 var portals
 var overlay
@@ -82,6 +87,7 @@ var chapter                    # chapter_ui.gd: the card and the page of choices
 var pad
 var clock := 0.0
 var paused_clock := false
+var _followed := false            # the view has been put on the figure once
 
 
 func _ready() -> void:
@@ -92,6 +98,7 @@ func _ready() -> void:
 	var pending := Session.take_pending()
 	var show_title := MenuUI.wanted(pending)
 	data = SceneData.new(pending.get("location", ""))
+	FigureLook.use_location(data.scene)
 	session = Session.new()
 	session.name = "Session"
 	add_child(session)
@@ -124,6 +131,8 @@ func _ready() -> void:
 	_spawn_player()
 	crows = _module("crows", "Crows")
 	crows.setup(data, player, data.config.get("crows", {}), data.config.get("audio", {}))
+	crowd = _module("crowd", "Crowd")
+	crowd.setup(self, data, nav, player)
 	rain = _module("rain", "Rain")
 	rain.setup(rig, compositor, data.config.get("rain", {}))
 	overlay = _module("debug_overlay", "Overlay")
@@ -190,6 +199,10 @@ func _ready() -> void:
 		add_child(preload("res://scripts/snap.gd").new())
 	elif Array(OS.get_cmdline_user_args()).any(func(a): return a.begins_with("--npc-check")):
 		add_child(preload("res://scripts/npc_check.gd").new())
+	elif Array(OS.get_cmdline_user_args()).any(func(a): return a.begins_with("--qa-shots=")):
+		add_child(preload("res://scripts/qa_shots.gd").new())
+	elif "--place-check" in OS.get_cmdline_user_args():
+		add_child(preload("res://scripts/place_check.gd").new())
 	elif "--perf-check" in OS.get_cmdline_user_args():
 		add_child(preload("res://scripts/perf_check.gd").new())
 	elif "--ui-check" in OS.get_cmdline_user_args():
@@ -204,6 +217,12 @@ func _ready() -> void:
 		preload("res://scripts/playthrough_check.gd").start(get_tree(), "playthrough")
 	elif "--release-check" in OS.get_cmdline_user_args():
 		preload("res://scripts/playthrough_check.gd").start(get_tree(), "locations")
+	for arg in OS.get_cmdline_user_args():
+		# --walk-to=<hotspot id>: the figure walks to that object's stand point (for clips)
+		if arg.begins_with("--walk-to="):
+			for h in data.hotspots:
+				if h.id == arg.substr(10):
+					get_tree().create_timer(1.5).timeout.connect(player.walk_to.bind(Vector3(h.stand[0], h.stand[1], h.stand[2])))
 	_log_startup.call_deferred()
 
 
@@ -262,6 +281,7 @@ func _setup_environment() -> void:
 	# linear, scaled down so nothing clips before the view transform (view.gd scales it back)
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	env.tonemap_exposure = 1.0 / view.PRESCALE
+	environment = env
 	var we := WorldEnvironment.new()
 	we.environment = env
 	world.add_child(we)
@@ -271,6 +291,7 @@ func _setup_environment() -> void:
 	moon.light_color = Color(m.color[0], m.color[1], m.color[2])
 	moon.light_energy = 0.0 if interior else 0.12
 	var d := SceneData.v3(amb.moon_direction)
+	sky_light = moon
 	world.add_child(moon)
 	moon.look_at_from_position(Vector3.ZERO, d, Vector3.UP if absf(d.y) < 0.99 else Vector3.FORWARD)
 
@@ -383,7 +404,10 @@ func _spawn_player() -> void:
 	player.name = "Player"
 	player.nav = nav
 	world.add_child(player)
-	player.global_position = START
+	player.size = float(data.scene.get("figure_scale", 1.0))
+	player.scale = Vector3.ONE * player.size
+	var start = data.scene.get("walk", {}).get("start")
+	player.global_position = SceneData.v3(start) if start else START
 
 
 # ---------- per frame ----------
@@ -392,10 +416,14 @@ func _process(delta: float) -> void:
 	if not paused_clock:
 		clock += delta
 	var t := clock
+	rig.follow(rig.frame_px_of(player.global_position + Vector3(0.0, 0.9 * player.size, 0.0)), not _followed)
+	_followed = true
 	rig.update(delta)
 	var vr: Rect2 = rig.view_rect()
 	compositor.set_view(vr, Vector2(view.sv.size), rig.zoom)
 	compositor.update(t)
+	_apply_daylight()
+	view.set_focus(rig.frame_to_screen(rig.frame_px_of(player.global_position + Vector3(0.0, 0.9 * player.size, 0.0))) / rig.screen)
 	flipbooks.set_view(vr, rig.frame, compositor.tile.get("rect", Rect2()), compositor.tile_mix)
 	lights.update(t)
 	flipbooks.update(t)
@@ -456,8 +484,30 @@ func _unhandled_input(event: InputEvent) -> void:
 				quest_panel.visible = overlay.visible
 			KEY_F2:
 				set_rain(not rain.visible)
+			KEY_F6:
+				if not compositor.daylight.is_empty():
+					compositor.set_hour(compositor.hour + (-1.0 if event.shift_pressed else 1.0), false)
 			KEY_SHIFT:
 				interaction.update_hover(get_viewport().get_mouse_position())
+
+
+## In a location with daylight the hour sets the light on the figures: the sky fill and the sun or moon.
+func _apply_daylight() -> void:
+	if compositor.daylight.is_empty():
+		return
+	var d: Dictionary = compositor.day
+	environment.ambient_light_color = Color(d.ambient.x, d.ambient.y, d.ambient.z)
+	environment.ambient_light_energy = d.ambient_energy
+	sky_light.light_color = Color(d.sun.x, d.sun.y, d.sun.z)
+	sky_light.light_energy = d.sun_energy
+	var from: Vector3 = d.sun_from
+	sky_light.look_at_from_position(Vector3.ZERO, -from, Vector3.UP if absf(from.normalized().y) < 0.99 else Vector3.FORWARD)
+	var n := from.normalized()
+	lights.sky = Vector4(n.x, n.y, n.z, float(d.shadow) * 1.6)   # the figures' shadows fall as the painted ones do
+	if FigureLook.style == "painted":
+		var cm: ShaderMaterial = compositor.mat
+		FigureLook.set_plates(cm.get_shader_parameter("day_a"), cm.get_shader_parameter("day_b"),
+			float(cm.get_shader_parameter("day_mix")), d.ambient * float(d.ambient_energy))
 
 
 func set_rain(on: bool) -> void:
