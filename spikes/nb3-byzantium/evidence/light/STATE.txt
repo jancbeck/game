@@ -1,0 +1,5 @@
+Track LIGHT, paused.
+Done: light.py written (steps body, on, sheet, build, comp, retarget). Places chosen: lantern right of the inn's upper door (crop 640,400 640x512), brazier against the stair wall with a puddle in front (crop 1040,800 640x512, solid_box [-4.9,-3.9,1.5,2.4,1.1]).
+In flight at pause: `python3 light.py body` (2 calls: lite_lamp_body, lite_brazier_body), then a local check picture.
+Next: look at out/lite_*_body_0.*, then `light.py on` (2 calls), `light.py sheet` (1 call), `light.py build`, `light.py comp`, look at evidence/light/*, write notes.md.
+page/anim/anim.json is still untouched.
