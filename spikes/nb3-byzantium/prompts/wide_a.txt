@@ -1,0 +1,12 @@
+Image 1 is a plain 3D blockout of one screen of a point-and-click adventure game: a harbour quay in Constantinople in the year 542, seen from above in a parallel (orthographic) projection that looks down at about 38 degrees. Image 2 is the finished painting of the screen directly to the LEFT of this one, in the same world. Paint the finished background painting of image 1, over exactly its geometry, in exactly the style, palette, brush work, paving and level of detail of image 2, so that the two paintings can be laid side by side: the right edge of image 2 meets the left edge of your painting. The large building at the left of image 1 is the same building whose corner shows at the right edge of image 2; continue it.
+
+What the shapes are:
+SCENE
+
+Geometry is fixed. Every building, roof edge, wall corner, the quay edge, the boat, the bollards, the beacon and the crates keep exactly the position, size, outline and proportion they have in the blockout. Vertical edges stay upright. The camera and the framing do not change. Paint detail only on and inside these shapes. Add no new object on the open ground.
+
+Style: an expressive hand-painted game background in gouache and oil, with a hierarchy of brush sizes. Walls, roofs, paving and water are laid in with a few long, wide, confident strokes and stay calm; small things are drawn with a fine brush and crisp marks. Colour is pushed a little beyond the real one: warm ochre and rose plaster, deep terracotta roofs, cool grey-violet stone. Lived-in and weathered.
+
+Light: there is no sun and no direction of light at all. The whole scene is in flat, even, shadowless ambient daylight, like a colour chart of the place. Nothing casts a shadow onto the ground, onto a wall or onto the water. The only darkening allowed is a faint soft contact line where an object touches the ground. Every wall has the same brightness whichever way it faces. No lamp is lit and no fire burns.
+
+No people, no animals, no smoke, no text, no signature, no border. The painting fills the whole frame.

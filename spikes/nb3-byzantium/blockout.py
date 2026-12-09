@@ -336,6 +336,13 @@ def suns(zcam):
     return out
 
 
+def faces_json():
+    """Every face of the box model as [layer name, [[x, y, z], ...]], so that the page can lay
+    shadows for any sun by itself. The ground plane and its steps are layer "plate"."""
+    lay = {o["id"]: o["layer"] for o in OBJECTS.values()}
+    return [[lay[i], [[round(c, 3) for c in p] for p in pts]] for i, _, pts in FACES]
+
+
 def main():
     GEO.mkdir(parents=True, exist_ok=True)
     build()
@@ -350,7 +357,8 @@ def main():
     Image.fromarray(np.dstack([v >> 8, v & 255, np.zeros_like(v)]).astype(np.uint8)).save(GEO / "depth.png")
     scene = {"size": [W, H], "camera": {"elev_deg": 38, "yaw_deg": 11, "px_per_m": PX_PER_M,
                                         "sx0": SX0, "su0": SU0, "depth_near": DEPTH_NEAR, "depth_far": DEPTH_FAR},
-             "objects": OBJECTS, "zones": zones(), "links": LINKS, "suns": suns(zbuf[::SS, ::SS])}
+             "objects": OBJECTS, "zones": zones(), "links": LINKS, "suns": suns(zbuf[::SS, ::SS]),
+             "faces": faces_json()}
     (GEO / "scene.json").write_text(json.dumps(scene, indent=1))
     # a view with every object in its own colour, for looking at
     pal = np.array([[0, 0, 0]] + [[(37 * k) % 200 + 55, (91 * k) % 200 + 55, (53 * k) % 200 + 55] for k in range(1, 40)], np.uint8)

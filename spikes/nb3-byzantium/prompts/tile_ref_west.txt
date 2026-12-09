@@ -1,0 +1,1 @@
+Image N is the finished screen directly to the WEST. Its right edge is the left edge of this screen: whatever reaches its right edge (roof lines, eaves, wall tops, kerbs, paving courses, the quay edge, the waterline, ripples) continues in this screen at the same height, with the same colour and the same line weight.

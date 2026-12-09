@@ -1,0 +1,1 @@
+Image N is the finished screen directly to the NORTH. Its bottom edge is the top edge of this screen: whatever reaches its bottom edge (wall edges, posts, kerbs, paving joints, pier planks, the quay edge) continues downward in this screen at the same place, with the same colour and the same line weight.

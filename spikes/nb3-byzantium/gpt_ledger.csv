@@ -1,0 +1,8 @@
+name,model,size,quality,seconds,usd,finish,tokens_in_text,tokens_in_image,tokens_out
+fig_front,gpt-image-2.6-sunburst,1152x1536,high,33.0,0.082,ok,349,1508,1629
+dusk_3,gpt-image-2.6-sunburst,2560x1440,high,36.0,0.0899,ok,213,1508,1843
+flat,gpt-image-2.6-sunburst,2560x1440,high,36.8,0.09,ok,232,1508,1843
+dusk_2,gpt-image-2.6-sunburst,2560x1440,high,37.0,0.0899,ok,213,1508,1843
+zoom_inn,gpt-image-2.6-sunburst,2560x1440,high,37.0,0.0896,ok,433,1372,1843
+dusk_1,gpt-image-2.6-sunburst,2560x1440,high,39.2,0.0899,ok,213,1508,1843
+paint_first,gpt-image-2.6-sunburst,2560x1440,high,47.9,0.0772,ok,698,0,1843

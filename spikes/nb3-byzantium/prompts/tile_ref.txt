@@ -1,0 +1,3 @@
+
+NEIGHBOURS
+The district is painted screen by screen. This screen is image 1. The other images are finished screens that touch it and are not part of it:
