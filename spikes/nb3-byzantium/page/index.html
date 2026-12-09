@@ -3,12 +3,14 @@
 <head>
 <meta charset="utf-8">
 <title>Inn corner: occlusion test</title>
+<meta name="claude:search" content="A test page for a point-and-click adventure background: a painted inn corner of a harbour square seen from above. Click to make a small figure walk; it is hidden behind houses, posts, a tree and a fountain, climbs a stair and casts a shadow. Keys switch the occlusion method, the time of day and overlays.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
   html, body { margin: 0; height: 100%; background: #14110e; color: #d8cfbf; font: 13px/1.4 ui-monospace, Menlo, monospace; overflow: hidden; }
-  #stage { position: absolute; inset: 0 0 34px 0; overflow: hidden; }
+  body { display: flex; flex-direction: column; }
+  #stage { position: relative; flex: 1; min-height: 0; overflow: hidden; }
   canvas { position: absolute; left: 0; top: 0; transform-origin: 0 0; cursor: crosshair; image-rendering: auto; }
-  #bar { position: absolute; left: 0; right: 0; bottom: 0; height: 34px; display: flex; gap: 14px; align-items: center; padding: 0 12px; background: #201b16; white-space: nowrap; overflow: hidden; }
+  #bar { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; padding: 7px 12px; background: #201b16; white-space: nowrap; }
   #bar b { color: #f0c36a; font-weight: 600; }
   kbd { background: #3a3128; border-radius: 3px; padding: 0 5px; }
 </style>

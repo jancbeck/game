@@ -1,8 +1,9 @@
 # Nano Banana 3 spike: the inn corner in Byzantium
 
-Date: 2026-12-09. Model: `gemini-nano-banana-3` over the public Gemini API. 76 calls,
-7.87 USD (`ledger.csv`). The spike stopped when the API account ran out of prepaid credit
-(HTTP 402), so some tests did not run. They are listed in section 10.
+Date: 2026-12-09. Model: `gemini-nano-banana-3` over the public Gemini API. 155 calls,
+14.56 USD of the 50 USD cap (`ledger.csv`). The work ran in two parts: the account ran out of
+prepaid credit at 7.87 USD (HTTP 402) and the rest ran after a top-up. What is still open is
+listed in section 10.
 
 The test scene is one hard screen: an inn with an outside stair and a timber gallery, a shop
 with an awning, a passage and an alley behind the inn, a fountain, a tree, a cart, jars and a
@@ -10,7 +11,7 @@ stepped road. A figure must be hidden behind each of these, walk up the stair, s
 balusters and vanish in the alley.
 
 To look at it: `cd spikes/nb3-byzantium/page && python3 -m http.server 8765`, then open
-`http://localhost:8765`. Click to walk. `M` switches the occlusion method, `P` the plate
+`http://localhost:8765`. The page needs a server; opened as a file it stays black. Click to walk. `M` switches the occlusion method, `P` the plate
 (`sun_afternoon` and `sun_early` have matching shadows), `S` the figure's shadow, `B` walk
 blocking by painted props, `A` the fountain loop (morning plate), `T` tints what is in front
 of the figure, `Z` shows zones and blocked ground, `R` walks a tour. A recording of the tour is in
@@ -29,9 +30,10 @@ of the figure, `Z` shows zones and blocked ground, `R` walks a tour. A recording
 | A sun that moves over the day? | Yes, from a shadowless plate. Two suns tested | `evidence/shadow/10_*.jpg` |
 | Painted props that block walking? | Yes, from the layer masks | `evidence/core/08_walk_blocking_from_masks.jpg` |
 | A painting without a box model? | Pretty, but the model picks its own camera | `evidence/core/11_paint_first_no_box_model.jpg` |
-| Flipbook loops? | Calm water yes, with work. Jets no. Character not tested | `evidence/flip/` |
+| Flipbook loops? | Calm water yes, with work. Jets, tree crown and awning no. A walk cycle keeps the man but repeats one step | `evidence/flip/` |
+| A figure painted at the game camera? | Yes, over a mannequin render: 37° to 44° where 38° was asked | `evidence/probe/13_*.jpg`, `15_*.jpg` |
 | Whole district as one map, then upscale? | Map yes. Upscale adds no detail. A repaint of a crop does | `evidence/district/` |
-| SVG layers as vectors? | No. Every SVG layer is a raster | `evidence/probe/07_svg_layers.jpg` |
+| SVG as vectors? | The layer task gives rasters. A plain request gives real polygons: doors to 4 px, walk area off by 16 px | `evidence/probe/07_svg_layers.jpg`, `14_*.jpg` |
 | Depth or segment maps from the model? | Not good enough to replace a box model | `evidence/probe/10_*.jpg` |
 
 ## 2. The pipeline that held
@@ -116,8 +118,9 @@ Each line is one run unless it says otherwise. The model has no seed.
   (`evidence/edit/08_chain_detail_200pct.jpg`). Relight in one hop from the master.
 - **Prop size is not predictable.** Asked for 250 px, got 421. Asked for 500, got 860.
   Scale by the alpha box afterwards (`evidence/probe/02_props_scale_tests.jpg`).
-- **The figure's camera is wrong.** The front view is seen from about 20° above, the game
-  camera is 38°. Stronger wording did not change it (`evidence/probe/06_figure_front_only.jpg`).
+- **Words do not set the figure's camera.** The front view came from about 20° above, the
+  game camera is 38°, and stronger wording did not change it. A mannequin picture does set
+  it (section 9).
 - **Upscale adds pixels, no content.** 2K to 8K keeps geometry at 0 px and turns a handcart
   into barrels (`evidence/district/04_*.jpg`).
 
@@ -239,10 +242,32 @@ Tested on the fountain with three methods, one run each (`evidence/flip/notes.md
 - The first hop redesigns the water, so the master's own water cannot be a loop frame.
 - I have seen single frames and difference pictures. I could not watch it play. Judge
   `evidence/flip/flip_fountain_xfade6_8fps.webp` by eye.
-- Not tested: tree, awning, character walk cycle (credit).
+
+**Second run** (56 more calls, 3.77 USD):
+
+| Subject | Result | Cost |
+|---|---|---|
+| Tree crown, chain | Ordered, but a rigid lean of 0.4 px per frame where 3 px was asked. "Swing back" is ignored or comes as a snap. No leaf flutter | 0.21 to 0.53 USD |
+| Awning, chain | Fails. No fold travels; the cloth edge flickers | 0.31 USD |
+| Walk cycle, 8 frames in one sheet | The same man in all frames. Size varies 6 to 9 %, fixed in post. The legs never alternate: one step is painted twice. Camera near eye level | 0.17 USD, 90 s |
+| Walk cycle, chain | Worst: two frames 10 % bigger, three wide poses in a row | 0.61 USD |
+| Fountain, the crop tiled 5 × 2 as input | Registered to 0 px (the free sheet was 6 to 7 px off). Water flickers in place, no flow | 0.14 USD |
+| Fountain, second chain | Rings travel at one of two splashes only. Chains differ from run to run | 0.88 USD |
+
+- The tree is in the page as a ping-pong loop made in post (`page/anim/tree/`, morning
+  plate). At 1 to 2 px it is hardly a sway.
+- The step size and the way back cannot be set by the prompt. The model follows "more than
+  before" and does not follow "back to where it was".
+- A tiled input fixes registration for a patch. Use it for things that may flicker in
+  place (glitter, a flame).
+- The walk strip is in `page/figure/walk_left/`, not wired into the page. I looked at the
+  frames: the man is the same, the step repeats. For the player it is out: one sheet per
+  direction, no light from lamps, and the same-leg step shows at 2× zoom. For a small extra
+  crossing far away it may do at 0.17 USD.
 
 A video model stays the better tool for jets, flags and tree crowns. The chain is usable for
-small calm water at about 1.2 USD per 16-frame loop (estimate).
+small calm water at about 0.6 to 0.9 USD per 10-frame loop, and two or three chains are
+needed to pick one.
 
 ## 7. District map and upscale
 
@@ -291,11 +316,27 @@ From `evidence/probe/notes.md`.
 - **Props on transparent ground work.** Clean alpha, matching style and light, contact
   shadow as partial alpha. Pasted at 73 px per metre they sit in the picture
   (`evidence/probe/04_props_composite_crop_100pct.jpg`).
-- **Layered SVG** (0.56 USD, 53 MB): ten named groups, each a full-canvas raster, no vector
-  shape at all. It also replaces painted shadows with filter shadows. No gain over the layer
-  split ([developer guide](https://cloud.google.com/blog/topics/developers-practitioners/devs-guide-to-nano-banana-3)).
-  The request for vector polygons of walkable ground dropped the connection and was not
-  repeated.
+- **Layered SVG** (`task: SVG_LAYERING`, 0.56 USD, 53 MB): ten named groups, each a
+  full-canvas raster, no vector shape at all. It also replaces painted shadows with filter
+  shadows. No gain over the layer split
+  ([developer guide](https://cloud.google.com/blog/topics/developers-practitioners/devs-guide-to-nano-banana-3)).
+- **Vector SVG by plain request** (0.18 USD at thinking medium, 100 s): a 3.5 kB file with
+  real polygons in four named groups, no raster. Doors land within 0 to 4 px at the sides
+  and top. The walkable polygon has IoU 0.82 with the free ground, its border is 16 px off
+  in the median, and one piece runs over a roof. Building footprints are poor: hidden
+  corners are 77 to 570 px off and two names are swapped. The same request at thinking high
+  thought until MAX_TOKENS and returned nothing for 0.49 USD
+  (`evidence/probe/14_svg_vector_overlay.jpg`). Use: a first draft of door and hotspot
+  boxes on a finished painting. The box model's zones stay exact.
+- **A mannequin sets the figure's camera.** A capsule man rendered at 38°, facing front,
+  back, left and right, goes in as image 1 ("paint over exactly this pose, size and
+  camera"). Feet follow it to 1 to 9 px, and the elevation measured from the feet is 38.2°,
+  38.0°, 44° and 37.2°. All four views share one scale because they share the mannequin's
+  canvas. Two traps: a character reference in the same view as the one asked for is copied
+  and the mannequin ignored, and garment sides must be named as picture sides or the cloak
+  flips (`evidence/probe/13_figure_views_free_vs_mannequin.jpg`, six calls, 0.40 USD).
+  The four views are in the page with a ground anchor per view and cast their own
+  silhouette as shadow (`evidence/probe/15_four_views_in_page_with_shadow.jpg`).
 - **Segment map:** 98.2 % pixel agreement with the layer masks, but balusters merged and
   holes filled. **Depth map:** rank order right (Spearman 0.947), median error 0.8 m, the
   fountain and cart 3 m too near. Neither replaces the box model.
@@ -312,31 +353,33 @@ From `evidence/probe/notes.md`.
 - Prices ([Google list](https://cloud.google.com/model-garden/pricing), read 2026-12-09):
   1K 0.034, 2K 0.05, 4K 0.113, 8K 0.34 USD per image. Every layer of a split is billed as
   one image.
-- Spent: master 0.12, layer split 0.63, gallery fix 0.13, district 2.03, edits 1.92,
-  cutouts and maps 1.60, flipbook 1.41, smoke test 0.04. Total 7.87 USD of the 50 USD cap.
-- One screen with its cutouts and three relit plates costs about 1.2 USD.
+- Spent, both parts: flipbook 5.18 (79 calls), cutouts, figure and maps 2.85 (27), district
+  2.03 (11), edits and relights 1.92 (22), layer splits 1.36 (3), masters 0.61 (5), sun
+  plates and the shadowless plate 0.51 (5), smoke tests 0.12 (3). Total 14.56 USD of the
+  50 USD cap. One call ended with MAX_TOKENS and cost 0.49 USD for nothing.
+- One screen with its cutouts, a shadowless plate and two sun plates costs about 1.2 USD.
+- Thinking high on a hard request can run out of tokens. Medium was enough for everything
+  that worked here.
 
-**Not run, because the account's prepaid credit ran out:**
+**Still not run:**
 
-- A second master and split, to see how often the pipeline works (everything in section 2
-  is one run).
-- The master painted from the sunlit box picture (section 4).
-- A master with no box model at all ("paint first").
-- Figure views back, left and right, and a walk cycle.
-- Flipbook for the tree and the awning.
-- Vector polygons from the SVG task.
 - The end of the relight chain (back to morning after 6 turns).
+- More than one take per figure view, and a walk cycle over mannequin frames.
+- A second sun plate set on another master (the film method was run on one master, two suns).
+- Any 2D to 3D model on a painted prop (needs the Mac's GPU; section 5 is from reading).
 
 ## 11. Proposal for the next round
 
-1. Top up the Gemini account, then run the three calls that decide the method: a second
-   master and split (repeatability), the master from the sunlit box picture (shadow
-   agreement), and a shadowless master (day cycle). About 3 USD.
-2. Port the page's `hybrid` mode and the shadow map to Godot: one quad per layer that writes
-   depth from the layer's depth texture, alpha from the mask, the real 3D figure tested by
-   the GPU. This also gives the 3D figure in place of the 2D stand-in.
-3. Build walk blocking from the layer masks, so that what the painter adds is solid.
-4. On the Mac: one prop through TRELLIS 2, registered to its mask, as the shadow receiver.
+1. Port the page to Godot as one screen: a quad per layer that writes depth from the
+   layer's depth texture and alpha from the mask, the real 3D figure tested by the GPU, the
+   sun's shadow map on the box model, and the walk mask from the layers. This replaces the
+   2D stand-in and tells us whether the method holds at 2× zoom with a lit 3D figure.
+2. Night on the same screen: a lamp as a live light on the box model over the night plate.
+   In the harbour test the lamp light looked like bloom (`POSTMORTEM.md`), so it is the next
+   hard case.
+3. One walk cycle over eight mannequin frames (about 0.6 USD), only for a background extra.
+4. On the Mac: one prop through TRELLIS 2, registered to its mask, as the shadow receiver
+   (section 5).
 
 ## Sources
 

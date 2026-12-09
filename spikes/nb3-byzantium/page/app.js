@@ -15,7 +15,15 @@ let solidView = null, spriteMeta = null;
 let scene, cfg, cam, depth, solid, CE, SE, CY, SY, TANE;
 const img = {}, layerCanvas = {}, sprites = {}, layerData = {}, sunData = {}, anims = [];
 
-function load(src) { return new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; }); }
+// Images go through fetch and a blob: address, so that their pixels can be read from a canvas even
+// where the page runs in a sandboxed frame (a hosted preview).
+async function load(src) {
+  try {
+    const r = await fetch(src); if (!r.ok) return null;
+    const u = URL.createObjectURL(await r.blob());
+    return await new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = u; });
+  } catch (e) { return null; }
+}
 
 function project(x, y, z) {
   const sx = x * CY + y * SY, dh = -x * SY + y * CY;
