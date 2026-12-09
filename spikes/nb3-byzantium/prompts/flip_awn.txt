@@ -1,0 +1,13 @@
+TURN 1 (with the crop):
+This painting of a striped awning is frame 1 of an 8-frame looping animation of the cloth in a light breeze, 8 frames per second. Paint frame 2: a soft wave starts at the left edge of the cloth. Only the cloth moves: one shallow fold travels slowly across the cloth, and the free front edge lifts and sinks by a few pixels. The fixed edges stay in place. Keep everything that is not the awning cloth exactly identical to the input, pixel for pixel: the poles, the ropes, the wall, the goods under the awning, the paving, the framing, the colours, the light and the brush style. The cloth keeps its stripes, its size and its fixing points.
+
+LATER TURNS:
+Paint frame {k} of 8, one eighth of a second after frame {p}: {phase}. Only the cloth moves. Keep everything that is not the awning cloth exactly identical to the input, pixel for pixel: the poles, the ropes, the wall, the goods under the awning, the paving, the framing, the colours, the light and the brush style. The cloth keeps its stripes, its size and its fixing points.
+
+PHASES:
+3: the shallow fold has travelled a little further to the right, the free front edge is slightly lifted
+4: the fold is in the middle of the cloth, the free front edge is at its highest, a few pixels up
+5: the fold has travelled further to the right, the front edge starts to sink
+6: the fold reaches the right side of the cloth and flattens, the front edge is back at its rest place
+7: the cloth is nearly flat again, the front edge sags a pixel or two below its rest place
+8: the last frame: the cloth is almost exactly as in frame 1, so the loop continues smoothly with frame 1

@@ -10,5 +10,17 @@
   "mask": "mask.png",
   "frames_n": 6,
   "plate": "morning"
+ },
+ {
+  "name": "tree",
+  "x": 1712,
+  "y": 856,
+  "w": 512,
+  "h": 512,
+  "ext": "jpg",
+  "fps": 8,
+  "mask": "mask.png",
+  "frames_n": 8,
+  "plate": "morning"
  }
 ]

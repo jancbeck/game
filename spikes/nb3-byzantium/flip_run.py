@@ -326,6 +326,117 @@ def walk_sheet(tag="flip_walks", thinking="high"):
     nb3.call(tag, WALK_SHEET, [walk_grid(), _ref()], size="2048x1024", bg="transparent", thinking=thinking)
 
 
+# ---- walk cycle with drawn pose guides (variant c) -------------------------------------------------
+import math
+POSES = {  # phase: (near thigh, near knee, far thigh, far knee) in degrees; thigh + = forward (left)
+    1: (25, 5, -22, 18), 2: (14, 22, -26, 24), 3: (0, 4, 6, 62), 4: (-14, 6, 30, 42)}
+GROUND, FIG_H, CX = 900, 640, 512
+
+
+def pose_guide(k):
+    """Stick figure walking to the left, frame k of 8. Red = near limbs, blue = far limbs."""
+    from PIL import ImageDraw
+    nt, nk, ft, fk = POSES[(k - 1) % 4 + 1]
+    if k > 4: nt, nk, ft, fk = ft, fk, nt, nk
+    thigh, shin, torso, head, arm, fore, foot = (0.24 * FIG_H, 0.24 * FIG_H, 0.30 * FIG_H, 0.065 * FIG_H,
+                                                0.17 * FIG_H, 0.15 * FIG_H, 0.09 * FIG_H)
+    def leg(t, kn):
+        a = math.radians(t); b = math.radians(t - kn)          # shin bends back from the thigh
+        knee = (-math.sin(a) * thigh, math.cos(a) * thigh)
+        ank = (knee[0] - math.sin(b) * shin, knee[1] + math.cos(b) * shin)
+        return knee, ank
+    (nkn, nan), (fkn, fan) = leg(nt, nk), leg(ft, fk)
+    hip_y = GROUND - max(nan[1], fan[1]) - 6
+    g = Image.new("RGB", (1024, 1024), (255, 255, 255)); d = ImageDraw.Draw(g)
+    d.line((120, GROUND, 904, GROUND), fill=(0, 0, 0), width=3)
+    def P(v, oy=hip_y): return (CX + v[0], oy + v[1])
+    sh_y = hip_y - torso
+    def arm_pts(t):
+        a = math.radians(t); el = (-math.sin(a) * arm, math.cos(a) * arm)
+        b = math.radians(t + 18); ha = (el[0] - math.sin(b) * fore, el[1] + math.cos(b) * fore)
+        return el, ha
+    def limb(pts, col, oy):
+        d.line([P(v, oy) for v in pts], fill=col, width=18, joint="curve")
+    FAR, NEAR = (40, 90, 220), (220, 40, 40)
+    fel, fha = arm_pts(-ft * 0.8 + 0); nel, nha = arm_pts(-nt * 0.8)
+    limb([(0, 0), fel, fha], FAR, sh_y)                                  # far arm (swings with near leg)
+    limb([(0, 0), fkn, fan, (fan[0] - foot, fan[1] + 4)], FAR, hip_y)     # far leg
+    d.line([(CX, hip_y), (CX - 6, sh_y)], fill=(0, 0, 0), width=26)       # torso
+    d.ellipse((CX - 10 - head, sh_y - 2.4 * head - 8, CX - 10 + head, sh_y - 0.4 * head - 8), fill=(0, 0, 0))
+    limb([(0, 0), nkn, nan, (nan[0] - foot, nan[1] + 4)], NEAR, hip_y)    # near leg
+    limb([(0, 0), nel, nha], NEAR, sh_y)                                  # near arm
+    path = OUT / f"flip_pose_{k:02d}.png"; g.save(path); return path
+
+
+WALK_POSE = (
+    "Image 1 is the character: a man painted for a game, walking to the left. Image 2 is a pose guide "
+    "for frame {k} of an 8-frame walk cycle: a stick figure that walks to the left. In the guide the "
+    "red leg and red arm are the ones nearer to the viewer, the blue leg and blue arm are the ones "
+    "farther from the viewer, the black line is the ground. Paint the man from image 1 in exactly the "
+    "pose of the stick figure: every leg and arm at the angle shown, the red limbs in front of the body, "
+    "the blue limbs behind it. Same size as the stick figure: the top of his head where its head is, "
+    "the sole of his lowest foot on the ground line, his body centred on its spine. This frame is "
+    "{phase}. Same man, same clothes, colours and brush style as image 1, same viewing angle. Isolated "
+    "subject, full figure from head to feet. Do not draw the stick figure or the ground line.")
+
+
+def walk_pose(tag="flip_walkp", ref="flip_walkc_03_0.png", thinking="medium"):
+    L.save_prompt(tag, WALK_POSE + "\n\nPHASES:\n" + "\n".join(f"{k}: {v}" for k, v in WALK_PHASES.items()))
+    with cf.ThreadPoolExecutor(4) as ex:
+        fs = [ex.submit(nb3.call, f"{tag}_{k:02d}", WALK_POSE.format(k=k, phase=WALK_PHASES[k]),
+                        [OUT / ref, pose_guide(k)], size="1024x1024", bg="transparent", thinking=thinking)
+              for k in range(1, 9)]
+        for f in fs:
+            try: f.result()
+            except Exception as e: print("ERR", e)
+
+
+def poses():
+    for k in range(1, 9): pose_guide(k)
+
+
+# ---- tree, second try: ask for a clearly larger sway, build-up only (the return is a ping-pong in post)
+TREE2_KEEP = ("The trunk, the stone ring, the paving, the shadows on the ground, the jars and the grass stay "
+              "exactly identical to the input, pixel for pixel. Same colours, light and brush style. It is "
+              "the same tree with the same leaf clusters, only bent by the wind.")
+TREE2_FIRST = (
+    "This painting of a small tree in a paved yard is frame 1 of an animation of the tree in a steady "
+    "breeze from the left. Paint frame 2. The whole crown sways to the right, like a real young tree: "
+    "every leaf cluster moves, the clusters at the outer edge and at the top by about 6 pixels, the "
+    "clusters near the trunk by about 2 pixels; the thin branches bend with them; leaves at the edge "
+    "turn and show their lighter undersides. " + TREE2_KEEP)
+TREE2_NEXT = (
+    "Paint frame {k}. The breeze pushes a little more: the whole crown sways further to the right than "
+    "in frame {p}, again by about 6 pixels at the outer edge and the top and about 2 pixels near the "
+    "trunk; {phase}. " + TREE2_KEEP)
+TREE2_PHASES = {3: "the thin branches bend a little more", 4: "the top of the crown leans over",
+                5: "the leaves on the windward left side press against the crown",
+                6: "the crown is now clearly leaning, about 30 pixels at the top compared with frame 1"}
+
+
+def tree2():
+    img, size = _crop2x(TREE_BOX, "flip_tree_crop")
+    _chain("flip_tree2", img, size, TREE2_FIRST, TREE2_NEXT, TREE2_PHASES)
+
+
+def walk_sheet_free(tag="flip_walkf", thinking="high"):
+    """Control: the same sheet prompt without the grid image."""
+    p = ("The reference is a man painted for a game, seen from a high camera that looks down at about 38 "
+         "degrees. Paint an 8-frame walk cycle sprite sheet of " + MAN + ", seen from the same high camera "
+         "in side view, walking to the left in place, as on a treadmill. A grid of 4 columns and 2 rows of "
+         "equal square cells, one frame per cell, reading order left to right, top row then bottom row. In "
+         "every cell the figure has exactly the same size and stands at the same place in its cell, the "
+         "feet on one ground line. Isolated subject, no ground, no shadow, no lines, numbers or text. The "
+         "frames: " + " ".join(f"Frame {k}: {v}." for k, v in WALK_PHASES.items()))
+    L.save_prompt(tag, p)
+    nb3.call(tag, p, [OUT / "flip_walk_ref.png"], size="2048x1024", bg="transparent", thinking=thinking)
+
+
+def walk_sheet2():
+    nb3.call("flip_walks2", WALK_SHEET, [OUT / "flip_walk_grid.png", OUT / "flip_walk_ref.png"],
+             size="2048x1024", bg="transparent", thinking="high")
+
+
 if __name__ == "__main__":
     step = sys.argv[1]
     globals()[step](*sys.argv[2:])

@@ -1,0 +1,47 @@
+{
+ "note": "one scale for all four views; lowest foot on the bottom row; ground point between the feet at centre column, ground_y rows from the top",
+ "px_per_m_in_sprite": 126.62,
+ "height": 220,
+ "views": {
+  "front": {
+   "file": "front.png",
+   "size": [
+    96,
+    220
+   ],
+   "figure_height_px": 220,
+   "ground_y": 184.0,
+   "source": "probe_figm_front_b"
+  },
+  "back": {
+   "file": "back.png",
+   "size": [
+    90,
+    220
+   ],
+   "figure_height_px": 219,
+   "ground_y": 192.9,
+   "source": "probe_figm_back_b"
+  },
+  "left": {
+   "file": "left.png",
+   "size": [
+    120,
+    220
+   ],
+   "figure_height_px": 201,
+   "ground_y": 207.3,
+   "source": "probe_figm_left"
+  },
+  "right": {
+   "file": "right.png",
+   "size": [
+    120,
+    220
+   ],
+   "figure_height_px": 196,
+   "ground_y": 209.4,
+   "source": "probe_figm_right"
+  }
+ }
+}

@@ -1,0 +1,11 @@
+TURN 1 (with the crop):
+This painting of a small tree in a paved yard is frame 1 of an animation of the tree in a steady breeze from the left. Paint frame 2. The whole crown sways to the right, like a real young tree: every leaf cluster moves, the clusters at the outer edge and at the top by about 6 pixels, the clusters near the trunk by about 2 pixels; the thin branches bend with them; leaves at the edge turn and show their lighter undersides. The trunk, the stone ring, the paving, the shadows on the ground, the jars and the grass stay exactly identical to the input, pixel for pixel. Same colours, light and brush style. It is the same tree with the same leaf clusters, only bent by the wind.
+
+LATER TURNS:
+Paint frame {k}. The breeze pushes a little more: the whole crown sways further to the right than in frame {p}, again by about 6 pixels at the outer edge and the top and about 2 pixels near the trunk; {phase}. The trunk, the stone ring, the paving, the shadows on the ground, the jars and the grass stay exactly identical to the input, pixel for pixel. Same colours, light and brush style. It is the same tree with the same leaf clusters, only bent by the wind.
+
+PHASES:
+3: the thin branches bend a little more
+4: the top of the crown leans over
+5: the leaves on the windward left side press against the crown
+6: the crown is now clearly leaning, about 30 pixels at the top compared with frame 1

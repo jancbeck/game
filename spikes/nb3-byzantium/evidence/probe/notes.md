@@ -6,6 +6,8 @@ Model `gemini-nano-banana-3`, 2026-12-09. Master: `out/master_a_0.jpg` (2560 x 1
 
 ## Not run: API credit depleted
 
+State after the first run. The second run (end of this file) did the figure views and the vector SVG.
+
 | Test | What is missing | Prompt ready in |
 |------|-----------------|-----------------|
 | 2 | Figure views back, left, right. Only the front view exists. | `prompts/probe_fig_back_a.txt`, `_left_a`, `_right_a` |
@@ -54,13 +56,12 @@ it is turned. Do not ask the model for a size. Measure the alpha box and scale t
 yourself. To keep several props in scale to each other, generate them in one call with a crop of
 the master: ratios hold even though the absolute size does not.
 
-## 2. Figure sprite
+## 2. Figure sprite (first run; superseded by 2a and 2b in the second run)
 
-Evidence: `06_figure_front_only.jpg`.
+Evidence at the time: a sheet of the front view only. It is replaced by `06_figure_sprites_on_master.jpg` from the second run.
 
-- Only the front view exists. `page/figure/front.png`: 98 x 220 px, RGBA, trimmed, feet at the
-  bottom centre. `back.png`, `left.png`, `right.png` are not there: not run, API credit depleted.
-  I did not fake them from the front view.
+- After the first run only the front view existed. The other three were not run: API credit
+  depleted. The files now in `page/figure/` come from the second run.
 - Alpha is clean, no shadow, as asked.
 - Two separate calls with the same text and no reference image (`_a`, `_b`) gave nearly the same
   man: same face, tunic, stripes, belt, cloak, boots, same size on the canvas (968 and 966 px tall).
@@ -170,7 +171,7 @@ Evidence: `12_fountain_single_vs_layer.jpg`.
 - Neither is better. One object alone costs 0.058 USD; ten layers in one call cost 0.063 each and
   come with the rebuilt plate. Use the single call to redo one bad layer.
 
-## What I would use in a game pipeline
+## What I would use in a game pipeline (first run; see the updated list at the end)
 
 1. Props as transparent PNGs with the master as reference: yes. Scale them yourself.
 2. Contact shadow as partial alpha: yes, for props that stay put.
@@ -182,5 +183,156 @@ Evidence: `12_fountain_single_vs_layer.jpg`.
 
 # Second run
 
-The API credit was topped up. Cap for this run: 4 USD on `probe_` calls. Results are added
-below as they come in.
+The API credit was topped up. Cap for this run: 4 USD on `probe_` calls. Spent: 1.25 USD in
+11 calls. Both runs together: 27 calls, 2.85 USD.
+
+| Call | Size | Thinking | USD | Seconds | Result |
+|------|------|----------|-----|---------|--------|
+| `probe_fig_back_a`, `_left_a`, `_right_a` | 1K 3:4, transparent | medium | 0.056 to 0.060 | 16 to 21 | views without a mannequin |
+| `probe_figm_front`, `_back`, `_left`, `_right` | 864x1152, transparent | medium | 0.061 to 0.077 | 22 to 34 | views painted over a mannequin |
+| `probe_figm_front_b`, `_back_b` | 864x1152, transparent | medium | 0.065, 0.071 | 24, 29 | repairs of front and back |
+| `probe_svg_game` | 2560x1440, svg | high | 0.494 | 258 | no output, MAX_TOKENS |
+| `probe_svg_game_b` | 2560x1440, svg | medium | 0.179 | 100 | vector SVG |
+
+New scripts: `probe_mannequin.py` (the mannequin renderer), `probe_sprites.py` (measures the
+views, cuts the sprites), `probe_vector.py` (vector polygons against `scene.json`).
+
+## 2a. Four views without a mannequin
+
+Evidence: top row of `13_figure_views_free_vs_mannequin.jpg`.
+Inputs: the master and the approved front view.
+
+- Same man, tunic, stripes, belt, cloak colour and boots in all four. Style and light agree.
+- Size: box heights 966 (front), 965 (back), 929 (left), 965 (right) px on a 1152 px canvas. The
+  top of the head is at row 102 to 104 in all four. "Same size as image 2" was obeyed.
+- Fault 1, the cloak flips. In the left view the brooch sits on the near shoulder, which is his
+  left. In the front view it is on his right. The prompt said which side shows.
+- Fault 2, the camera. The side views are close to eye level: both feet on one line, boots in
+  pure side view. Front and back are seen from slightly above.
+
+## 2b. Views painted over a mannequin
+
+Evidence: rows 2 and 3 of `13_figure_views_free_vs_mannequin.jpg`, `06_figure_sprites_on_master.jpg`.
+
+The mannequin: capsules, a sphere head with a nose bump, box feet, 1.8 m, mid-stride, right leg
+and left arm forward. Orthographic, 38 degrees down, facing the camera exactly or turned by 90,
+180, 270 degrees. 864 x 1152 px at 560 px per metre. The model gets the mannequin as image 1
+("paint the figure over exactly this pose, size and camera"), the character as image 2 and the
+master as image 3. Output on the same canvas size.
+
+Does the mannequin fix the camera? Yes, with one trap.
+
+Measure: the lowest point of each foot, in canvas rows. The two feet are a known distance apart
+along the depth axis (0.54 m in front and back view, 0.18 m in the side views), so the drop
+between them gives the elevation.
+
+| View (final call) | Foot drop painted / mannequin | Elevation from the feet | Feet off the mannequin by | Head top painted / mannequin | Box height painted / mannequin |
+|------|------|------|------|------|------|
+| front (`probe_figm_front_b`) | 187 / 186 px | 38.2 deg | 2 and 1 px | 135 / 155 | 973 / 951 |
+| back (`probe_figm_back_b`) | 186 / 187 px | 38.0 deg | 6 and 5 px | 103 / 141 | 967 / 924 |
+| left (`probe_figm_left`) | 70 / 62 px | 44 deg | 1 and 9 px | 119 / 148 | 886 / 848 |
+| right (`probe_figm_right`) | 61 / 62 px | 37.2 deg | 2 and 1 px | 132 / 148 | 862 / 848 |
+
+- Feet and legs follow the mannequin to a few pixels. The camera is then 38 degrees by
+  construction. In the side views the far foot now sits higher than the near foot, as it must.
+- The trap: the first front call (`probe_figm_front`) ignored the mannequin. Its box is the same
+  as the reference image's to the pixel (229,104 to 644,1070), foot drop 109 px in place of 186.
+  The reference showed the same view, so the model copied it. With that 109 px and the
+  mannequin's stride the old front view is about 21 degrees down. The earlier "about 20 degrees"
+  was a judgment by eye; this agrees with it, but the stride of the free figure is not known.
+- The repair: give a character reference in another view. `probe_figm_front_b` got the
+  mannequin-guided right view plus a crop of the face, and followed the mannequin.
+- The head does not follow: the painted head is taller than the sphere and reaches 16 to 38 px
+  higher. Height against the mannequin varies from 1.02 to 1.05 between views. So the head is
+  about 2 % of the figure bigger in the back and left view than in the front and right view.
+- Clothes drape outside the mannequin (cloak, tunic skirt). 92 to 98 % of the mannequin is covered.
+
+Do the four views agree?
+
+| | front | back | left | right |
+|-|-------|------|------|-------|
+| Cloak, mean RGB | 73 86 82 | 85 99 94 | 73 86 82 | 86 99 94 |
+| Tunic, mean RGB | 200 180 150 | 198 178 148 | 196 176 145 | 200 181 151 |
+| Skin, mean RGB | 161 112 82 | 165 117 87 | 157 105 76 | 163 113 83 |
+| Tunic brightness, left half / right half of the picture | 187 / 174 | 184 / 180 | 183 / 173 | 185 / 180 |
+
+- Clothes: same tunic, stripes, belt, boots. Tunic and skin colour agree to 5 of 255. The cloak
+  comes in two shades, 12 of 255 apart (front and left darker, back and right lighter).
+- Cloak side: right in the front, left and right view (brooch on his right shoulder, cloak over
+  his left). The first back call put a brooch on his left shoulder. `probe_figm_back_b`, with the
+  sides named as picture sides ("the left half of his back in the picture"), is right.
+- Light: the left half of the tunic is lighter in all four, as in the scene (light from upper left).
+- Size: one scale for all four, because all are painted on the mannequin's canvas.
+- Not checked: more than one take per view, and a walk cycle. One stride pose per view only.
+
+## The sprites in `page/figure/`
+
+`front.png` (96 x 220), `back.png` (90 x 220), `left.png` (120 x 220), `right.png` (120 x 220).
+RGBA, transparent, cropped at the sides.
+
+- All four have one scale: 126.6 px per metre. The tallest view (front) fills 220 px. The others
+  have empty rows on top: the figure is 219 px in the back view, 201 px left, 196 px right. A
+  man seen from 38 degrees is taller on screen when he walks toward the camera, because the
+  forward foot reaches down. Scaling each view to 220 px would make him 10 to 13 % bigger sideways.
+- The lowest foot is on the bottom row. The centre column is the ground point between the feet.
+- `probe_sprites.json` gives, per view, the row of the ground point (184, 193, 207, 209). Anchor
+  there and the figure does not jump when it turns. Anchored at the bottom row it jumps by up
+  to 25 rows of the sprite (14 px on screen).
+- True size on the 73 px per metre screen: draw the 220 px canvas 127 px tall (57.7 %). At
+  104 px the man is 1.48 m tall. 104 px is a standing man without the stride: 1.8 m x cos 38.
+- On the master at that size the four views stand right next to the door (2.2 m), the cart and
+  the gallery rail.
+
+What I would use: the mannequin. It costs nothing, fixes the size and the camera, and removes
+the need to trim and guess a scale. Never give a character reference in the same view as the
+one asked for. Name garment sides as picture sides.
+
+## 3b. SVG with vector polygons
+
+Evidence: `14_svg_vector_overlay.jpg`. Overlays at full size: `out/probe_svg_game_overlay.jpg`,
+`out/probe_svg_game_overlay_truth.jpg`.
+
+The coordinator asked for one try. The first try gave nothing, so I made a second with lower
+thinking. That is two calls, 0.67 USD.
+
+- `probe_svg_game`, thinking high: thought for 65533 tokens, stopped with MAX_TOKENS, returned no
+  image, no SVG, no text. 0.494 USD for nothing.
+- `probe_svg_game_b`, thinking medium, same prompt: a 3.5 kB SVG with real vector elements and a
+  PNG preview. 0.179 USD. No raster inside. Four named groups: `walkable` (7 polygons),
+  `footprints` (4), `doors` (4 rects, each with an editable `<text>`), `obstacles` (4).
+- The shapes form a clean partition: walk polygons and obstacles share the same vertices, so
+  the fountain's hole in the walk area is exactly the fountain polygon.
+
+Accuracy against `scene.json` (projected with its camera) and the painted layers:
+
+| Shape | Result |
+|-------|--------|
+| Walkable area against the zones of `scene.json` | IoU 0.70 (ground-level zones). The model covers 83 % of the zones; 82 % of its area is inside them. The zones are designed rectangles and leave out ground the picture shows, so this number is low for a second reason. |
+| Walkable area against the visible free ground (blockout ground, no painted object on it) | IoU 0.82, precision 88 %, recall 93 %. Boundary error: median 16 px, 90 % under 55 px, 31 % within 5 px. |
+| Where it leaks | `walk_street` runs over the roof of the building at the right edge (3 % of the walk area). It covers the stair parapet and the gallery posts. |
+| `footprint_inn` | Front corners 10 and 34 px off. Hidden back corners 77 and 106 px off: the depth is 405 px where it is 485. IoU 0.77. |
+| `footprint_shop` | Visible front corner 40 px off, the others 115 to 474 px (two lie outside the frame). IoU 0.71. |
+| `footprint_official`, `footprint_tenement` | Names swapped: the polygon called "official" lies on the tenement at the top, the one called "tenement" on the building at the right. Corners 160 to 570 px off. |
+| Depth direction | Both side edges run 22 degrees off vertical; the true axis is 17.5 degrees. The model guessed one consistent direction, not the camera's. |
+| Doors | Good. `door_inn_upper` x 828..908 (blockout 828..907), top 605 (603). `door_inn_ground` x 900..982 (900..986), top 810 (807). Bottom edges 9 and 20 px short of the blockout door. `door_shop_front` frames the awning. It added a `door_shop_side` on the shop's side wall. |
+| `obstacle_fountain` | The painted outline, not the ground contact: IoU 0.945 with the fountain layer, outline 4 px off on average (16 straight segments). |
+| `obstacle_tree` | The planter only, fully on the object. |
+| `obstacle_cart`, `obstacle_amphorae` | Rough boxes: IoU 0.47 and 0.75 with the painted objects. |
+
+Reading: the model can write vector shapes on a picture. Doors and compact objects land within
+a few pixels. Wall foot lines land within 10 to 40 px where they are visible. Anything hidden
+or outside the frame is a guess, and names of similar things can swap. The walkable polygon is
+right in outline and wrong by 16 px in the median at its border, with one leak over a roof.
+
+For this game it is not good enough to replace the blockout. `scene.json` already has exact
+zones. Use it where there is no blockout: door rectangles and hotspot boxes on a finished
+painting, as a first draft that a person corrects. Use thinking medium, not high.
+
+## Updated list: what I would use
+
+1. Props as transparent PNGs with the master as reference: yes. Scale them yourself.
+2. Figure sprites painted over a mannequin render: yes for stand-ins. Camera and size are right.
+   Check the cloak side and the head size by eye.
+3. Layers from the decomposition call, single extraction to repair one: yes.
+4. Vector door and hotspot boxes from `task='svg'`: as a draft only.
+5. `task='svg'` for layer stacks, and model-made id, depth and height maps: no.

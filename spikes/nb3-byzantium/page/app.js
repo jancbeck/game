@@ -11,7 +11,7 @@ const q = new URLSearchParams(location.search);
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
 const S = { mode: q.get('mode') || 'hybrid', shadow: !q.has('noshadow'), solid: !q.has('nosolid'), anim: !q.has('noanim'), clock: 0, plate: 0, tint: false, zones: false, prisms: false, zoom: 1,
             fig: { zone: 'square', x: -4, y: -3.2, face: 'front', walk: 0 }, path: [], tour: null };
-let solidView = null;
+let solidView = null, spriteMeta = null;
 let scene, cfg, cam, depth, solid, CE, SE, CY, SY, TANE;
 const img = {}, layerCanvas = {}, sprites = {}, layerData = {}, sunData = {}, anims = [];
 
@@ -193,7 +193,7 @@ function castShadow(s, fa, F, strength) {
       const k = (Y * W + X) * 4, t = cam.depth_near + (depth[k] * 256 + depth[k + 1]) / 65535 * rng;
       const sx = X / ppm + cam.sx0, dh = su * SE + t * CE, z = su * CE - t * SE, x = sx * CY - dh * SY, y = sx * SY + dh * CY;
       const sdist = ((F[0] - x) * nx + (F[1] - y) * ny) / ce; if (sdist < 0.06) continue;
-      const hq = z + L[2] * sdist - F[2]; if (hq < 0 || hq > FIG_H + 0.15) continue;
+      const hq = z + L[2] * sdist - F[2]; if (hq < 0 || hq > FIG_H + 0.7) continue;
       const lat = (x + L[0] * sdist - F[0]) * rx + (y + L[1] * sdist - F[1]) * ry;
       const u = Math.round(100 + lat * ppm), v = Math.round(215 - hq * CE * ppm);
       if (u < 0 || u >= 200 || v < 0 || v >= 240) continue;
@@ -208,13 +208,13 @@ function castShadow(s, fa, F, strength) {
 }
 function shadeFigure(s, d, F) {      // the figure itself goes dark where it stands in a building's shadow
   const a = d.data; let rx = -s.L[1], ry = s.L[0]; const n = Math.hypot(rx, ry); rx /= n; ry /= n;
-  const c = new Float32Array(216);
-  for (let v = 0; v < 216; v++) {
-    const h = (215 - v) / (cam.px_per_m * CE);
+  const c = new Float32Array(240);
+  for (let v = 0; v < 240; v++) {
+    const h = Math.max(0, 215 - v) / (cam.px_per_m * CE);
     for (const w of [-0.24, -0.12, 0, 0.12, 0.24]) if (lit(s, F[0] + rx * w, F[1] + ry * w, F[2] + h, 0.25)) c[v] += 0.2;
   }
-  for (let v = 0; v < 216; v++) {                 // smooth over about 0.3 m so the edge of a shadow is soft on the body
-    let m = 0, n2 = 0; for (let k = Math.max(0, v - 9); k <= Math.min(215, v + 9); k++) { m += c[k]; n2++; }
+  for (let v = 0; v < 240; v++) {                 // smooth over about 0.3 m so the edge of a shadow is soft on the body
+    let m = 0, n2 = 0; for (let k = Math.max(0, v - 9); k <= Math.min(239, v + 9); k++) { m += c[k]; n2++; }
     const kk = 0.58 + 0.42 * m / n2; if (kk > 0.995) continue;
     for (let u = 0; u < 200; u++) { const i = (v * 200 + u) * 4; if (!a[i + 3]) continue; a[i] *= kk; a[i + 1] *= kk; a[i + 2] *= kk + (1 - kk) * 0.25; }
   }
@@ -238,8 +238,9 @@ function drawFigureSprite(blob) {  // into fc, feet at (100, 215)
   if (blob) { fg.fillStyle = 'rgba(20,16,12,0.38)'; fg.beginPath(); fg.ellipse(104, 216, 26, 10, 0, 0, 7); fg.fill(); }
   const sp = sprites[S.fig.face];
   if (sp && !q.has('dummy')) {
-    const w = sp.width * hpx / sp.height;
-    fg.drawImage(sp, 100 - w / 2, 215 - hpx - Math.abs(bob), w, hpx);
+    // painted views share one scale; each names the row of its ground point (between the feet)
+    const m = spriteMeta && spriteMeta.views[S.fig.face], k = m ? cam.px_per_m / spriteMeta.px_per_m_in_sprite : hpx / sp.height;
+    fg.drawImage(sp, 100 - sp.width * k / 2, 215 - (m ? m.ground_y : sp.height) * k - Math.abs(bob), sp.width * k, sp.height * k);
   } else {                         // a plain stand-in: easy to judge edges against
     const top = 215 - hpx;
     fg.lineWidth = 3; fg.strokeStyle = '#1c1410';
@@ -385,6 +386,7 @@ addEventListener('keydown', e => {
     layerData[L.name] = { alpha: grab(img[L.name], L.w, L.h), depth: grab(await load(L.depth), L.w, L.h) };
   }
   for (const n of ['front', 'back', 'left', 'right']) sprites[n] = await load(`figure/${n}.png`);
+  spriteMeta = await fetch('figure/probe_sprites.json').then(r => r.ok ? r.json() : null).catch(() => null);
   const d = await load('geo/depth.png'), dc = document.createElement('canvas'); dc.width = W; dc.height = H;
   const dg = dc.getContext('2d', { willReadFrequently: true }); dg.drawImage(d, 0, 0); depth = dg.getImageData(0, 0, W, H).data;
   if (cfg.solid) { const m = await load(cfg.solid.file); if (m) { solid = grab(m, W, H); solidView = document.createElement('canvas'); solidView.width = W; solidView.height = H; const g = solidView.getContext('2d'); g.fillStyle = '#ff5d5d'; g.fillRect(0, 0, W, H); const d = g.getImageData(0, 0, W, H); for (let i = 0; i < d.data.length; i += 4) d.data[i + 3] = solid[i]; g.putImageData(d, 0, 0); } }

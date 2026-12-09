@@ -140,3 +140,12 @@ Credit was topped up. New cap for this run: 5 USD on `flip_` calls. This section
 - Tree crown in wind, chain method: running.
 - Awning: only if the tree gives ordered motion or money allows.
 - Character walk cycle, (a) chain with named phases, (b) one sheet with a drawn grid as guide: running.
+
+## Second run, interim results (to be replaced by the full write-up below)
+
+- Tree chain (11 turns, 0.53 USD): stillness fine (1.0 frame to frame). Motion: only a thin rim on the
+  right edge of the crown creeps 1 to 2 px over frames 3 to 7, then frame 8 snaps back to the master
+  (jump 13.7 against 3 to 5), and frames 8 to 12 are the master again (difference 1.5 = noise). Not a sway.
+- Walk chain with named phases (8 turns, 0.61 USD): same man in every frame. Size not constant (837 to
+  934 px tall). Legs do not alternate: frame 7 is a copy of frame 3 and frame 8 a copy of frame 1.
+- Walk sheet with a drawn grid, and walk frames with drawn stick-figure pose guides: generated, being measured.

@@ -10,10 +10,10 @@ import numpy as np
 from PIL import Image
 
 ELEV = math.radians(38)
-W, H, PXM = 864, 1152, 600.0           # canvas and px per metre
-FEET_Y = 1040                          # screen row of the world origin (between the feet)
+W, H, PXM = 864, 1152, 560.0           # canvas and px per metre
+FEET_Y = 950                          # screen row of the world origin (between the feet)
 CE, SE = math.cos(ELEV), math.sin(ELEV)
-FACING = {"front": 0, "left": 90, "back": 180, "right": 270}   # turn about z, degrees
+FACING = {"front": 0, "left": 270, "back": 180, "right": 90}   # turn about z, degrees
 
 def capsule(p, a, b, r):
     a, b = np.array(a, float), np.array(b, float)
@@ -69,11 +69,16 @@ def render(facing, elev=ELEV):
         xr, yr = x * ca + y * sa, -x * sa + y * ca
         return np.stack([-xr, -yr, z], -1)
     t = np.zeros((H, W)); hit = np.zeros((H, W), bool)
-    for _ in range(90):
-        d, _ = parts(local(o + t[..., None] * view))
-        hit |= d < 0.002
-        t += np.where(hit, 0, np.maximum(d, 0.001))
-        if (t > 8).all(): break
+    box = (np.abs(sx) < 0.62) & (su > -0.45) & (su < 1.65)          # nothing of the figure lies outside
+    idx = np.flatnonzero(box); of = o.reshape(-1, 3); tf = t.reshape(-1); hf = hit.reshape(-1)
+    tf[~box.reshape(-1)] = 9
+    for _ in range(120):
+        if len(idx) == 0: break
+        d, _ = parts(local(of[idx] + tf[idx, None] * view))
+        done = d < 0.0015
+        hf[idx[done]] = True
+        tf[idx] += np.where(done, 0, np.maximum(d, 0.001))
+        idx = idx[~done & (tf[idx] < 8)]
     hit &= t < 8
     p = o + t[..., None] * view
     d0, pid = parts(local(p)); e = 0.002
