@@ -1,0 +1,14 @@
+Decompose this 16:9 game background painting into 10 aligned layers on the original canvas, in back-to-front order. Keep every layer at its exact original position and size; every layer has the full canvas size. Do not repaint, restyle or move anything: each pixel of an object goes to its layer unchanged.
+
+Layer 1: the opaque background plate. The paved square, the passage, the stepped street and the tenement at the top stay. Everything named in layers 2 to 10 is removed and the ground, paving and walls hidden behind it are reconstructed cleanly in the same painting style, without any leftover shadow or outline of the removed things.
+Layer 2: transparent PNG of ONLY the trade shop building at the far left with its tile roof, without its awning.
+Layer 3: transparent PNG of ONLY the striped cloth awning with its two wooden poles.
+Layer 4: transparent PNG of ONLY the inn building: its walls, doors, windows, tile roof, the stone outside stair with its steps and the masonry under them, and the wooden floor of the gallery. Without the gallery posts, braces and balustrade and without the stair's stone parapet; the wall, doors and steps hidden behind those are reconstructed.
+Layer 5: transparent PNG of ONLY the timber front of the gallery and the stair parapet: the four wooden posts with their braces, the balustrade with all its balusters and rails, and the low stone parapet along the outer edge of the stair. The gaps between balusters and between posts are fully transparent.
+Layer 6: transparent PNG of ONLY the official building at the right edge with its tile roof.
+Layer 7: transparent PNG of ONLY the two-wheeled handcart.
+Layer 8: transparent PNG of ONLY the round fountain with its basin, steps, water, pillar and bowl.
+Layer 9: transparent PNG of ONLY the tree with its trunk, crown and round stone planter. Gaps in the foliage are transparent.
+Layer 10: transparent PNG of ONLY the clay amphorae and the small tiled stone pier next to them.
+
+Cast shadows on the ground stay in layer 1 only where the ground is still visible; no layer from 2 to 10 contains ground or paving.

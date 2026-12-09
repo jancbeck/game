@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Inn corner: occlusion test</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html, body { margin: 0; height: 100%; background: #14110e; color: #d8cfbf; font: 13px/1.4 ui-monospace, Menlo, monospace; overflow: hidden; }
+  #stage { position: absolute; inset: 0 0 34px 0; overflow: hidden; }
+  canvas { position: absolute; left: 0; top: 0; transform-origin: 0 0; cursor: crosshair; image-rendering: auto; }
+  #bar { position: absolute; left: 0; right: 0; bottom: 0; height: 34px; display: flex; gap: 14px; align-items: center; padding: 0 12px; background: #201b16; white-space: nowrap; overflow: hidden; }
+  #bar b { color: #f0c36a; font-weight: 600; }
+  kbd { background: #3a3128; border-radius: 3px; padding: 0 5px; }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="c" width="2560" height="1440"></canvas></div>
+<div id="bar">
+  <span>click = walk</span>
+  <span><kbd>M</kbd> occlusion: <b id="mode"></b></span>
+  <span><kbd>P</kbd> plate: <b id="plate"></b></span>
+  <span><kbd>T</kbd> tint layers in front</span>
+  <span><kbd>Z</kbd> zones</span>
+  <span><kbd>F</kbd> footprints</span>
+  <span><kbd>2</kbd> zoom</span>
+  <span><kbd>R</kbd> tour</span>
+  <span id="info"></span>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

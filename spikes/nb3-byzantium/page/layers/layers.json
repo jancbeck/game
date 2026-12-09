@@ -1,0 +1,151 @@
+{
+ "plates": [
+  "morning"
+ ],
+ "layers": [
+  {
+   "name": "shop",
+   "file": "layers/shop.png",
+   "x": 0,
+   "y": 54,
+   "w": 644,
+   "h": 968,
+   "prisms": [
+    "shop"
+   ],
+   "source": "dec_all_1.png",
+   "depth": "layers/shop_depth.png"
+  },
+  {
+   "name": "inn",
+   "file": "layers/inn.png",
+   "x": 611,
+   "y": 26,
+   "w": 1099,
+   "h": 1060,
+   "prisms": [
+    "inn"
+   ],
+   "source": "dec_all_3.png",
+   "depth": "layers/inn_depth.png"
+  },
+  {
+   "name": "post_office",
+   "file": "layers/post_office.png",
+   "x": 2249,
+   "y": 18,
+   "w": 311,
+   "h": 1351,
+   "prisms": [
+    "post_office"
+   ],
+   "source": "dec_all_5.png",
+   "depth": "layers/post_office_depth.png"
+  },
+  {
+   "name": "awning",
+   "file": "layers/awning.png",
+   "x": 27,
+   "y": 793,
+   "w": 337,
+   "h": 306,
+   "prisms": [
+    "awning"
+   ],
+   "source": "dec_all_2.png",
+   "depth": "layers/awning_depth.png"
+  },
+  {
+   "name": "screen",
+   "file": "layers/screen.png",
+   "x": 622,
+   "y": 650,
+   "w": 881,
+   "h": 436,
+   "prisms": [
+    "inn_screen"
+   ],
+   "source": "screen_b_0.png",
+   "depth": "layers/screen_depth.png"
+  },
+  {
+   "name": "cart",
+   "file": "layers/cart.png",
+   "x": 579,
+   "y": 1047,
+   "w": 314,
+   "h": 207,
+   "prisms": [
+    "cart"
+   ],
+   "source": "dec_all_6.png",
+   "depth": "layers/cart_depth.png"
+  },
+  {
+   "name": "jars",
+   "file": "layers/jars.png",
+   "x": 2188,
+   "y": 1101,
+   "w": 182,
+   "h": 268,
+   "prisms": [
+    "jars"
+   ],
+   "source": "dec_all_9.png",
+   "depth": "layers/jars_depth.png"
+  },
+  {
+   "name": "fountain",
+   "file": "layers/fountain.png",
+   "x": 1317,
+   "y": 1036,
+   "w": 430,
+   "h": 306,
+   "prisms": [
+    "fountain"
+   ],
+   "source": "dec_all_7.png",
+   "depth": "layers/fountain_depth.png"
+  },
+  {
+   "name": "tree",
+   "file": "layers/tree.png",
+   "x": 1797,
+   "y": 894,
+   "w": 341,
+   "h": 454,
+   "prisms": [
+    "tree",
+    "tree_crown"
+   ],
+   "source": "dec_all_8.png",
+   "depth": "layers/tree_depth.png"
+  }
+ ],
+ "zone_rules": {
+  "stair": {
+   "behind": [
+    "inn"
+   ],
+   "front": [
+    "screen"
+   ]
+  },
+  "gallery": {
+   "behind": [
+    "inn"
+   ],
+   "front": [
+    "screen"
+   ]
+  },
+  "under_gallery": {
+   "behind": [
+    "inn"
+   ],
+   "front": [
+    "screen"
+   ]
+  }
+ }
+}
