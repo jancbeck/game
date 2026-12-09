@@ -1,2 +1,6 @@
 out/
 __pycache__/
+evidence/**/*.jpg
+evidence/**/*.webp
+evidence/**/*.webm
+evidence/**/*.png
