@@ -1,0 +1,14 @@
+[
+ {
+  "name": "fountain",
+  "x": 1212,
+  "y": 928,
+  "w": 640,
+  "h": 512,
+  "ext": "jpg",
+  "fps": 8,
+  "mask": "mask.png",
+  "frames_n": 6,
+  "plate": "morning"
+ }
+]

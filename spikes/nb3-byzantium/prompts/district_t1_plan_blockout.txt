@@ -1,0 +1,24 @@
+Image 1 is a top-down plan of a small harbour district in Constantinople in the year 542. North is up in the plan and north is uphill; the water is in the south. The scale bar is 20 metres. Every labelled rectangle is one building.
+Image 2 is the same district as a plain box model seen with the game's camera: a parallel (orthographic) projection that looks straight north and down at about 38 degrees. Each box is one building of image 1 (brown top = its roof, pale face = its south wall). The grey band is the breakwater, the pale tower at its end is the lighthouse, the brown strips are the piers, the blue oval is the fountain.
+
+Paint the finished background painting of this whole district for a point-and-click adventure game, over exactly the geometry of image 2. Every building keeps the position, the width, the depth and the height it has in image 2; streets, the square, the quay line, the piers, the breakwater and the lighthouse stay where they are. The camera and the framing do not change. Vertical edges stay upright, no perspective, no horizon, no sky. Do not add, drop, merge or move a building. Use image 1 only to know what each box is.
+
+What the boxes are (plan labels):
+- HARBOUR WATER and OPEN SEA: calm grey-green sea. BREAKWATER: a stone mole with a walkable top. LIGHTHOUSE: a small stone beacon tower at its end.
+- PIERS: four short wooden jetties. No ships.
+- SQUARE: open paved ground between the piers and the inn, with a round stone FOUNTAIN basin in front of the inn.
+- WAREHOUSE 1, WAREHOUSE 2, STORE 3 along the western shore: big plain brick and stone store buildings with wide doors and low tiled gable roofs. A very narrow lane between store 3 and warehouse 2.
+- WEST ROAD: the wide flat street from the square to the west gate.
+- TRADE SHOPS: one long row of ten shops, two to three storeys, open shop fronts with awnings on the west road.
+- Back alley behind the trade shops; north of it the small TAVERN, HOUSING S and HOUSING L (packed tenements).
+- INN: two storeys, at the corner of the square and the north road, facing the fountain.
+- NORTH ROAD: a street 12 metres wide that climbs from the square straight north to the N GATE.
+- BATHHOUSE: low brick domes, a yard with a woodpile.
+- POST: the state post station. STABLES: a long low building east of it.
+- EAST ROAD: from the square east to the E GATE, between the stables and the harbour office.
+- HARBOUR OFFICE: the largest and most official building, banded stone and brick, on the quay.
+- COPPERSMITHS B (two rows) and COPPERSMITHS A (one row): long rows of small workshop stalls with lanes between them.
+- CHAPEL: a small Byzantine chapel with one low dome at the top of the north road, next to the north gate.
+- W GATE, N GATE, E GATE: arched stone gateways across the roads. Outside them the pale green ground of image 2 is the rest of the city: paint it as plain low roofs and yards cut off by the frame.
+
+Style: an expressive hand-painted game background in gouache and oil, with a hierarchy of brush sizes: walls, roofs and paving laid in with a few long, wide, confident strokes; small things drawn with a fine brush and crisp marks; colour pushed a little beyond the real one: warm ochre and rose plaster, deep terracotta roofs, cool grey-violet stone. Bright overcast late morning, soft even light. No people, no animals, no ships, no text, no labels, no border. The painting fills the whole frame.

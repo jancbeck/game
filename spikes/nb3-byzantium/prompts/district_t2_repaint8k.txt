@@ -1,0 +1,9 @@
+Image 1 is the approved painting of a whole harbour district in Constantinople in the year 542, at low resolution. The camera is a parallel (orthographic) projection that looks north and down at about 38 degrees: no perspective, vertical edges upright, no horizon, no sky.
+
+Repaint this exact picture at full resolution with much more fine detail. It is the same district: every building, roof, wall, street, kerb, gate, pier, the breakwater, the lighthouse and the fountain keep the place, the size, the outline and the colour they have in image 1. The camera and the framing do not change.
+
+Add believable fine detail only on and inside these shapes: single clay roof tiles, plaster with cracks and stains, brick and stone courses, wood grain and joints on posts, doors and shutters, the weave and folds of awnings, goods under them, joints and wear in the paving slabs, ripples on the water. The finished picture is about 64 pixels per metre: a door is about 120 pixels tall. Add no new building, no new object on the open ground and no new opening in a wall.
+
+Style: an expressive hand-painted game background in gouache and oil, with a hierarchy of brush sizes: walls, roofs and paving laid in with a few long, wide, confident strokes; small things drawn with a fine brush and crisp marks; colour pushed a little beyond the real one: warm ochre and rose plaster, deep terracotta roofs, cool grey-violet stone. Bright overcast late morning, soft even light. No people, no animals, no text, no border.
+
+Keep the composition, the positions, the colours and the light of image 1 identical. Change nothing else.

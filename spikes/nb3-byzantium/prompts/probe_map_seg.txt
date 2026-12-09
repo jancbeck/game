@@ -1,0 +1,13 @@
+Repaint image 1 as a segmentation map for a game engine: every object is filled with one flat colour, without shading, texture, gradients, outlines or anti-aliased borders in other colours. The map has the same size as image 1 and every object keeps exactly the outline it has in image 1, to the pixel; nothing is moved, simplified or smoothed.
+
+Colours (exact RGB values):
+- The trade shop building at the far left with its tile roof, without its awning: pure red (255, 0, 0).
+- The striped cloth awning with its two wooden poles: pure yellow (255, 255, 0).
+- The inn building in the centre: its walls, doors, windows, tile roof, the steps of the stone outside stair and the floor of the gallery, as far as they are visible: pure blue (0, 0, 255).
+- The timber front of the gallery (the four posts with their braces, the balustrade with every baluster and rail) and the low stone parapet of the outside stair: pure cyan (0, 255, 255). The gaps between the balusters and between the posts show the blue of the inn or the black of the ground behind them.
+- The official building at the right edge with its tile roof: pure magenta (255, 0, 255).
+- The two-wheeled handcart: orange (255, 128, 0).
+- The round fountain with basin, steps, water, pillar and bowl: pure green (0, 255, 0).
+- The tree with trunk, crown and round stone planter: violet (128, 0, 255). Gaps in the foliage show what is behind.
+- The clay amphorae and the small tiled stone pier next to them: white (255, 255, 255).
+- Everything else (the paving of the square, the passage, the stepped street, the tenement at the top, all cast shadows on the ground): pure black (0, 0, 0).

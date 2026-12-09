@@ -1,0 +1,1 @@
+Return this painting exactly as it is, pixel for pixel. Change nothing.

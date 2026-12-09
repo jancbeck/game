@@ -1,0 +1,5 @@
+Repaint image 1 as a height map for a game engine: a greyscale picture of the same size in which the brightness of every pixel says how high that surface point is above the level of the paved square. Black = ground level of the square (0 m), white = 10 m above it, linear in between.
+
+So the paving of the square is black; the stepped street gets slightly lighter with each flight of steps going up; every upright wall is a smooth vertical gradient from black at its foot to lighter at its eaves; roofs are light and get lighter toward the ridge; the fountain, the cart and the amphorae are dark grey; the tree crown is mid grey.
+
+Smooth gradients only: no texture, no masonry or tile pattern, no brush strokes, no cast shadows, no outlines. Every object keeps exactly the outline it has in image 1, to the pixel.

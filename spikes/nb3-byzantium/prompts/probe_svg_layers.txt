@@ -1,0 +1,15 @@
+Rebuild image 1, a game background painting of 2560 x 1440 px, as a layered and editable SVG with viewBox "0 0 2560 1440". Treat this as a structured rebuild of the scene into objects, not a pixel trace.
+
+One named layer per object, each a <g> element with the id given here, in back-to-front order:
+1. id="plate": the background: the paved square, the passage, the stepped street and the tenement at the top, with everything below removed and the ground behind it reconstructed.
+2. id="shop": the trade shop building at the far left with its tile roof, without its awning.
+3. id="awning": the striped cloth awning with its two wooden poles.
+4. id="inn": the inn building with its walls, doors, windows, roof, stone outside stair and gallery floor.
+5. id="gallery_front": the timber front of the gallery (four posts, braces, balustrade) and the stone parapet of the stair.
+6. id="official_building": the building at the right edge with its tile roof.
+7. id="cart": the two-wheeled handcart.
+8. id="fountain": the round fountain.
+9. id="tree": the tree with its round stone planter.
+10. id="amphorae": the clay amphorae and the small tiled stone pier next to them.
+
+Every layer keeps the exact position, size and look its object has in image 1, so that the SVG shown at 2560 x 1440 px agrees with image 1. Nothing is moved, restyled or repainted. Add a <title> with the object's name to every layer.

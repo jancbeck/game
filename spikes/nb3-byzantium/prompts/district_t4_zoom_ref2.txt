@@ -1,0 +1,9 @@
+Image 1 is a finished screen of a point-and-click adventure game: part of a harbour district in Constantinople in the year 542, in a parallel (orthographic) projection that looks north and down at about 38 degrees. It sets the finish: this sharpness, these single clay roof tiles, this cracked plaster, this line weight, these colours.
+
+Image 2 is only a soft layout sketch of the screen directly to the west of image 1. Take from it where things are: every roof edge, ridge, wall corner, post, window, door, awning, crate, barrel, kerb line and paving edge keeps the place, the size, the outline and the colour it has in image 2. Do not take its softness, its blur or its striped roofs: those are faults of the sketch.
+
+Paint the screen of image 2 from scratch, fully finished, at exactly the level of detail of image 1 everywhere, from the left edge to the right edge: single clay roof tiles on every roof, plaster with cracks and stains, brick and stone courses, wood grain, the weave and folds of the awnings, the goods under them, joints and wear in the paving.
+
+The two screens overlap: the right 30 % of image 2 is the same place as the left 30 % of image 1 (the last two shops of the row, the tenement wall behind them, the corner of the inn). Paint that part exactly as image 1 shows it, mark for mark, so that the two screens join without a seam.
+
+No perspective, vertical edges upright. Add no new building, no new object on the open ground and no new opening in a wall. No people, no animals, no text, no border.

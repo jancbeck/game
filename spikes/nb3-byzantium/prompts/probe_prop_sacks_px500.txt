@@ -1,0 +1,10 @@
+Image 1 is the scene the object will be placed in; match its painting style, its light and its high parallel-projection camera.
+
+Paint one new prop for this scene as an isolated subject: a stack of six full grain sacks of coarse undyed hemp cloth, tied at the neck with cord: three lying on the ground side by side, two lying across them, one on top. Dusty, one sack with a sewn patch, a little spilled grain at the foot.
+
+Camera: the same as image 1, a parallel (orthographic) projection that looks down about 38 degrees from the front, turned a little to the left, so the top faces of the object are clearly visible, vertical edges stay upright and parallel edges stay parallel, with no perspective convergence.
+Light: the soft overcast late-morning daylight of image 1, coming from the upper left.
+Style: the expressive hand-painted gouache and oil of image 1, with the same brushwork, the same level of detail and the same muted warm palette; weathered and used.
+No cast shadow.
+Size: the canvas is 1024 x 1024 px. The object is exactly 500 px wide from its leftmost to its rightmost point and sits in the centre of the canvas; the rest of the canvas stays empty.
+One isolated subject. No people, no text.

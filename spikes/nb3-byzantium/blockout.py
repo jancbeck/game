@@ -11,7 +11,7 @@ World: metres, origin at the fountain, x east, y north (uphill), z up.
 """
 import json, math, pathlib
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
 HERE = pathlib.Path(__file__).resolve().parent
 GEO = HERE / "page" / "geo"
@@ -216,7 +216,7 @@ def layer_depth(layer):
     return render(keep)[2][::SS, ::SS]
 
 
-def render(only=None):
+def render(only=None, light=None, amb=0.58, dif=0.42):
     w, h = W * SS, H * SS
     zbuf = np.full((h, w), np.inf, np.float32)
     ids = np.zeros((h, w), np.uint8)
@@ -249,11 +249,90 @@ def render(only=None):
         nrm = nrm / (np.linalg.norm(nrm) + 1e-9)
         if nrm @ VIEW > 0:
             nrm = -nrm
-        shade = 0.58 + 0.42 * max(0.0, float(nrm @ LIGHT))
+        shade = amb + dif * max(0.0, float(nrm @ (LIGHT if light is None else light)))
         sub[win] = tt[win]
         ids[y0:y1, x0:x1][win] = i
         rgb[y0:y1, x0:x1][win] = np.clip(np.array(COL[col]) * shade, 0, 255).astype(np.uint8)
     return rgb, ids, zbuf
+
+
+# where the sun stands, seen from the scene: compass angle (0 = east, 90 = north) and height.
+# "afternoon" is fitted to the shadows the painter drew in the afternoon relight (sunfit.py).
+SUNS = {"afternoon": {"az_from_deg": 245.0, "elev_deg": 45.0}}
+SUN_RES = 24.0                                                      # texels per metre of the sun's depth map
+
+
+def sun_dir(name):
+    az, el = math.radians(SUNS[name]["az_from_deg"]), math.radians(SUNS[name]["elev_deg"])
+    return np.array([math.cos(az) * math.cos(el), math.sin(az) * math.cos(el), math.sin(el)])
+
+
+def sun_map(name):
+    """Depth of the scene seen from the sun (a parallel projection), for shadow tests.
+    Returns the map and what is needed to look a world point up in it."""
+    L = sun_dir(name)
+    f = -L
+    r = np.cross(f, [0, 0, 1.0]); r /= np.linalg.norm(r)
+    u = np.cross(r, f)
+    box = np.array([[x, y, z] for x in (-36, 30) for y in (-22, 44) for z in (0, 12)])
+    r0, r1, u0, u1 = (box @ r).min(), (box @ r).max(), (box @ u).min(), (box @ u).max()
+    w, h = int((r1 - r0) * SUN_RES) + 1, int((u1 - u0) * SUN_RES) + 1
+    zb = np.full((h, w), np.inf, np.float32)
+    for i, col, pts in FACES:
+        P = np.array(pts)
+        px, py, t = (P @ r - r0) * SUN_RES, (P @ u - u0) * SUN_RES, P @ f
+        x0, x1 = int(max(0, math.floor(px.min()))), int(min(w, math.ceil(px.max()) + 1))
+        y0, y1 = int(max(0, math.floor(py.min()))), int(min(h, math.ceil(py.max()) + 1))
+        if x1 <= x0 or y1 <= y0:
+            continue
+        m = Image.new("1", (x1 - x0, y1 - y0))
+        ImageDraw.Draw(m).polygon([(a - x0, b - y0) for a, b in zip(px, py)], fill=1, outline=1)
+        m = np.array(m, bool)
+        coef = np.linalg.lstsq(np.c_[px, py, np.ones(len(px))], t, rcond=None)[0]
+        yy, xx = np.mgrid[y0:y1, x0:x1]
+        tt = (coef[0] * xx + coef[1] * yy + coef[2]).astype(np.float32)
+        sub = zb[y0:y1, x0:x1]
+        win = m & (tt < sub)
+        sub[win] = tt[win]
+    return zb, {"L": L.tolist(), "r": r.tolist(), "u": u.tolist(), "f": f.tolist(), "r0": float(r0),
+                "u0": float(u0), "res": SUN_RES, "w": w, "h": h, "near": -60.0, "far": 60.0}
+
+
+def world_of(zbuf):
+    """World position of every frame pixel from the camera's depth buffer."""
+    py, px = np.mgrid[0:H, 0:W].astype(np.float32)
+    sx, su = px / PX_PER_M + SX0, (H - py) / PX_PER_M + SU0
+    dh = su * SE + zbuf * CE
+    z = su * CE - zbuf * SE
+    return np.dstack([sx * CY - dh * SY, sx * SY + dh * CY, z])
+
+
+def sun_lit(zbuf, zb, s, bias=0.15):
+    Pw = world_of(zbuf)
+    lx = np.clip(((Pw @ np.array(s["r"])) - s["r0"]) * s["res"], 0, s["w"] - 1).astype(int)
+    ly = np.clip(((Pw @ np.array(s["u"])) - s["u0"]) * s["res"], 0, s["h"] - 1).astype(int)
+    return zb[ly, lx] >= (Pw @ np.array(s["f"])) - bias
+
+
+def suns(zcam):
+    """For every sun: its depth map for the page, a lit mask, and a sunlit blockout picture
+    that shows the painter where the shadows fall."""
+    out = {}
+    for name in SUNS:
+        zb, s = sun_map(name)
+        v = (np.clip((np.where(np.isfinite(zb), zb, s["far"]) - s["near"]) / (s["far"] - s["near"]), 0, 1) * 65535).astype(np.uint16)
+        Image.fromarray(np.dstack([v >> 8, v & 255, np.zeros_like(v)]).astype(np.uint8)).save(GEO / f"sunmap_{name}.png", optimize=True)
+        lit = sun_lit(zcam, zb, s)
+        Image.fromarray((lit * 255).astype(np.uint8)).save(GEO / f"lit_{name}.png")
+        L = np.array(s["L"])
+        a = np.asarray(Image.fromarray(render(light=L, amb=0.42, dif=0.0)[0]).resize((W, H), Image.LANCZOS), np.float32)
+        b = np.asarray(Image.fromarray(render(light=L, amb=0.50, dif=0.62)[0]).resize((W, H), Image.LANCZOS), np.float32)
+        m = np.asarray(Image.fromarray((lit * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.2)), np.float32)[..., None] / 255
+        g = a * (1 - m) * np.array([0.86, 0.92, 1.08]) + b * m * np.array([1.06, 1.0, 0.9])
+        Image.fromarray(np.clip(g, 0, 255).astype(np.uint8)).save(GEO / f"blockout_{name}.png")
+        s["map"] = f"geo/sunmap_{name}.png"
+        out[name] = s
+    return out
 
 
 def main():
@@ -268,7 +347,7 @@ def main():
     Image.fromarray(np.dstack([v >> 8, v & 255, np.zeros_like(v)]).astype(np.uint8)).save(GEO / "depth.png")
     scene = {"size": [W, H], "camera": {"elev_deg": 38, "yaw_deg": 11, "px_per_m": PX_PER_M,
                                         "sx0": SX0, "su0": SU0, "depth_near": DEPTH_NEAR, "depth_far": DEPTH_FAR},
-             "objects": OBJECTS, "zones": zones(), "links": LINKS}
+             "objects": OBJECTS, "zones": zones(), "links": LINKS, "suns": suns(zbuf[::SS, ::SS])}
     (GEO / "scene.json").write_text(json.dumps(scene, indent=1))
     # a view with every object in its own colour, for looking at
     pal = np.array([[0, 0, 0]] + [[(37 * k) % 200 + 55, (91 * k) % 200 + 55, (53 * k) % 200 + 55] for k in range(1, 40)], np.uint8)

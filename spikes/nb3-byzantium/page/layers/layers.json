@@ -1,7 +1,13 @@
 {
  "plates": [
-  "morning"
+  "morning",
+  "afternoon",
+  "dusk",
+  "night"
  ],
+ "plate_sun": {
+  "afternoon": "afternoon"
+ },
  "layers": [
   {
    "name": "shop",

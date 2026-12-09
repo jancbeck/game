@@ -43,13 +43,13 @@ def spread(t, steps=90):
             best = np.minimum(best, np.roll(t, (dy, dx), (0, 1)))
         t[hole] = best[hole]
     return t
-PLATES = [("morning", "master_a_0.jpg")]   # more plates are appended by hand below
-EXTRA = HERE / "plates.json"               # optional: [[name, file in out/], ...]
+PLATES = [("morning", "master_a_0.jpg")]
+EXTRA = HERE / "plates.json"   # optional: [[name, file in out/, sun name from blockout.SUNS or null], ...]
 
 
 def main():
-    plates = PLATES + (json.loads(EXTRA.read_text()) if EXTRA.exists() else [])
-    for name, f in plates:
+    plates = [(*p, None, None)[:3] for p in PLATES + (json.loads(EXTRA.read_text()) if EXTRA.exists() else [])]
+    for name, f, _ in plates:
         im = Image.open(OUT / f).convert("RGB")
         if im.size != (W, H):
             im = im.resize((W, H), Image.LANCZOS)
@@ -79,7 +79,7 @@ def main():
         "under_gallery": {"behind": ["inn"], "front": ["screen"]},
     }
     (PAGE / "layers" / "layers.json").write_text(json.dumps(
-        {"plates": [n for n, _ in plates], "layers": meta, "zone_rules": rules}, indent=1))
+        {"plates": [p[0] for p in plates], "plate_sun": {p[0]: p[2] for p in plates if p[2]}, "layers": meta, "zone_rules": rules}, indent=1))
 
 
 if __name__ == "__main__":

@@ -1,0 +1,13 @@
+Image 1 is a game background painting of 2560 x 1440 px, seen in a parallel projection from 38 degrees above. Make a layered and editable SVG with viewBox "0 0 2560 1440" that lies exactly over image 1 and marks, in vector shapes, what a game engine needs. All coordinates are pixel coordinates of image 1. Treat this as a structured rebuild of the scene's ground plan, not a pixel trace. Use only vector elements (polygon, rect, text); do not embed the painting.
+
+Layers, each a <g> element with the given id:
+
+1. id="walkable": the ground where a person can walk, as one or more <polygon> elements with fill="#00ff00" and fill-opacity="0.4". It covers the paved square, the passage between the shop and the inn, the ground under the timber gallery, the foot of the outside stair, and the stepped street at the right with its landings. It stops at the foot of every wall and leaves out the fountain, the tree's planter, the handcart, the amphorae and the stone pier. Give each polygon an id that says which area it is (for example "walk_square", "walk_passage", "walk_street").
+
+2. id="footprints": one <polygon> per building, fill="#ff0000" and fill-opacity="0.4", ids "footprint_shop", "footprint_inn", "footprint_official", "footprint_tenement". A footprint is the outline where the building's walls meet the ground, not the outline of its roof. It includes the part of the plan that is hidden behind the building's own walls and roof, so each footprint is a parallelogram in this projection.
+
+3. id="doors": one <rect> per door or open shop front, fill="none", stroke="#ffff00", stroke-width="3", tight around the door leaf as painted, with ids such as "door_inn_ground", "door_inn_upper", "door_shop_front". Next to each rectangle a <text> element (editable text, font-size 22, fill="#ffff00") with the door's name.
+
+4. id="obstacles": one <polygon> per ground obstacle, fill="#0080ff" and fill-opacity="0.4": the ground contact outline of the fountain, the tree planter, the handcart and the amphorae with the pier, with ids "obstacle_fountain", "obstacle_tree", "obstacle_cart", "obstacle_amphorae".
+
+Be exact to the pixel: polygon corners sit on the painted wall corners and paving edges of image 1.

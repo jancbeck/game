@@ -1,0 +1,10 @@
+Image 1 is the scene the figure will walk in; match its painting style, its light and its high parallel-projection camera.
+
+Paint one isolated figure: a working man of Constantinople in the year 542, about 35, medium build, short dark hair and a short dark beard, sun-browned skin. He wears a knee-length tunic of undyed off-white wool with long sleeves and two narrow dark red stripes (clavi) running down from the shoulders, belted at the waist with a brown leather belt; a short dull blue-green cloak fastened with a bronze brooch on his right shoulder and hanging over his left shoulder and back to the hip; bare lower legs; brown leather ankle boots.
+
+{VIEW}
+
+Camera: the raised camera of image 1, the view of a classic isometric role-playing game: a parallel (orthographic) projection looking steeply down on him from 38 degrees above the horizon, like looking down from a first-floor balcony across the street. We clearly look down onto the crown of his head, onto the tops of his shoulders and onto the tops of his feet; his face is seen from above, the brow hiding part of the eyes; the whole body is squashed vertically to four fifths of its true height, so he looks a little stocky. No perspective convergence: head and feet are drawn at the same scale.
+Light: the soft overcast late-morning daylight of image 1, coming from the upper left.
+Style: the expressive hand-painted gouache and oil of image 1, with the same brushwork and muted warm palette; a game character painted to stand in that scene, readable when small, clear silhouette.
+Full body from head to feet, centred, with a small margin around him. No cast shadow. One isolated subject, nothing else, no text.

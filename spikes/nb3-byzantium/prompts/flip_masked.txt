@@ -1,0 +1,5 @@
+TURN 1 (crop as base_image, mask as mask):
+Edit only the white area of the mask, which covers the water of the fountain. This painting is frame 1 of a looping animation of the water. Paint frame 2, a moment later: each ripple ring spreads outward by a small step, the bright streaks in the falling jets slide down a little. Everything in the black area of the mask stays exactly as it is.
+
+LATER TURNS (no new images):
+Paint frame {k}, a moment after frame {p}, with the same mask: only the water in the white area moves on by the same small step in the same direction. Everything in the black area of the mask stays exactly as it is.

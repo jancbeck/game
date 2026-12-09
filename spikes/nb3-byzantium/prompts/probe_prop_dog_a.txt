@@ -1,0 +1,9 @@
+Image 1 is the scene the object will be placed in; match its painting style, its light and its high parallel-projection camera.
+
+Paint one new prop for this scene as an isolated subject: a lean street dog asleep on the ground, curled up with its head on its front paws and its tail around its body, short sandy-brown coat with a darker muzzle and ears, ribs faintly showing.
+
+Camera: the same as image 1, a parallel (orthographic) projection that looks down about 38 degrees from the front, turned a little to the left, so the top faces of the object are clearly visible, vertical edges stay upright and parallel edges stay parallel, with no perspective convergence.
+Light: the soft overcast late-morning daylight of image 1, coming from the upper left.
+Style: the expressive hand-painted gouache and oil of image 1, with the same brushwork, the same level of detail and the same muted warm palette; weathered and used.
+A soft, semi-transparent contact shadow lies under the object and a little to its right, as under the handcart in image 1.
+One isolated subject, the whole object in frame with a small margin around it. No people, no text.

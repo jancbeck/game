@@ -1,0 +1,5 @@
+Repaint image 1 as a depth map for a game engine: a greyscale picture of the same size in which the brightness of every pixel says how far that surface point is from the camera. White = nearest to the camera, black = farthest from the camera.
+
+The camera is a parallel (orthographic) projection that looks down at 38 degrees. So on flat ground, depth grows steadily from the bottom edge of the picture (near, light) to the top edge (far, dark). On an upright wall, the foot of the wall is farther from the camera than its top, so a wall is a smooth gradient that gets lighter upward. A roof, a tree crown or a post stands between the camera and the ground behind it and is always lighter than the ground it covers.
+
+Smooth gradients only: no texture, no masonry or tile pattern, no brush strokes, no cast shadows, no outlines. Every object keeps exactly the outline it has in image 1, to the pixel, with a sharp step in grey value where one object stands in front of another. Thin things are included: the gallery posts and balusters, the awning poles, the cart wheels and handles, the tree trunk.

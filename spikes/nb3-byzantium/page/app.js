@@ -9,10 +9,10 @@
 const W = 2560, H = 1440, FIG_H = 1.8;
 const q = new URLSearchParams(location.search);
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
-const S = { mode: q.get('mode') || 'hybrid', plate: 0, tint: false, zones: false, prisms: false, zoom: 1,
+const S = { mode: q.get('mode') || 'hybrid', shadow: !q.has('noshadow'), anim: !q.has('noanim'), clock: 0, plate: 0, tint: false, zones: false, prisms: false, zoom: 1,
             fig: { zone: 'square', x: -4, y: -3.2, face: 'front', walk: 0 }, path: [], tour: null };
 let scene, cfg, cam, depth, CE, SE, CY, SY, TANE;
-const img = {}, layerCanvas = {}, sprites = {}, layerData = {};
+const img = {}, layerCanvas = {}, sprites = {}, layerData = {}, sunData = {}, anims = [];
 
 function load(src) { return new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; }); }
 
@@ -137,6 +137,63 @@ function frontLayers() {
   });
 }
 
+// ---- sun and shadow: everything here reads the hidden blockout, never the painting ---------
+function sunNow() { const n = S.shadow && cfg.plate_sun && cfg.plate_sun[cfg.plates[S.plate]]; return n ? scene.suns[n] : null; }
+function lit(s, x, y, z, bias) {     // does the sun reach this world point? (the sun's own depth map)
+  const lx = Math.round((x * s.r[0] + y * s.r[1] + z * s.r[2] - s.r0) * s.res), ly = Math.round((x * s.u[0] + y * s.u[1] + z * s.u[2] - s.u0) * s.res);
+  if (lx < 0 || ly < 0 || lx >= s.w || ly >= s.h) return true;
+  const j = (ly * s.w + lx) * 4, tm = s.near + (s.data[j] * 256 + s.data[j + 1]) / 65535 * (s.far - s.near);
+  return tm >= x * s.f[0] + y * s.f[1] + z * s.f[2] - bias;
+}
+// The figure's shadow. For every frame pixel near the figure: take the world point of the visible
+// blockout surface, walk towards the sun, and see whether the figure (its own silhouette, turned
+// to face the sun) is in the way. The receiver is whatever surface is visible, so the shadow lies
+// on the ground, climbs a wall, bends over steps, and cannot appear behind a wall.
+function castShadow(s, fa, F, strength) {
+  const ppm = cam.px_per_m, L = s.L, ce = Math.hypot(L[0], L[1]), nx = L[0] / ce, ny = L[1] / ce;
+  let rx = -ny, ry = nx; if (rx * CY + ry * SY < 0) { rx = -rx; ry = -ry; }
+  const reach = Math.min(7, (FIG_H + 4) / (L[2] / ce));
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  for (const d of [0, reach]) for (const dz of [-4, FIG_H]) for (const w of [-0.7, 0.7]) {
+    const p = project(F[0] - nx * d + rx * w, F[1] - ny * d + ry * w, F[2] + dz);
+    x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]);
+  }
+  x0 = Math.max(0, Math.floor(x0)); y0 = Math.max(0, Math.floor(y0)); x1 = Math.min(W, Math.ceil(x1)); y1 = Math.min(H, Math.ceil(y1));
+  if (x1 <= x0 || y1 <= y0) return;
+  const im = ctx.getImageData(x0, y0, x1 - x0, y1 - y0), a = im.data, rng = cam.depth_far - cam.depth_near;
+  for (let Y = y0; Y < y1; Y++) {
+    const su = (H - Y) / ppm + cam.su0;
+    for (let X = x0; X < x1; X++) {
+      const k = (Y * W + X) * 4, t = cam.depth_near + (depth[k] * 256 + depth[k + 1]) / 65535 * rng;
+      const sx = X / ppm + cam.sx0, dh = su * SE + t * CE, z = su * CE - t * SE, x = sx * CY - dh * SY, y = sx * SY + dh * CY;
+      const sdist = ((F[0] - x) * nx + (F[1] - y) * ny) / ce; if (sdist < 0.06) continue;
+      const hq = z + L[2] * sdist - F[2]; if (hq < 0 || hq > FIG_H + 0.15) continue;
+      const lat = (x + L[0] * sdist - F[0]) * rx + (y + L[1] * sdist - F[1]) * ry;
+      const u = Math.round(100 + lat * ppm), v = Math.round(215 - hq * CE * ppm);
+      if (u < 0 || u >= 200 || v < 0 || v >= 240) continue;
+      const al = fa[(v * 200 + u) * 4 + 3]; if (!al) continue;
+      if (!lit(s, x, y, z, 0.2)) continue;                           // already in a building's shadow
+      if (!lit(s, F[0], F[1], F[2] + hq, 0.2)) continue;             // that part of the figure gets no sun
+      const kk = 1 - strength * al / 255, i = ((Y - y0) * (x1 - x0) + (X - x0)) * 4;
+      a[i] *= kk; a[i + 1] *= kk; a[i + 2] *= kk + (1 - kk) * 0.22;
+    }
+  }
+  ctx.putImageData(im, x0, y0);
+}
+function shadeFigure(s, d, F) {      // the figure itself goes dark where it stands in a building's shadow
+  const a = d.data; let rx = -s.L[1], ry = s.L[0]; const n = Math.hypot(rx, ry); rx /= n; ry /= n;
+  const c = new Float32Array(216);
+  for (let v = 0; v < 216; v++) {
+    const h = (215 - v) / (cam.px_per_m * CE);
+    for (const w of [-0.24, -0.12, 0, 0.12, 0.24]) if (lit(s, F[0] + rx * w, F[1] + ry * w, F[2] + h, 0.25)) c[v] += 0.2;
+  }
+  for (let v = 0; v < 216; v++) {                 // smooth over about 0.3 m so the edge of a shadow is soft on the body
+    let m = 0, n2 = 0; for (let k = Math.max(0, v - 9); k <= Math.min(215, v + 9); k++) { m += c[k]; n2++; }
+    const kk = 0.58 + 0.42 * m / n2; if (kk > 0.995) continue;
+    for (let u = 0; u < 200; u++) { const i = (v * 200 + u) * 4; if (!a[i + 3]) continue; a[i] *= kk; a[i + 1] *= kk; a[i + 2] *= kk + (1 - kk) * 0.25; }
+  }
+}
+
 // ---- drawing ------------------------------------------------------------------------------
 function bakeLayers() {            // layer colour = the current plate seen through the layer's alpha
   const plate = img['plate' + S.plate];
@@ -149,10 +206,10 @@ function bakeLayers() {            // layer colour = the current plate seen thro
   }
 }
 const fc = document.createElement('canvas'); fc.width = 200; fc.height = 240; const fg = fc.getContext('2d', { willReadFrequently: true });
-function drawFigureSprite() {      // into fc, feet at (100, 215)
+function drawFigureSprite(blob) {  // into fc, feet at (100, 215)
   fg.clearRect(0, 0, 200, 240);
   const hpx = FIG_H * CE * cam.px_per_m, bob = Math.sin(S.fig.walk * 9) * 1.5;
-  fg.fillStyle = 'rgba(20,16,12,0.38)'; fg.beginPath(); fg.ellipse(104, 216, 26, 10, 0, 0, 7); fg.fill();
+  if (blob) { fg.fillStyle = 'rgba(20,16,12,0.38)'; fg.beginPath(); fg.ellipse(104, 216, 26, 10, 0, 0, 7); fg.fill(); }
   const sp = sprites[S.fig.face];
   if (sp && !q.has('dummy')) {
     const w = sp.width * hpx / sp.height;
@@ -170,9 +227,16 @@ function draw() {
   const f = S.fig, zf = zoneZ(f.zone, f.x, f.y), [px, py, t] = project(f.x, f.y, zf);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.drawImage(img['plate' + S.plate], 0, 0);
-  drawFigureSprite();
+  for (const A of anims) if (S.anim && A.plate === cfg.plates[S.plate]) ctx.drawImage(A.frames[Math.floor(S.clock * A.fps) % A.frames.length], A.x, A.y);
+  const sun = sunNow();
+  drawFigureSprite(!sun);
   const ox = Math.round(px) - 100, oy = Math.round(py) - 215;
   let front = [];
+  if (sun) {
+    const d = fg.getImageData(0, 0, 200, 240);
+    castShadow(sun, d.data, [f.x, f.y, zf], 0.5);
+    shadeFigure(sun, d, [f.x, f.y, zf]); fg.putImageData(d, 0, 0);
+  }
   if (S.mode === 'depth') {
     const d = fg.getImageData(0, 0, 200, 240), a = d.data;
     for (let v = 0; v < 240; v++) for (let u = 0; u < 200; u++) {
@@ -260,7 +324,7 @@ const TOUR = [['road0', 0.6, 3.4], ['stair', -3.5, 3.3], ['gallery', -10, 3.2], 
   ['road0', 6, 4], ['square', 6.6, 0.4], ['square', 8.2, -3.5], ['square', -4, -3.2]].map(([zone, x, y]) => ({ zone, x, y }));
 
 let last = 0;
-function frame(ts) { const dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts; step(dt); draw(); requestAnimationFrame(frame); }
+function frame(ts) { const dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts; S.clock += dt; step(dt); draw(); requestAnimationFrame(frame); }
 
 cv.addEventListener('click', e => {
   const r = cv.getBoundingClientRect(), g = pick((e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height);
@@ -275,6 +339,8 @@ addEventListener('keydown', e => {
   if (k === 'f') S.prisms = !S.prisms;
   if (k === '2') S.zoom = S.zoom === 1 ? 2 : 1;
   if (k === 'r') S.tour = TOUR.slice();
+  if (k === 's') S.shadow = !S.shadow;
+  if (k === 'a') S.anim = !S.anim;
 });
 
 (async function main() {
@@ -293,6 +359,18 @@ addEventListener('keydown', e => {
   for (const n of ['front', 'back', 'left', 'right']) sprites[n] = await load(`figure/${n}.png`);
   const d = await load('geo/depth.png'), dc = document.createElement('canvas'); dc.width = W; dc.height = H;
   const dg = dc.getContext('2d', { willReadFrequently: true }); dg.drawImage(d, 0, 0); depth = dg.getImageData(0, 0, W, H).data;
+  for (const n in scene.suns) { const s = scene.suns[n], m = await load(s.map); s.data = grab(m, s.w, s.h); }
+  for (const A of (await fetch('anim/anim.json').then(r => r.ok ? r.json() : []).catch(() => []))) {   // looping patches painted over the plate
+    const mask = A.mask && await load(`anim/${A.name}/${A.mask}`); A.frames = []; A.plate = A.plate || cfg.plates[0];
+    for (let k = 0; k < A.frames_n; k++) {
+      const fr = await load(`anim/${A.name}/${String(k).padStart(2, '0')}.${A.ext}`), c = document.createElement('canvas'); c.width = A.w; c.height = A.h;
+      const g = c.getContext('2d'); g.drawImage(fr, 0, 0);
+      if (mask) { const mc = document.createElement('canvas'); mc.width = A.w; mc.height = A.h; const mg = mc.getContext('2d'); mg.drawImage(mask, 0, 0);
+        const md = mg.getImageData(0, 0, A.w, A.h), id = g.getImageData(0, 0, A.w, A.h); for (let i = 0; i < md.data.length; i += 4) id.data[i + 3] = md.data[i]; g.putImageData(id, 0, 0); }
+      A.frames.push(c);
+    }
+    anims.push(A);
+  }
   if (q.has('plate')) S.plate = Math.max(0, cfg.plates.indexOf(q.get('plate')));
   bakeLayers();
   // hooks for scripted shots

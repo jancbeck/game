@@ -1,0 +1,5 @@
+Image 1 is the painting. Image 2 is the same painting with a red ellipse drawn around the inn's upper door: it only marks the place to edit. Edit image 1, and only inside the area the red ellipse marks. The red ellipse itself does not appear in the result.
+
+The inn's upper door, the plank door on the upper floor that opens onto the timber gallery, now stands open: the door leaf is swung inward out of sight and the doorway is a dark, unlit opening in which only the first floor boards of the room can just be made out. The stone door frame and the lintel stay as they are. Same hand-painted gouache and oil style, same soft overcast daylight. No people.
+
+Keep the architecture, camera angle, every roof, wall, post, step and object exactly where it is, to the pixel. Change nothing else.
