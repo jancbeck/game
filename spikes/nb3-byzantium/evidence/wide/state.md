@@ -13,3 +13,5 @@ Next steps:
 3. Write wide_layers.py (split of the right screen with a decompose prompt for shed, beacon, crates, bollards, boat, post office; layers.json with the nine old layers plus new ones, field "h").
 4. Water loop by the chain method into page/scenes/wide/anim/.
 5. evidence/wide/notes.md and show.json.
+
+Update: the three paint calls finished while paused (see ledger.csv, names wide_*, and out/wide_*_0.*). Not yet looked at.
