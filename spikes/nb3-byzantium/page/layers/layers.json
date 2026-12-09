@@ -3,10 +3,15 @@
   "morning",
   "afternoon",
   "dusk",
-  "night"
+  "night",
+  "flat",
+  "sun_afternoon",
+  "sun_early"
  ],
  "plate_sun": {
-  "afternoon": "afternoon"
+  "afternoon": "afternoon",
+  "sun_afternoon": "afternoon",
+  "sun_early": "early"
  },
  "layers": [
   {
@@ -153,5 +158,13 @@
     "screen"
    ]
   }
+ },
+ "solid": {
+  "file": "layers/solid.png",
+  "of": [
+   "fountain",
+   "cart",
+   "jars"
+  ]
  }
 }

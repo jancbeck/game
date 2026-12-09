@@ -181,8 +181,8 @@ def zones():
     s = STAIR
     return {
         "square":   {"rect": [-15.0, 9.0, -5.5, 2.2], "z": 0.0,
-                     "blocks": [{"circle": [0, 0, 3.0]}, {"circle": [6.4, -1.4, 1.3]},
-                                {"rect": [-12.9, -10.1, -2.9, -1.1]}]},
+                     "blocks": [{"circle": [0, 0, 3.0], "of": "fountain"}, {"circle": [6.4, -1.4, 1.3], "of": "tree"},
+                                {"rect": [-12.9, -10.1, -2.9, -1.1], "of": "cart"}]},
         "shopfront": {"rect": [-21.0, -15.0, -5.5, 0.8], "z": 0.0, "blocks": []},
         "under_gallery": {"rect": [-12.8, -6.2, 2.5, 3.9], "z": 0.0, "blocks": []},
         "stair":    {"rect": [s["x_top"], s["x_bottom"], 2.75, 3.9], "ramp": ["x", s["x_bottom"], 0.0, s["x_top"], s["rise"]]},
@@ -258,7 +258,8 @@ def render(only=None, light=None, amb=0.58, dif=0.42):
 
 # where the sun stands, seen from the scene: compass angle (0 = east, 90 = north) and height.
 # "afternoon" is fitted to the shadows the painter drew in the afternoon relight (sunfit.py).
-SUNS = {"afternoon": {"az_from_deg": 245.0, "elev_deg": 45.0}}
+# "early" is a second, free choice (a low sun in the south-east) to test a day cycle.
+SUNS = {"afternoon": {"az_from_deg": 245.0, "elev_deg": 45.0}, "early": {"az_from_deg": 310.0, "elev_deg": 32.0}}
 SUN_RES = 24.0                                                      # texels per metre of the sun's depth map
 
 
@@ -338,6 +339,8 @@ def suns(zcam):
 def main():
     GEO.mkdir(parents=True, exist_ok=True)
     build()
+    # the same boxes with no direction of light at all: the base for a painting without cast shadows
+    Image.fromarray(render(amb=0.9, dif=0.0)[0]).resize((W, H), Image.LANCZOS).save(GEO / "blockout_flat.png")
     rgb, ids, zbuf = render()
     Image.fromarray(rgb).resize((W, H), Image.LANCZOS).save(GEO / "blockout.png")
     ids1 = ids[::SS, ::SS]

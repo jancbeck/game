@@ -179,3 +179,8 @@ Evidence: `12_fountain_single_vs_layer.jpg`.
 5. Segmentation, depth and height maps from the model: no, the layers and the blockout replace them.
 6. Figure sprites: one view works and two calls agree. Four views are untested.
 7. Vector shapes for walk areas and doors: untested.
+
+# Second run
+
+The API credit was topped up. Cap for this run: 4 USD on `probe_` calls. Results are added
+below as they come in.

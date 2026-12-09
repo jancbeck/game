@@ -1,0 +1,17 @@
+TURN 1 (with the crop):
+This painting of a small tree in a paved yard is frame 1 of a 12-frame looping animation of the tree in a light wind, 8 frames per second. The wind comes from the left. Paint frame 2: a light gust begins. Only the leaves move: the leaf clusters at the outer edge of the crown lean a few pixels to the right and the outermost twigs bend a little; the inner crown moves less. Keep everything that is not the tree's leaves exactly identical to the input, pixel for pixel: the trunk, the thick branches, the stone ring, the paving, the shadows on the ground, the jars, the grass, the framing, the colours, the light and the brush style. The crown keeps its size, its place and its overall shape; no leaves are added or removed.
+
+LATER TURNS:
+Paint frame {k} of 12, one eighth of a second after frame {p}: {phase}. Only the leaves move. Keep everything that is not the tree's leaves exactly identical to the input, pixel for pixel: the trunk, the thick branches, the stone ring, the paving, the shadows on the ground, the jars, the grass, the framing, the colours, the light and the brush style. The crown keeps its size, its place and its overall shape; no leaves are added or removed.
+
+PHASES:
+3: the gust builds: the outer leaf clusters lean a little further to the right than in frame 2
+4: the gust is at its strongest: the outer leaf clusters lean furthest to the right, a few pixels more than in frame 3
+5: the gust holds: the clusters stay leaned to the right as in frame 4, a few single leaves flutter
+6: the gust eases: the leaf clusters start to swing back to the left, about one third of the way back to frame 1
+7: the clusters swing further back, about two thirds of the way back to where they were in frame 1
+8: the clusters are back where they were in frame 1
+9: the clusters swing a little past their rest place, a few pixels to the left of frame 1
+10: the clusters are at their furthest left, only slightly left of frame 1
+11: the clusters come back to the right, half way to where they were in frame 1
+12: the last frame: the clusters are almost exactly where they were in frame 1, so the loop continues smoothly with frame 1

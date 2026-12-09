@@ -10,9 +10,10 @@ stepped road. A figure must be hidden behind each of these, walk up the stair, s
 balusters and vanish in the alley.
 
 To look at it: `cd spikes/nb3-byzantium/page && python3 -m http.server 8765`, then open
-`http://localhost:8765`. Click to walk. `M` switches the occlusion method, `P` the plate,
-`S` the shadows (afternoon plate), `A` the fountain loop (morning plate), `T` tints what is in
-front of the figure, `R` walks a tour. A recording of the tour is in
+`http://localhost:8765`. Click to walk. `M` switches the occlusion method, `P` the plate
+(`sun_afternoon` and `sun_early` have matching shadows), `S` the figure's shadow, `B` walk
+blocking by painted props, `A` the fountain loop (morning plate), `T` tints what is in front
+of the figure, `Z` shows zones and blocked ground, `R` walks a tour. A recording of the tour is in
 `evidence/core/07_walk_tour_afternoon_3x_speed.webm`.
 
 ## 1. Short answers
@@ -24,7 +25,10 @@ front of the figure, `R` walks a tour. A recording of the tour is in
 | Does the layer split work in one call? | The cutouts yes, the background plate no | `evidence/core/05_layers_from_one_call.jpg` |
 | Do relit plates keep the geometry? | Yes, to under 0.1 px, so one set of cutouts serves all plates | `evidence/edit/06_alpha_fit_branch_200pct.jpg` |
 | Long shadows that stop at walls? | Yes, from the hidden box model | `evidence/shadow/01_*.jpg`, `02_*.jpg` |
-| Painted shadows that agree with the live ones? | Partly. The painter's shadows fit one sun direction to about 1 m | `evidence/shadow/05_*.jpg` |
+| Painted shadows that agree with the live ones? | Yes, when the box model lays the shadows and the painter only polishes them: 1 to 3 px | `evidence/shadow/10_*.jpg`, `07_*.jpg` |
+| A sun that moves over the day? | Yes, from a shadowless plate. Two suns tested | `evidence/shadow/10_*.jpg` |
+| Painted props that block walking? | Yes, from the layer masks | `evidence/core/08_walk_blocking_from_masks.jpg` |
+| A painting without a box model? | Pretty, but the model picks its own camera | `evidence/core/11_paint_first_no_box_model.jpg` |
 | Flipbook loops? | Calm water yes, with work. Jets no. Character not tested | `evidence/flip/` |
 | Whole district as one map, then upscale? | Map yes. Upscale adds no detail. A repaint of a crop does | `evidence/district/` |
 | SVG layers as vectors? | No. Every SVG layer is a raster | `evidence/probe/07_svg_layers.jpg` |
@@ -54,6 +58,20 @@ with legs visible between balusters, under the gallery behind posts, under the a
 hidden at the roof corner, gone in the alley, under the tree with a leaf-accurate edge,
 behind the cart.
 
+**Second run.** The same prompts again gave a second master and a second split
+(`evidence/core/09_second_master_and_split.jpg`, `10_second_split_details.jpg`). One setting
+differed: the second split asked for a transparent background, the first did not.
+
+- Posts, deck, stair wall and roofs sit on the box outlines again. The soft things differ
+  again: crates and a bench appear in front of the shop, the jars stand in one row.
+- All 9 object layers come at 0 px offset again, with clean alpha.
+- The background plate is repainted again (55 % of the frame differs).
+- The gallery front has the deck floor baked in again. This defect is repeatable, so the
+  extra call for that layer belongs in the pipeline.
+- The split prompt still named "the pier" from the first master. The second master has no
+  pier, and the model invented one for that layer. A layer list must be written from the
+  picture it is used on.
+
 Two simpler methods are in the page for comparison:
 
 - `layers` (draw the whole layer over the figure when it stands behind the object's
@@ -71,18 +89,26 @@ Each line is one run unless it says otherwise. The model has no seed.
   second step ring, the cart is turned, a tiled pier was invented next to the jars, and the
   building at the frame edge reaches about 190 px lower
   (`evidence/core/02_blockout_outlines_on_master.jpg`).
-- **Walk blocking still comes from the boxes.** Where the painter added something, the
-  figure can stand in it: on the fountain's extra ring
-  (`evidence/shadow/02_*.jpg`, first column).
+- **Walk blocking from the boxes misses what the painter added.** The figure could stand on
+  the fountain's extra ring. Fixed in the page with footprints from the layer masks
+  (section 5).
+- **Without a box picture the camera is the model's own.** The prompt gave the projection,
+  38° elevation, 11° turn and 73 px per metre in words. The result is a 45° isometric view
+  at about twice the scale (`evidence/core/11_paint_first_no_box_model.jpg`). The same
+  happened with the figure: words do not set a camera, a picture does.
 - **The background plate of the split is repainted.** It differs from the master on 58 % of
   the frame and has invented terraces behind the objects. Do not use it as a plate. A prop
   that must move or vanish needs its own repaint of the ground under it.
 - **One layer was wrong.** The gallery front came with the deck floor filled in behind the
   balusters. One extra call with a list of what is not part of the subject fixed it
   (`prompts/extract_screen.txt`, 0.13 USD).
-- **Baked shadows stay.** The master was asked for overcast light and still has soft
-  shadows to the right. Afternoon, dusk and night keep them in place. The dusk prompt asked
-  for no shadows and kept them (`evidence/edit/09_shadows_master_afternoon_dusk.jpg`).
+- **Baked shadows stay unless an edit is only about them.** The master was asked for
+  overcast light and still has soft shadows to the right. Afternoon, dusk and night keep
+  them. A new master from a flat-lit box picture with "no cast shadows" in the prompt has
+  them too. An edit whose only job is "remove every cast shadow" takes the object shadows
+  out and leaves a faint rest of the inn's shadow on the street: the street in shadow goes
+  from 71 % to 79 % of the sunlit brightness
+  (`evidence/shadow/08_shadowless_edit_vs_new_master.jpg`, 0.07 USD, 22 s).
 - **Brightness is not repeatable.** The same dusk prompt gave mean luminance 85 and 67
   (`evidence/edit/13_dusk_four_runs.jpg`).
 - **A chain of relights hardens.** Six turns keep geometry under 0.1 px, but from turn 4
@@ -117,33 +143,57 @@ right, meets a wall, climbs it, and does not show up behind the wall.
 - Cost: 5.6 ms per frame in plain JavaScript on the CPU. In Godot this is one shadow-map
   lookup in the plate's shader.
 
-**The sun must match the painting.** I fitted a sun to the shadows in the afternoon plate
-(`sunfit.py`): the sun stands in the south-west, 45° high. The box model's shadow edge then
-follows the painted shadow of the inn across the stepped road
-(`evidence/shadow/05_blockout_shadow_edges_on_painted_afternoon.jpg`). The fit is not exact:
+**The sun must match the painting. Three ways were tested** (`suncheck.py` compares the
+painted shadow with the box model's shadow on the ground):
 
-- The painted inn shadow is up to about 1 m longer than the box shadow at its top end.
-- Painted post and cart shadows are shorter than a 45° sun gives, and point slightly
-  different ways.
-- Where the two disagree, the figure casts a live shadow inside a painted shadow
-  (`evidence/shadow/03_*.jpg`, first column).
+| How the painted shadows are made | Overlap with the box shadow (IoU) | Edge distance, median / 90 % |
+|---|---|---|
+| Relight by words ("late afternoon sun"), then fit a sun to it (`sunfit.py`) | 0.40 | 14 px / over 40 px |
+| Relight with the sunlit box picture as a second image, afternoon | 0.72 | 5 px / 23 px |
+| The same, early sun from the other side | 0.45 | 27 px / over 40 px |
+| Shadows multiplied onto the shadowless plate from the box model, then one polish call | 0.97 and 0.98 (two suns) | 1 px / 2 to 3 px |
+| A new master painted from the sunlit box picture | 0.94 on the street | not measured |
 
-The fix to test next: give the painter the sunlit box picture with hard shadows
-(`page/geo/blockout_afternoon.png`, `evidence/shadow/06_*.jpg`) as the base, so the painted
-shadows start where the geometry puts them. The call could not run (credit).
+- **Words only:** the painter's shadows fit one sun to about 1 m, and the figure casts a
+  live shadow inside a painted one (`evidence/shadow/03_*.jpg`, first column).
+- **Box picture as a guide image:** a soft hint. For the early sun the model kept the old
+  shadow of the inn and added half of the new ones (`evidence/shadow/11_*.jpg`).
+- **Film, then polish:** the computer lays the shadows, the painter only makes them look
+  painted. The polish call keeps every edge (`prompts/sun_polish.txt`, 0.09 USD, 40 s).
+  Tested with two suns: afternoon from the south-west and an early sun from the south-east
+  (`evidence/shadow/10_sun_plates_film_then_polish.jpg`).
+- On these plates the figure's shadow and the painted shadows agree. The figure standing in
+  the inn's painted shadow is dark and casts nothing, and at the shadow's edge its own
+  shadow starts on the lit ground (`evidence/shadow/07_*.jpg`; page plates `sun_afternoon`
+  and `sun_early`).
+- A master painted from the sunlit box picture also follows the guide, including the
+  stepped shadow edge on the flights (`evidence/shadow/09_master_from_sunlit_boxes.jpg`).
+  It is a new painting, so it needs its own layer split.
 
-A day cycle with a moving sun needs a master without baked shadows. Section 3 says the model
-keeps them. Options: one sun direction for all plates of a place, or a master painted from a
-shadowless box picture (untested).
+Limits of the film method:
+
+- The shadow has the shape of the boxes. The tree casts a blocky crown, the gallery a solid
+  slab without baluster gaps. Better proxies for those few things would fix it (section 5).
+- The plate is two edits away from the master (shadow removal, then polish). Edges still sit
+  within 1 px on 99.8 % of the master's edges.
+- The shadow removal leaves a faint rest of the old inn shadow, visible where the new sun
+  lights that street.
+
+Since the shadows now come from the box model, the engine could also cast them live on the
+shadowless plate, for any time of day, and skip the painted sun plates. That trades the
+painter's bounce light for a continuous day. Not built.
 
 ## 5. Can the painted 2D assets become 3D models for collisions and shadows?
 
 Three different jobs, with different answers.
 
-- **Collisions: no 3D model needed.** Walking is a ground-plane question. The fix for
-  section 3's gap is a footprint per layer: take the layer's mask, keep the part that
-  touches the ground, and block the walk there. Low props (fountain, cart, jars) can use the
-  rule "feet hidden by the mask means inside the object". Not built in this spike.
+- **Collisions: no 3D model needed, and now built.** Walking is a ground-plane question. A
+  prop of height h shows on screen as its footprint swept upwards by h, so the footprint is
+  the part of the layer's mask that is still mask h higher up (`build_page.py`, `SOLID`).
+  Grown by the figure's radius, this blocks the walk. The page routes around it on a 0.25 m
+  grid (`pathIn` in `page/app.js`, 8.5 ms per route). The fountain's extra ring, the turned
+  cart and the invented pier are solid now (`evidence/core/08_walk_blocking_from_masks.jpg`;
+  `B` switches back to the boxes). The cart's thin shafts are not blocked.
 - **Hiding the figure: the box model is enough.** The paint gives the outline, so a box that
   is 0.5 m off does not show (section 2).
 - **Receiving shadows: this is where shape matters.** The figure's shadow on the painted

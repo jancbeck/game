@@ -173,6 +173,159 @@ def masked(n=6):
                                 size="1280x1024", thinking="minimal", history=turns)
 
 
+# ---- second run: tree, awning, character ---------------------------------------------------------
+TREE_BOX = (1712, 856, 2224, 1368)      # 512 x 512 on the canvas
+AWN_BOX = (0, 760, 448, 1144)           # 448 x 384 on the canvas
+
+TREE_KEEP = ("Keep everything that is not the tree's leaves exactly identical to the input, pixel for "
+             "pixel: the trunk, the thick branches, the stone ring, the paving, the shadows on the "
+             "ground, the jars, the grass, the framing, the colours, the light and the brush style. The "
+             "crown keeps its size, its place and its overall shape; no leaves are added or removed.")
+TREE_FIRST = (
+    "This painting of a small tree in a paved yard is frame 1 of a 12-frame looping animation of the "
+    "tree in a light wind, 8 frames per second. The wind comes from the left. Paint frame 2: a light "
+    "gust begins. Only the leaves move: the leaf clusters at the outer edge of the crown lean a few "
+    "pixels to the right and the outermost twigs bend a little; the inner crown moves less. " + TREE_KEEP)
+TREE_PHASES = {
+    3: "the gust builds: the outer leaf clusters lean a little further to the right than in frame 2",
+    4: "the gust is at its strongest: the outer leaf clusters lean furthest to the right, a few pixels more than in frame 3",
+    5: "the gust holds: the clusters stay leaned to the right as in frame 4, a few single leaves flutter",
+    6: "the gust eases: the leaf clusters start to swing back to the left, about one third of the way back to frame 1",
+    7: "the clusters swing further back, about two thirds of the way back to where they were in frame 1",
+    8: "the clusters are back where they were in frame 1",
+    9: "the clusters swing a little past their rest place, a few pixels to the left of frame 1",
+    10: "the clusters are at their furthest left, only slightly left of frame 1",
+    11: "the clusters come back to the right, half way to where they were in frame 1",
+    12: "the last frame: the clusters are almost exactly where they were in frame 1, so the loop continues smoothly with frame 1",
+}
+TREE_NEXT = "Paint frame {k} of 12, one eighth of a second after frame {p}: {phase}. Only the leaves move. " + TREE_KEEP
+
+AWN_KEEP = ("Keep everything that is not the awning cloth exactly identical to the input, pixel for pixel: "
+            "the poles, the ropes, the wall, the goods under the awning, the paving, the framing, the "
+            "colours, the light and the brush style. The cloth keeps its stripes, its size and its "
+            "fixing points.")
+AWN_FIRST = (
+    "This painting of a striped awning is frame 1 of an 8-frame looping animation of the cloth in a "
+    "light breeze, 8 frames per second. Paint frame 2: a soft wave starts at the left edge of the cloth. "
+    "Only the cloth moves: one shallow fold travels slowly across the cloth, and the free front edge "
+    "lifts and sinks by a few pixels. The fixed edges stay in place. " + AWN_KEEP)
+AWN_PHASES = {
+    3: "the shallow fold has travelled a little further to the right, the free front edge is slightly lifted",
+    4: "the fold is in the middle of the cloth, the free front edge is at its highest, a few pixels up",
+    5: "the fold has travelled further to the right, the front edge starts to sink",
+    6: "the fold reaches the right side of the cloth and flattens, the front edge is back at its rest place",
+    7: "the cloth is nearly flat again, the front edge sags a pixel or two below its rest place",
+    8: "the last frame: the cloth is almost exactly as in frame 1, so the loop continues smoothly with frame 1",
+}
+AWN_NEXT = "Paint frame {k} of 8, one eighth of a second after frame {p}: {phase}. Only the cloth moves. " + AWN_KEEP
+
+
+def _crop2x(box, name):
+    c = Image.open(OUT / "master_a_0.jpg").crop(box)
+    c.save(OUT / f"{name}.png")
+    c.resize((c.width * 2, c.height * 2), Image.LANCZOS).save(OUT / f"{name}2x.png")
+    return OUT / f"{name}2x.png", f"{c.width * 2}x{c.height * 2}"
+
+
+def _chain(tag, img, size, first, nxt, phases, thinking="minimal", cap=5.0, base=1.4061, **kw):
+    L.save_prompt(tag, "TURN 1 (with the crop):\n" + first + "\n\nLATER TURNS:\n" + nxt +
+                  "\n\nPHASES:\n" + "\n".join(f"{k}: {v}" for k, v in phases.items()))
+    turns = None
+    for k in [2] + list(phases):
+        if flip_spent() - base >= cap:
+            print("flip cap reached"); break
+        p, imgs = (first, [img]) if k == 2 else (nxt.format(k=k, p=k - 1, phase=phases[k]), [])
+        _, turns = nb3.call(f"{tag}_{k:02d}", p, imgs, size=size, thinking=thinking, history=turns, **kw)
+
+
+def flip_spent():
+    import csv
+    with open(nb3.LEDGER) as f:
+        return sum(float(r["usd"]) for r in csv.DictReader(f) if r["name"].startswith("flip_"))
+
+
+def tree():
+    img, size = _crop2x(TREE_BOX, "flip_tree_crop")
+    _chain("flip_tree", img, size, TREE_FIRST, TREE_NEXT, TREE_PHASES)
+
+
+def awning():
+    img, size = _crop2x(AWN_BOX, "flip_awn_crop")
+    _chain("flip_awn", img, size, AWN_FIRST, AWN_NEXT, AWN_PHASES)
+
+
+# ---- character walk cycle ----------------------------------------------------------------------
+MAN = ("the same man as in the reference: belted knee-length cream tunic with red stripes, short "
+       "grey-green cloak, short dark hair and beard, ankle boots, same painting style and colours")
+WALK_SAME = ("Same man, same size, same place in the picture, the head at the same spot (it bobs only a "
+             "few pixels), the standing foot on the same ground line, same clothes, colours and brush "
+             "style. Only the legs, the arms and the hem of the cloak move. Isolated subject, full "
+             "figure from head to feet.")
+WALK_PHASES = {
+    1: "CONTACT: the leg nearer to the viewer is stretched forward (to the left) and its heel just touches the ground; the far leg is stretched back with its heel lifted; the near arm swings back, the far arm forward",
+    2: "DOWN: the near leg is now under the body and takes the weight with a bent knee, foot flat on the ground; the far leg trails behind with only its toe on the ground; the body is at its lowest",
+    3: "PASSING: the near leg stands straight under the body; the far leg, knee bent and foot off the ground, swings forward and is just passing behind the near leg; the arms hang close to the body",
+    4: "UP: the body rises on the ball of the near foot, which is now behind the body; the far leg swings forward (to the left) with a lifted knee, its foot in the air about to land; the body is at its highest",
+    5: "CONTACT, mirrored: now the far leg is stretched forward (to the left) and its heel just touches the ground; the near leg is stretched back with its heel lifted; the near arm swings forward, the far arm back",
+    6: "DOWN, mirrored: the far leg is under the body and takes the weight with a bent knee; the near leg trails behind with only its toe on the ground; the body is at its lowest",
+    7: "PASSING, mirrored: the far leg stands straight under the body; the near leg, knee bent and foot off the ground, swings forward and is just passing in front of the far leg; the arms hang close to the body",
+    8: "UP, mirrored: the body rises on the ball of the far foot, which is now behind the body; the near leg swings forward (to the left) with a lifted knee, its foot in the air about to land. The next frame after this one is frame 1 again",
+}
+WALK_FIRST = (
+    "The reference shows a man painted for a game, seen from a high camera that looks down at about 38 "
+    "degrees. Paint " + MAN + ", seen from the same high camera, but in side view, walking to the left "
+    "of the picture in place, as on a treadmill. Isolated subject, full figure from head to feet, "
+    "centred, about 620 pixels tall in the 1024 pixel square, soft even light, no ground, no shadow. "
+    "This is frame 1 of an 8-frame walk cycle. Frame 1 is {phase}.")
+WALK_NEXT = "Paint frame {k} of 8 of the same walk cycle. Frame {k} is {phase}. " + WALK_SAME
+
+WALK_SHEET = (
+    "Image 1 is a layout guide: a grid of 4 columns and 2 rows of square cells. In each cell the lower "
+    "line is the ground, the upper line is the top of the head, and the short tick marks the middle of "
+    "the body. Image 2 is the character reference: a man painted for a game, seen from a high camera "
+    "that looks down at about 38 degrees. Paint an 8-frame walk cycle sprite sheet of " + MAN + ", seen "
+    "from the same high camera in side view, walking to the left in place, as on a treadmill. One "
+    "frame per cell, reading order left to right, top row then bottom row. In every cell the figure "
+    "has exactly the same size: the sole of the standing foot is on the ground line, the top of the "
+    "head touches the head line, the body is centred on the tick. Isolated subject, no ground, no "
+    "shadow. Do not draw the guide lines, numbers or any text in the result. The frames: " +
+    " ".join(f"Frame {k}: {v}." for k, v in WALK_PHASES.items()))
+
+
+def _ref():
+    r = Image.open(L.HERE / "page" / "figure" / "front.png").convert("RGBA")
+    r = r.resize((r.width * 3, r.height * 3), Image.LANCZOS); r.save(OUT / "flip_walk_ref.png")
+    return OUT / "flip_walk_ref.png"
+
+
+def walk_chain(tag="flip_walkc", thinking="medium"):
+    L.save_prompt(tag, "TURN 1 (with the reference):\n" + WALK_FIRST + "\n\nLATER TURNS:\n" + WALK_NEXT +
+                  "\n\nPHASES:\n" + "\n".join(f"{k}: {v}" for k, v in WALK_PHASES.items()))
+    turns = None
+    for k in range(1, 9):
+        p, imgs = (WALK_FIRST.format(phase=WALK_PHASES[1]), [_ref()]) if k == 1 else \
+                  (WALK_NEXT.format(k=k, phase=WALK_PHASES[k]), [])
+        _, turns = nb3.call(f"{tag}_{k:02d}", p, imgs, size="1024x1024", bg="transparent",
+                            thinking=thinking, history=turns)
+
+
+def walk_grid():
+    from PIL import ImageDraw
+    g = Image.new("RGB", (2048, 1024), (255, 255, 255)); d = ImageDraw.Draw(g)
+    for i in range(8):
+        x, y = (i % 4) * 512, (i // 4) * 512
+        d.rectangle((x, y, x + 511, y + 511), outline=(0, 0, 0), width=2)
+        d.line((x + 40, y + 450, x + 472, y + 450), fill=(0, 0, 0), width=2)      # ground
+        d.line((x + 40, y + 60, x + 472, y + 60), fill=(150, 150, 150), width=2)  # head top
+        d.line((x + 256, y + 450, x + 256, y + 470), fill=(0, 0, 0), width=2)     # middle tick
+    g.save(OUT / "flip_walk_grid.png"); return OUT / "flip_walk_grid.png"
+
+
+def walk_sheet(tag="flip_walks", thinking="high"):
+    L.save_prompt(tag, WALK_SHEET)
+    nb3.call(tag, WALK_SHEET, [walk_grid(), _ref()], size="2048x1024", bg="transparent", thinking=thinking)
+
+
 if __name__ == "__main__":
     step = sys.argv[1]
     globals()[step](*sys.argv[2:])

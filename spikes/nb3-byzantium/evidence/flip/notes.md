@@ -132,3 +132,11 @@ sheet cells played in place: the whole picture jumps).
   a flag, a tree crown, smoke); the loop must be longer than about 2 s (20 chained turns cost more than
   one video clip and drift further); or the moving thing is large. The image model's own strength is the
   opposite one: its still pixels really are still, so no stabilising is needed.
+
+# Second run
+
+Credit was topped up. New cap for this run: 5 USD on `flip_` calls. This section is extended test by test.
+
+- Tree crown in wind, chain method: running.
+- Awning: only if the tree gives ordered motion or money allows.
+- Character walk cycle, (a) chain with named phases, (b) one sheet with a drawn grid as guide: running.

@@ -1,0 +1,21 @@
+Image 1 is a plain 3D blockout of one scene of a point-and-click adventure game: the corner of a small harbour square in Constantinople in the year 542, seen from above in a parallel (orthographic) projection that looks down at about 38 degrees. Paint the finished background painting of exactly this scene, over exactly this geometry.
+
+What the shapes are, from left to right:
+- Far left: the end of a row of trade shops, two storeys, with a low red clay-tile roof. Its ground floor has one wide open shop front under a faded striped cloth awning held up by two thin wooden poles.
+- Between the shop and the inn: a narrow passage with a few worn steps at its far end.
+- Centre: the inn (a pandocheion), two storeys of plastered rubble masonry with bands of red brick, small arched windows with wooden shutters, a low red clay-tile roof. Against its front wall an open timber gallery on four wooden posts, with a balustrade of slim turned balusters and a hand rail; a plank door on the ground floor under the gallery and a second door on the upper floor opening onto the gallery. A stone outside stair with a low solid stone parapet climbs along the front wall from the right up to the gallery.
+- In front of the inn: a two-wheeled wooden handcart.
+- Right of centre, in the foreground: a round stone fountain basin with water and a central stone pillar carrying a small bowl.
+- Right of the fountain: a young plane tree in a round stone planter, and a row of five clay amphorae standing on the ground.
+- Right of the inn: a broad street paved with stone that climbs away uphill in two flights of low, wide steps.
+- Right edge: the corner of a larger official building of banded stone and brick with a clay-tile roof.
+- Behind the inn, at the top: the upper wall and roof edge of a plain tenement.
+- The open ground is the square: large worn limestone paving slabs with dirt and grass in the joints, darker stains near the fountain.
+
+Geometry is fixed. Every building, roof edge, wall corner, post, baluster, stair, parapet, step, the fountain, the tree trunk and crown, the cart and the jars keep exactly the position, size, outline and proportion they have in image 1. Vertical edges stay upright. The camera and the framing do not change. Paint detail only on and inside these shapes: masonry, brick bands, tiles, doors, shutters, wood grain, paving joints, stains, moss, weeds at the foot of walls. Add no new object on the open ground and nothing that hangs over it.
+
+Style: an expressive hand-painted game background in gouache and oil, with a hierarchy of brush sizes. Walls, roofs and paving are laid in with a few long, wide, confident strokes and stay calm; small things (doors, shutters, balusters, tiles at the eaves, steps, the cart's wheels, the jars) are drawn with a fine brush and crisp marks. Colour is pushed a little beyond the real one: warm ochre and rose plaster, deep terracotta roofs, cool grey-violet stone, a dusty olive tree. Lived-in and weathered, decades of use, mismatched repairs.
+
+Light: there is no sun and no direction of light at all. The whole scene is in flat, even, shadowless ambient daylight, like a colour chart of the place. Nothing casts a shadow onto the ground, onto a wall or onto steps: no shadow beside the inn, none beside the tree, the fountain, the cart, the jars, the posts or the awning poles. The only darkening allowed is a faint soft contact line where an object touches the ground and the dimness deep under the gallery floor and under the awning. Every wall has the same brightness whichever way it faces. No lamp is lit and no fire burns.
+
+No people, no animals, no smoke, no text, no signature, no border. The painting fills the whole frame.

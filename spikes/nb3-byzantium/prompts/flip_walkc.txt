@@ -1,0 +1,15 @@
+TURN 1 (with the reference):
+The reference shows a man painted for a game, seen from a high camera that looks down at about 38 degrees. Paint the same man as in the reference: belted knee-length cream tunic with red stripes, short grey-green cloak, short dark hair and beard, ankle boots, same painting style and colours, seen from the same high camera, but in side view, walking to the left of the picture in place, as on a treadmill. Isolated subject, full figure from head to feet, centred, about 620 pixels tall in the 1024 pixel square, soft even light, no ground, no shadow. This is frame 1 of an 8-frame walk cycle. Frame 1 is {phase}.
+
+LATER TURNS:
+Paint frame {k} of 8 of the same walk cycle. Frame {k} is {phase}. Same man, same size, same place in the picture, the head at the same spot (it bobs only a few pixels), the standing foot on the same ground line, same clothes, colours and brush style. Only the legs, the arms and the hem of the cloak move. Isolated subject, full figure from head to feet.
+
+PHASES:
+1: CONTACT: the leg nearer to the viewer is stretched forward (to the left) and its heel just touches the ground; the far leg is stretched back with its heel lifted; the near arm swings back, the far arm forward
+2: DOWN: the near leg is now under the body and takes the weight with a bent knee, foot flat on the ground; the far leg trails behind with only its toe on the ground; the body is at its lowest
+3: PASSING: the near leg stands straight under the body; the far leg, knee bent and foot off the ground, swings forward and is just passing behind the near leg; the arms hang close to the body
+4: UP: the body rises on the ball of the near foot, which is now behind the body; the far leg swings forward (to the left) with a lifted knee, its foot in the air about to land; the body is at its highest
+5: CONTACT, mirrored: now the far leg is stretched forward (to the left) and its heel just touches the ground; the near leg is stretched back with its heel lifted; the near arm swings forward, the far arm back
+6: DOWN, mirrored: the far leg is under the body and takes the weight with a bent knee; the near leg trails behind with only its toe on the ground; the body is at its lowest
+7: PASSING, mirrored: the far leg stands straight under the body; the near leg, knee bent and foot off the ground, swings forward and is just passing in front of the far leg; the arms hang close to the body
+8: UP, mirrored: the body rises on the ball of the far foot, which is now behind the body; the near leg swings forward (to the left) with a lifted knee, its foot in the air about to land. The next frame after this one is frame 1 again

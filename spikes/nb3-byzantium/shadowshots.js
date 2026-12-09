@@ -23,7 +23,7 @@ const PROBES = [
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 2560, height: 1500 }, deviceScaleFactor: 1 });
   p.on('pageerror', e => console.log('pageerror:', e.message));
-  await p.goto(`http://localhost:8765/index.html?still&plate=afternoon${extra}`);
+  await p.goto(`http://localhost:8765/index.html?still&plate=${process.argv[4] || 'afternoon'}${extra}`);
   await p.waitForFunction(() => document.title === 'ready', null, { timeout: 60000 });
   for (const [name, zone, x, y, face] of PROBES) for (const shadow of [true, false]) {
     const t0 = Date.now();

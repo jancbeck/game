@@ -9,9 +9,10 @@
 const W = 2560, H = 1440, FIG_H = 1.8;
 const q = new URLSearchParams(location.search);
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
-const S = { mode: q.get('mode') || 'hybrid', shadow: !q.has('noshadow'), anim: !q.has('noanim'), clock: 0, plate: 0, tint: false, zones: false, prisms: false, zoom: 1,
+const S = { mode: q.get('mode') || 'hybrid', shadow: !q.has('noshadow'), solid: !q.has('nosolid'), anim: !q.has('noanim'), clock: 0, plate: 0, tint: false, zones: false, prisms: false, zoom: 1,
             fig: { zone: 'square', x: -4, y: -3.2, face: 'front', walk: 0 }, path: [], tour: null };
-let scene, cfg, cam, depth, CE, SE, CY, SY, TANE;
+let solidView = null;
+let scene, cfg, cam, depth, solid, CE, SE, CY, SY, TANE;
 const img = {}, layerCanvas = {}, sprites = {}, layerData = {}, sunData = {}, anims = [];
 
 function load(src) { return new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; }); }
@@ -31,11 +32,16 @@ function zoneZ(zn, x, y) {
   return z0 + Math.min(1, Math.max(0, (a - a0) / (a1 - a0))) * (z1 - z0);
 }
 function inRect(r, x, y, m = 0) { return x >= r[0] - m && x <= r[1] + m && y >= r[2] - m && y <= r[3] + m; }
-function circles(zn) {
-  return (scene.zones[zn].blocks || []).map(b => b.circle ? b.circle
+function circles(zn) {         // box-model obstacles; those that have a painted footprint are left to the mask
+  return (scene.zones[zn].blocks || []).filter(b => !(S.solid && solid && cfg.solid.of.includes(b.of))).map(b => b.circle ? b.circle
     : [(b.rect[0] + b.rect[1]) / 2, (b.rect[2] + b.rect[3]) / 2, Math.hypot(b.rect[1] - b.rect[0], b.rect[3] - b.rect[2]) / 2]);
 }
-function blocked(zn, x, y) { return circles(zn).some(c => Math.hypot(x - c[0], y - c[1]) < c[2]); }
+function blocked(zn, x, y) {
+  if (circles(zn).some(c => Math.hypot(x - c[0], y - c[1]) < c[2])) return true;
+  const z = scene.zones[zn]; if (!S.solid || !solid || z.ramp || z.z !== 0) return false;
+  const p = project(x, y, 0), px = Math.round(p[0]), py = Math.round(p[1]);
+  return px >= 0 && py >= 0 && px < W && py < H && solid[(py * W + px) * 4] > 127;      // the painted props' footprints
+}
 function sceneT(px, py) {
   px = Math.max(0, Math.min(W - 1, px | 0)); py = Math.max(0, Math.min(H - 1, py | 0));
   const i = (py * W + px) * 4;
@@ -54,14 +60,7 @@ function pick(px, py) {
     const score = (visible ? 0 : 1000) + t;
     if (!best || score < best.score) best = { zone: zn, x, y, score, visible };
   }
-  if (best && blocked(best.zone, best.x, best.y)) {       // push the goal out of a blocked circle
-    for (const c of circles(best.zone)) {
-      const d = Math.hypot(best.x - c[0], best.y - c[1]);
-      if (d < c[2]) { best.x = c[0] + (best.x - c[0]) / (d || 1) * (c[2] + 0.05); best.y = c[1] + (best.y - c[1]) / (d || 1) * (c[2] + 0.05); }
-    }
-    const r = scene.zones[best.zone].rect;
-    best.x = Math.max(r[0], Math.min(r[1], best.x)); best.y = Math.max(r[2], Math.min(r[3], best.y));
-  }
+  if (best) [best.x, best.y] = nearestFree(best.zone, [best.x, best.y]);
   return best;
 }
 function neighbours(zn) {
@@ -76,22 +75,49 @@ function gate(a, b, from) {
   for (const p of (scene.posts || [])) if (Math.abs(y - p[1]) < 0.6 && Math.abs(x - p[0]) < 0.5) x = p[0] + (x >= p[0] ? 0.55 : -0.55);
   return [x, y];
 }
-function detour(zn, a, b, depthLeft = 4) {
-  if (depthLeft === 0) return [b];
-  for (const c of circles(zn)) {
-    const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1e-9;
-    const u = Math.max(0, Math.min(1, ((c[0] - a[0]) * dx + (c[1] - a[1]) * dy) / L2));
-    const cx = a[0] + u * dx, cy = a[1] + u * dy, d = Math.hypot(cx - c[0], cy - c[1]);
-    if (d < c[2] - 0.02 && u > 0.01 && u < 0.99) {
-      let nx = cx - c[0], ny = cy - c[1];
-      if (d < 1e-3) { nx = -dy; ny = dx; }
-      const n = Math.hypot(nx, ny), r = scene.zones[zn].rect;
-      let w = [c[0] + nx / n * (c[2] + 0.35), c[1] + ny / n * (c[2] + 0.35)];
-      if (!inRect(r, w[0], w[1])) w = [c[0] - nx / n * (c[2] + 0.35), c[1] - ny / n * (c[2] + 0.35)];
-      return [...detour(zn, a, w, depthLeft - 1), ...detour(zn, w, b, depthLeft - 1)];
+function freeLine(zn, a, b) {
+  const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.1);
+  for (let k = 1; k < n; k++) { const u = k / n; if (blocked(zn, a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u)) return false; }
+  return true;
+}
+function nearestFree(zn, p) {
+  if (!blocked(zn, p[0], p[1])) return p;
+  const r = scene.zones[zn].rect;
+  for (let rad = 0.15; rad < 6; rad += 0.15) for (let k = 0; k < 24; k++) {
+    const x = p[0] + rad * Math.cos(k / 24 * 6.283), y = p[1] + rad * Math.sin(k / 24 * 6.283);
+    if (inRect(r, x, y) && !blocked(zn, x, y)) return [x, y];
+  }
+  return p;
+}
+function pathIn(zn, a, b) {      // a way from a to b inside one zone, around whatever blocked() reports
+  b = nearestFree(zn, b);
+  if (freeLine(zn, a, b)) return [b];
+  const r = scene.zones[zn].rect, C = 0.25, nx = Math.ceil((r[1] - r[0]) / C) + 1, ny = Math.ceil((r[3] - r[2]) / C) + 1;
+  const cell = p => [Math.max(0, Math.min(nx - 1, Math.round((p[0] - r[0]) / C))), Math.max(0, Math.min(ny - 1, Math.round((p[1] - r[2]) / C)))];
+  const pos = (i, j) => [r[0] + i * C, r[2] + j * C], id = (i, j) => j * nx + i;
+  const [si, sj] = cell(a), [gi, gj] = cell(b);
+  const g = new Float32Array(nx * ny).fill(Infinity), from = new Int32Array(nx * ny).fill(-1), open = [[0, si, sj]];
+  g[id(si, sj)] = 0;
+  while (open.length) {
+    let bi = 0; for (let k = 1; k < open.length; k++) if (open[k][0] < open[bi][0]) bi = k;
+    const [, i, j] = open.splice(bi, 1)[0];
+    if (i === gi && j === gj) break;
+    for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) {
+      const u = i + di, v = j + dj; if ((!di && !dj) || u < 0 || v < 0 || u >= nx || v >= ny) continue;
+      const p = pos(u, v); if (blocked(zn, p[0], p[1]) && !(u === gi && v === gj)) continue;
+      const c = g[id(i, j)] + Math.hypot(di, dj);
+      if (c < g[id(u, v)]) { g[id(u, v)] = c; from[id(u, v)] = id(i, j); open.push([c + Math.hypot(gi - u, gj - v), u, v]); }
     }
   }
-  return [b];
+  if (!isFinite(g[id(gi, gj)])) return [b];
+  const cells = []; for (let k = id(gi, gj); k !== -1 && k !== id(si, sj); k = from[k]) cells.unshift(pos(k % nx, (k / nx) | 0));
+  cells.push(b);
+  const out = []; let at = a, k = 0;                      // pull the string tight
+  while (k < cells.length) {
+    let far = k; for (let m = cells.length - 1; m > k; m--) if (freeLine(zn, at, cells[m])) { far = m; break; }
+    out.push(cells[far]); at = cells[far]; k = far + 1;
+  }
+  return out;
 }
 function route(goal) {
   const start = S.fig.zone, prev = { [start]: null }, queue = [start];
@@ -101,10 +127,10 @@ function route(goal) {
   const pts = []; let at = [S.fig.x, S.fig.y];
   for (let k = 0; k < chain.length - 1; k++) {
     const g = gate(chain[k], chain[k + 1], at);
-    for (const p of detour(chain[k], at, g)) pts.push({ x: p[0], y: p[1], zone: chain[k] });
+    for (const p of pathIn(chain[k], at, g)) pts.push({ x: p[0], y: p[1], zone: chain[k] });
     pts[pts.length - 1].enter = chain[k + 1]; at = g;
   }
-  for (const p of detour(goal.zone, at, [goal.x, goal.y])) pts.push({ x: p[0], y: p[1], zone: goal.zone });
+  for (const p of pathIn(goal.zone, at, [goal.x, goal.y])) pts.push({ x: p[0], y: p[1], zone: goal.zone });
   return pts;
 }
 
@@ -280,6 +306,7 @@ function draw() {
     ctx.fillStyle = 'rgba(57,208,255,0.08)'; ctx.fill();
     for (const cc of circles(zn)) { ctx.beginPath(); for (let k = 0; k <= 24; k++) { const p = project(cc[0] + cc[2] * Math.cos(k / 24 * 6.283), cc[1] + cc[2] * Math.sin(k / 24 * 6.283), 0); k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); } ctx.strokeStyle = '#ff5d5d'; ctx.stroke(); }
   }
+  if (S.zones && S.solid && solidView) { ctx.save(); ctx.globalAlpha = 0.45; ctx.drawImage(solidView, 0, 0); ctx.restore(); }
   if (S.prisms) for (const n in scene.objects) {
     const o = scene.objects[n]; if (n === 'ground') continue;
     for (const z of [o.z0, o.z1]) { ctx.beginPath(); o.footprint.forEach(([x, y], k) => { const p = project(x, y, z); k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }); ctx.closePath(); ctx.strokeStyle = z === o.z0 ? '#ff9f1c' : '#ffd08a'; ctx.lineWidth = 2; ctx.stroke(); }
@@ -340,6 +367,7 @@ addEventListener('keydown', e => {
   if (k === '2') S.zoom = S.zoom === 1 ? 2 : 1;
   if (k === 'r') S.tour = TOUR.slice();
   if (k === 's') S.shadow = !S.shadow;
+  if (k === 'b') S.solid = !S.solid;
   if (k === 'a') S.anim = !S.anim;
 });
 
@@ -359,6 +387,7 @@ addEventListener('keydown', e => {
   for (const n of ['front', 'back', 'left', 'right']) sprites[n] = await load(`figure/${n}.png`);
   const d = await load('geo/depth.png'), dc = document.createElement('canvas'); dc.width = W; dc.height = H;
   const dg = dc.getContext('2d', { willReadFrequently: true }); dg.drawImage(d, 0, 0); depth = dg.getImageData(0, 0, W, H).data;
+  if (cfg.solid) { const m = await load(cfg.solid.file); if (m) { solid = grab(m, W, H); solidView = document.createElement('canvas'); solidView.width = W; solidView.height = H; const g = solidView.getContext('2d'); g.fillStyle = '#ff5d5d'; g.fillRect(0, 0, W, H); const d = g.getImageData(0, 0, W, H); for (let i = 0; i < d.data.length; i += 4) d.data[i + 3] = solid[i]; g.putImageData(d, 0, 0); } }
   for (const n in scene.suns) { const s = scene.suns[n], m = await load(s.map); s.data = grab(m, s.w, s.h); }
   for (const A of (await fetch('anim/anim.json').then(r => r.ok ? r.json() : []).catch(() => []))) {   // looping patches painted over the plate
     const mask = A.mask && await load(`anim/${A.name}/${A.mask}`); A.frames = []; A.plate = A.plate || cfg.plates[0];

@@ -1,0 +1,5 @@
+Image 1 is a game background painting on which the cast shadows of the sun have been laid by a computer as a flat dark film. The places of the shadows are exactly right. The film looks artificial.
+
+Repaint the light so that it looks painted by hand, SUNTEXT, and keep every shadow exactly where it is, with the same edges and the same length. Sunlit surfaces become warm and bright. Shadows become cool violet-grey with a little light bounced into them from the sunlit ground, and still show the paving joints and the masonry. Soften a shadow edge slightly the farther it lies from the thing that casts it. Add no shadow and remove none.
+
+Everything else stays exactly as it is, to the pixel: every outline, every stone, tile, joint and brush stroke, the camera and the framing. Add nothing and remove nothing. Same gouache and oil style.

@@ -1,0 +1,5 @@
+Image 1 is a finished game background painting. Repaint its light only: remove every cast shadow.
+
+The result is the same painting in flat, even, shadowless ambient daylight with no sun and no direction of light. Nothing casts a shadow onto the ground, a wall or the steps: the large soft shadow beside the inn on the street, the shadows of the gallery posts, the awning poles, the tree, the fountain, the cart and the jars all disappear, and the paving under them gets the same colour and brightness as the paving next to them, with its joints and stains continued. Walls that were darker because they face away from the light get the brightness of the other walls. Keep only a faint soft contact line where an object touches the ground, and the dimness deep under the gallery floor and under the awning.
+
+Everything else stays exactly as it is, to the pixel: every outline, every stone, tile, joint and brush stroke, the camera and the framing. Add nothing and remove nothing. Same gouache and oil style, same colours.
