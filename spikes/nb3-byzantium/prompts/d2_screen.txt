@@ -1,0 +1,19 @@
+Image 1 is one frame of a large background painting for a point-and-click adventure game: a harbour quarter of Constantinople in the year 542, seen from above in a parallel (orthographic) projection that looks north and down at about 38 degrees. No perspective: vertical edges are upright.
+
+KNOWN
+Image 2 is a small, blurred overview painting of the same place, enlarged: use it only to see what each thing is, which colour it has and how worn it is. Its blur and its softness are faults; do not copy them, and where its outlines differ from image 1, image 1 is right.STYLEREF
+
+Finish the painting of image 1 at full detail: single clay roof tiles, courses of stone and brick, cracks and stains in plaster, wood grain, joints and wear in the paving, small ripples on the water.
+
+What the blockout shapes are:
+SCENE
+- Open ground: large worn limestone paving slabs of uneven size with mud, straw and weeds in the joints.
+GROUND
+
+Geometry is fixed. Every building, roof edge, ridge, wall corner, step, quay edge, pier, jetty, boat and object keeps exactly the position, size, outline and proportion it has in the blockout. Vertical edges stay upright. The camera and the framing do not change. Paint detail only on and inside these shapes. Add no object on the open ground, on the steps or on the water: dirt on the ground is flat (stains, mud, scattered straw, weeds in joints), never a thing that stands up. Doors and windows go on walls only.
+
+Style: an expressive hand-painted game background in gouache and oil, with a hierarchy of brush sizes. Gritty and lived-in, not clean and not new: plaster stained and fallen off in patches so that brick shows, mismatched repairs, roofs with slipped, broken and replaced tiles and moss, damp and green at the foot of walls, worn thresholds, algae on the quay wall. Muted colours: warm ochre and rose plaster, terracotta roofs, grey-violet stone, olive mud.
+
+Light: there is no sun and no direction of light at all. Flat, even, shadowless ambient daylight, like a colour chart of the place. Nothing casts a shadow: no dark shape lies on the paving beside or behind a building, a tree, a fountain, a cart, a stall or a jar, and none under a balcony, an awning or the eaves of a roof. The paving has the same brightness right up to the foot of every wall and around every object. The only darkening allowed is a hair-thin contact line where an object touches the ground. Every wall has the same brightness whichever way it faces. No lamp is lit and no fire burns. The game adds all shadows itself later, so any painted shadow is a fault.
+
+No people, no animals, no smoke, no text, no signature, no border. The painting fills the whole frame.

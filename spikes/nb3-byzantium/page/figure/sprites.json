@@ -1,0 +1,109 @@
+{
+ "note": "one scale and one window for every frame; the ground point between the feet is at (cx, ground_y) in every file",
+ "px_per_m": 126.62,
+ "size": [
+  168,
+  236
+ ],
+ "walk_fps": 8.9,
+ "idle_fps": 2.5,
+ "stride_m": 1.428,
+ "views": {
+  "front": {
+   "ground_y": 204,
+   "cx": 84,
+   "walk": [
+    "walk_front/00.png",
+    "walk_front/01.png",
+    "walk_front/02.png",
+    "walk_front/03.png",
+    "walk_front/04.png",
+    "walk_front/05.png",
+    "walk_front/06.png",
+    "walk_front/07.png"
+   ],
+   "idle": [
+    "idle_front/00.png",
+    "idle_front/01.png",
+    "idle_front/02.png",
+    "idle_front/03.png",
+    "idle_front/04.png",
+    "idle_front/05.png",
+    "idle_front/06.png",
+    "idle_front/07.png"
+   ]
+  },
+  "back": {
+   "ground_y": 204,
+   "cx": 84,
+   "walk": [
+    "walk_back/00.png",
+    "walk_back/01.png",
+    "walk_back/02.png",
+    "walk_back/03.png",
+    "walk_back/04.png",
+    "walk_back/05.png",
+    "walk_back/06.png",
+    "walk_back/07.png"
+   ],
+   "idle": [
+    "idle_back/00.png",
+    "idle_back/01.png",
+    "idle_back/02.png",
+    "idle_back/03.png",
+    "idle_back/04.png",
+    "idle_back/05.png",
+    "idle_back/06.png",
+    "idle_back/07.png"
+   ]
+  },
+  "left": {
+   "ground_y": 204,
+   "cx": 84,
+   "walk": [
+    "walk_left/00.png",
+    "walk_left/01.png",
+    "walk_left/02.png",
+    "walk_left/03.png",
+    "walk_left/04.png",
+    "walk_left/05.png",
+    "walk_left/06.png",
+    "walk_left/07.png"
+   ],
+   "idle": [
+    "idle_left/00.png",
+    "idle_left/01.png",
+    "idle_left/02.png",
+    "idle_left/03.png",
+    "idle_left/04.png",
+    "idle_left/05.png",
+    "idle_left/06.png",
+    "idle_left/07.png"
+   ]
+  },
+  "right": {
+   "ground_y": 204,
+   "cx": 84,
+   "walk": [
+    "walk_right/00.png",
+    "walk_right/01.png",
+    "walk_right/02.png",
+    "walk_right/03.png",
+    "walk_right/04.png",
+    "walk_right/05.png",
+    "walk_right/06.png",
+    "walk_right/07.png"
+   ],
+   "idle": [
+    "idle_right/00.png",
+    "idle_right/01.png",
+    "idle_right/02.png",
+    "idle_right/03.png",
+    "idle_right/04.png",
+    "idle_right/05.png",
+    "idle_right/06.png",
+    "idle_right/07.png"
+   ]
+  }
+ }
+}

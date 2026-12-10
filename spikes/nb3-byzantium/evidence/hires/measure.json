@@ -1,0 +1,127 @@
+{
+ "A": {
+  "mad_at_1x": 5.25,
+  "share_px_changed_over_24_at_1x": 0.0211,
+  "share_px_changed_over_48_at_1x": 0.0005,
+  "blocks_1px_or_more_off": 0.0,
+  "blocks_2px_or_more_off": 0.0,
+  "largest_block_shift_2x_px": 0,
+  "detail_fine_2px": 6.42,
+  "detail_1px": 2.77,
+  "coarse_colour_drift": 3.02,
+  "mean_rgb": [
+   133.5,
+   108.5,
+   87.5
+  ],
+  "join_jump_vertical_at_2400_2560_2720": [
+   4.53,
+   4.65,
+   7.1
+  ],
+  "join_jump_horizontal_at_1350_1440_1530": [
+   5.73,
+   5.09,
+   7.72
+  ],
+  "jump_inside_vertical_horizontal": [
+   4.0,
+   4.61
+  ]
+ },
+ "A+": {
+  "mad_at_1x": 4.06,
+  "share_px_changed_over_24_at_1x": 0.0128,
+  "share_px_changed_over_48_at_1x": 0.0003,
+  "blocks_1px_or_more_off": 0.0,
+  "blocks_2px_or_more_off": 0.0,
+  "largest_block_shift_2x_px": 0,
+  "detail_fine_2px": 6.42,
+  "detail_1px": 2.78,
+  "coarse_colour_drift": 0.48,
+  "mean_rgb": [
+   135.3,
+   111.3,
+   91.0
+  ]
+ },
+ "B": {
+  "mad_at_1x": 10.62,
+  "share_px_changed_over_24_at_1x": 0.1346,
+  "share_px_changed_over_48_at_1x": 0.021,
+  "blocks_1px_or_more_off": 0.132,
+  "blocks_2px_or_more_off": 0.0,
+  "largest_block_shift_2x_px": 2,
+  "detail_fine_2px": 9.48,
+  "detail_1px": 6.35,
+  "coarse_colour_drift": 1.18,
+  "mean_rgb": [
+   135.7,
+   111.5,
+   91.0
+  ],
+  "shift_per_layer_box_2x_px": {
+   "shop": [
+    0,
+    0,
+    0.04
+   ],
+   "inn": [
+    0,
+    0,
+    0.05
+   ],
+   "post_office": [
+    0,
+    0,
+    0.04
+   ],
+   "awning": [
+    0,
+    -1,
+    0.05
+   ],
+   "screen": [
+    -1,
+    0,
+    0.06
+   ],
+   "cart": [
+    0,
+    0,
+    0.07
+   ],
+   "jars": [
+    0,
+    -1,
+    0.06
+   ],
+   "fountain": [
+    -1,
+    0,
+    0.06
+   ],
+   "tree": [
+    0,
+    -1,
+    0.06
+   ]
+  }
+ },
+ "C": {
+  "mad_at_1x": 0.97,
+  "share_px_changed_over_24_at_1x": 0.0,
+  "share_px_changed_over_48_at_1x": 0.0,
+  "blocks_1px_or_more_off": 0.0,
+  "blocks_2px_or_more_off": 0.0,
+  "largest_block_shift_2x_px": 0,
+  "detail_fine_2px": 4.93,
+  "detail_1px": 1.97,
+  "coarse_colour_drift": 0.0,
+  "mean_rgb": [
+   135.1,
+   111.5,
+   91.3
+  ]
+ }
+}

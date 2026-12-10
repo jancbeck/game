@@ -1,0 +1,10 @@
+Image 1 is a part of a background painting for a game, enlarged. Image 2 is a finished part of the same painting at the final size and quality, at the same scale. Repaint image 1 at twice the resolution with the finish of image 2.
+
+Nothing moves, nothing is added, nothing is removed: every building, roof edge, ridge, wall corner, window, door, step, object, quay edge and waterline stays in the same place with the same shape and the same colour. The open ground stays open and flat: no new object, no step, no kerb, no ledge. No new shadow and no new light.
+
+What changes is only the finish, as in image 2:
+- Roofs become single curved clay tiles, each formed on its own with a rounded back and a dark gap, in slightly irregular rows, some chipped, slipped or replaced, moss in the gaps. No flat stripes, no scribbled lines.
+- Dark drawn outlines, ink lines and comic contours around roofs, walls, windows, objects and stones are removed. An edge is only the meeting of two colours. Joints are narrow, soft and brown-grey, never black.
+- Walls show single stones and bricks where plaster has fallen, stains and fine cracks. Paving slabs get chipped edges, pits and dirt in the joints. Wood gets grain and nails.
+
+Take only the finish from image 2, never its content. Same palette, same flat even daylight without cast shadows. No people, no text.

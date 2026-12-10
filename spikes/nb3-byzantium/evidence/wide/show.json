@@ -1,0 +1,9 @@
+[
+ {"file": "01_whole_world_5120_at_half_size.jpg", "title": "Two screens, one painting", "caption": "The inn corner on the left stayed as it was. The quay on the right was painted next to it in two calls."},
+ {"file": "06_box_model_5120_at_half_size.jpg", "title": "The box model under it", "caption": "The same camera, 5120 px wide. Water lies 1.2 m below the quay."},
+ {"file": "02_seam_a_1to1.jpg", "title": "Seam, method a: new screen painted alone", "caption": "Hard join at the red mark. Style matches, but the building does not continue and the amphorae appear twice."},
+ {"file": "03_seam_b_1to1.jpg", "title": "Seam, method b: overlap strip kept", "caption": "The ground continues, but the old painting had drawn the cut building too low, so the wall has a step."},
+ {"file": "04_seam_t_1to1.jpg", "title": "Seam, method t: cut objects painted anew (used)", "caption": "The building that the old frame cut is painted whole again. No step at the join. The plinth at the corner is invented."},
+ {"file": "05_far_right_second_step_1to1.jpg", "title": "Far right: second step", "caption": "The boat was cut by the first frame and painted whole in the second. Water and quay continue."},
+ {"file": "07_layer_split_right_part.jpg", "title": "Layer split of the new part", "caption": "Six cutouts from one call: post office, storehouse, crates, beacon, bollards, boat."}
+]

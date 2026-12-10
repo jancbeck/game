@@ -1,0 +1,62 @@
+[
+ {
+  "file": "01_gallery_1x.jpg",
+  "title": "Under the gallery, 1x plate, shown 1:1",
+  "caption": "Top: before. Bottom: after. The diagonal streaks from the foot of each post are gone. The stones and joints are the old ones: the old pixels were only made brighter."
+ },
+ {
+  "file": "02_gallery_2x.jpg",
+  "title": "Under the gallery, 2x plate, shown 1:1",
+  "caption": "Top: before. Bottom: after. This is what zoom 2 shows. The grain of the stone inside the changed area is the 2x plate's own."
+ },
+ {
+  "file": "03_awning_1x.jpg",
+  "title": "Under the awning, 1x plate, shown 1:1",
+  "caption": "Top: before. Bottom: after. Both pole streaks and the awning's hard-edged shadow are gone. The dark under the awning cloth stays."
+ },
+ {
+  "file": "04_awning_2x.jpg",
+  "title": "Under the awning, 2x plate, shown 1:1",
+  "caption": "Top: before. Bottom: after."
+ },
+ {
+  "file": "05_wet_1x.jpg",
+  "title": "Wet plate, both areas, shown 1:1",
+  "caption": "Left: before. Right: after. The wet plate got the same brightening as the dry plate, so the fade from dry to wet shows no shadow either."
+ },
+ {
+  "file": "06_mask.jpg",
+  "title": "The mask",
+  "caption": "Red: pixels that were made brighter. Blue: the JPEG blocks around them that were written anew (they hold the same picture, coded again). Everything else in the file is the old data, bit for bit."
+ },
+ {
+  "file": "07_found_by_rule.jpg",
+  "title": "What the rule finds",
+  "caption": "Red: long narrow dark bands on open ground (the rule's painted shadows). Yellow: dark ground that is not long and narrow, or runs along a wall under a roof (wanted). Dimmed: not searched. Top: before. Bottom: after."
+ },
+ {
+  "file": "08_page_gallery_zoom1.jpg",
+  "title": "The page, gallery, zoom 1, shadows on",
+  "caption": "Rows: 09:00, 15:00, 18:00. Left: before. Right: after. Only the page's own moving shadows are left on the ground."
+ },
+ {
+  "file": "09_page_awning_zoom1.jpg",
+  "title": "The page, awning, zoom 1, shadows on",
+  "caption": "Rows: 09:00, 15:00, 18:00. Left: before. Right: after. Only the page's own moving shadows are left on the ground."
+ },
+ {
+  "file": "10_page_gallery_zoom2_0900.jpg",
+  "title": "The page, gallery, zoom 2, 09:00, shown 1:1",
+  "caption": "Top: before, the painted streak crosses the live shadow. Bottom: after."
+ },
+ {
+  "file": "11_page_awning_zoom2_0900.jpg",
+  "title": "The page, awning, zoom 2, 09:00, shown 1:1",
+  "caption": "Top: before, the painted streak crosses the live shadow. Bottom: after."
+ },
+ {
+  "file": "12_not_fixed.jpg",
+  "title": "Painted shadows that are still in the plate",
+  "caption": "Left: the soft grey shadow of the tree on the paving towards the jars, and a dark rim at the fountain. Right: thin shadows of the braces on the wall under the gallery and of the balusters on the gallery floor. None of these is on open ground next to a post, so this round did not touch them."
+ }
+]

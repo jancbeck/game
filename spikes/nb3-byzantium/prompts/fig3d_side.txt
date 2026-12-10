@@ -1,0 +1,5 @@
+Image 1 is a character reference sheet view of a man seen exactly from the front. Paint the matching view of the same man seen exactly from his left side (he faces the left edge of the picture), for a 3D modeller: at eye level, no perspective (orthographic), the same size, his head at the same height and his soles at the same height as in image 1.
+
+He stands upright, head level, looking straight ahead to the left. His arm hangs straight down at his side. Legs straight and together, feet side by side pointing left. The teal cloak hangs straight down his back from the collar to just above the tunic hem and lies close to the back. Cream knee-length tunic with long sleeves, brown belt, bare lower legs, brown ankle boots.
+
+Same painted style, colours and level of detail as image 1. Flat, even, shadowless light, no cast shadow. One figure only, transparent background, no ground, no text.

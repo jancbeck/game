@@ -1,0 +1,52 @@
+[
+ {
+  "file": "lamp_day_off_on.jpg",
+  "title": "Lamp at day: off and on, 1:1",
+  "caption": "Flat plate times the day grade, patches laid on by the contract (normal, grade, emissive, add). Left: group off. Right: group on."
+ },
+ {
+  "file": "brazier_day_off_on.jpg",
+  "title": "Brazier at day: off and on, 1:1",
+  "caption": "Flat plate times the day grade, patches laid on by the contract (normal, grade, emissive, add). Left: group off. Right: group on."
+ },
+ {
+  "file": "lamp_dusk_off_on.jpg",
+  "title": "Lamp at dusk: off and on, 1:1",
+  "caption": "Flat plate times the dusk grade, patches laid on by the contract (normal, grade, emissive, add). Left: group off. Right: group on."
+ },
+ {
+  "file": "brazier_dusk_off_on.jpg",
+  "title": "Brazier at dusk: off and on, 1:1",
+  "caption": "Flat plate times the dusk grade, patches laid on by the contract (normal, grade, emissive, add). Left: group off. Right: group on."
+ },
+ {
+  "file": "lamp_night_off_on.jpg",
+  "title": "Lamp at night: off and on, 1:1",
+  "caption": "Flat plate times the night grade, patches laid on by the contract (normal, grade, emissive, add). Left: group off. Right: group on."
+ },
+ {
+  "file": "brazier_night_off_on.jpg",
+  "title": "Brazier at night: off and on, 1:1",
+  "caption": "Flat plate times the night grade, patches laid on by the contract (normal, grade, emissive, add). Left: group off. Right: group on."
+ },
+ {
+  "file": "whole_frame_dusk_lights_on.jpg",
+  "title": "Whole frame at dusk, both lights on",
+  "caption": "The inn corner, reduced to 1600 px."
+ },
+ {
+  "file": "light_only_patches.jpg",
+  "title": "The light-only patches",
+  "caption": "What the page adds: on minus off. Black is no light."
+ },
+ {
+  "file": "brazier_dusk_8fps.webp",
+  "title": "Brazier loop at dusk, 8 fps",
+  "caption": "Flame (emissive), firelight and puddle reflection (add), composited by the contract."
+ },
+ {
+  "file": "brazier_frames.jpg",
+  "title": "Brazier: the 8 frames",
+  "caption": "One call on a tiled sheet; each cell differenced against the unlit crop."
+ }
+]

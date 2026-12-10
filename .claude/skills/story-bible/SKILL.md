@@ -5,6 +5,8 @@ description: The world, people, tone and story arc of the garrison game, and the
 
 # Story bible
 
+> Current approach (2026-12): the test place has moved from the garrison to a harbour district in Constantinople, 542; its layout and story hooks are in `spikes/nb3-byzantium/harbor-district-layout.md`. This bible is the garrison's canon; the writing rules still apply.
+
 The game is a story-first RPG in Disco Elysium's manner: few places, dense with people who
 talk, remember and contradict each other, and an inner cast of skills that comment on
 everything. It should grow to 10–20 hours. This page is the canon; extend it when you invent

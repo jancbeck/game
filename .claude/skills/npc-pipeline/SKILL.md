@@ -5,6 +5,8 @@ description: Create or extend a speaking character for the garrison game - gpt-i
 
 # Characters
 
+> Current approach (2026-12): the player's figure in the painted scenes is a rigged glTF built by `fig3d_build.py` and drawn by the browser page; see `scene-page-engine`, "The figure". Portraits, voices, talking clips and Ink in this skill are unchanged; the MPFB figure recipe applies to the Godot build only.
+
 A character is a folder `characters/<id>/` (sources: portraits, `lines.txt`, voice takes,
 clips, `recipe.json`) plus the game copies in `game/assets/npcs/<id>/` and the person in
 `game/data/npcs/<id>.json`. Wavs and mp4s under `characters/` are not in git.

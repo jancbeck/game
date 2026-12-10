@@ -1,0 +1,6 @@
+[
+ {"file": "01_tree_shadow_mesh_vs_box.jpg", "title": "Tree: shadow of the generated mesh (red) and of the box model (yellow)", "caption": "Left and middle on the afternoon sun plate, right both on the shadowless plate. The mesh gives a leafy edge in about the right place."},
+ {"file": "02_fountain_fit_outline.jpg", "title": "Fountain: the mesh's outline (red) against the painted matte (blue)", "caption": "The outline fits to 0.88, but the mesh is a disc leaning 45 degrees and 3 m high. From this camera a leaning disc and a flat one look the same."},
+ {"file": "03_fountain_shadow_mesh_vs_box.jpg", "title": "Fountain: the mesh's shadow is a ring far outside the rim", "caption": "Red is the mesh, yellow the box model. The box model is close to the painted shadow, the mesh is not."},
+ {"file": "04_cart_shadow_mesh_vs_box.jpg", "title": "Cart: the mesh's shadow has the shafts but is twice too long", "caption": "The mesh is 2.4 m thick where a cart is 1.4 m wide."}
+]

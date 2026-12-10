@@ -1,0 +1,27 @@
+[
+ {
+  "file": "03_walk_played_four_views.webp",
+  "title": "Painted walk, four views, playing",
+  "caption": "8 frames per view, each painted over its own posed mannequin. The legs alternate."
+ },
+ {
+  "file": "01_walk_frames_four_views.jpg",
+  "title": "The 32 walk frames",
+  "caption": "Same man in every frame. The cloak's folds change a little from frame to frame; one back frame drapes it differently."
+ },
+ {
+  "file": "04_idle_played_four_views.webp",
+  "title": "Standing and breathing",
+  "caption": "One painted frame per view. The breath is a small warp of the upper body made by a script."
+ },
+ {
+  "file": "06_painted_sprites_above_3d_figure_on_plate.jpg",
+  "title": "Painted sprites above the live 3D figure",
+  "caption": "Both at game size on the plate. The 3D figure here is a stand-in built from primitives."
+ },
+ {
+  "file": "05_3d_figure_8_headings_walk_and_idle.jpg",
+  "title": "3D figure, 8 headings",
+  "caption": "Walk above, idle below. It turns to any direction; the sprites have four."
+ }
+]

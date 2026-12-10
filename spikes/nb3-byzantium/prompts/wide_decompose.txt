@@ -1,0 +1,11 @@
+Decompose this 16:9 game background painting into 7 aligned layers on the original canvas, in back-to-front order. Keep every layer at its exact original position and size; every layer has the full canvas size. Do not repaint, restyle or move anything: each pixel of an object goes to its layer unchanged.
+
+Layer 1: the opaque background plate. The paved quay, the quay wall, the harbour water, the stepped street and everything not named below stay. Everything named in layers 2 to 7 is removed and the ground, paving and water hidden behind it are reconstructed cleanly in the same painting style, without any leftover outline of the removed things.
+Layer 2: transparent PNG of ONLY the large official building of banded stone and brick with its tile roof, whole, down to the foot of its walls.
+Layer 3: transparent PNG of ONLY the smaller storehouse at the upper right with its tile roof and its doorway.
+Layer 4: transparent PNG of ONLY the stack of wooden crates on the quay.
+Layer 5: transparent PNG of ONLY the stone beacon: its round stone stand and the iron fire basket on top. The gaps between the basket's bars are transparent.
+Layer 6: transparent PNG of ONLY the three short stone mooring bollards on the quay edge, without the ropes.
+Layer 7: transparent PNG of ONLY the moored wooden boat with its mast, yard, furled sail and rigging, and the mooring ropes that run from it to the bollards.
+
+No layer from 2 to 7 contains ground, paving, quay wall or water.

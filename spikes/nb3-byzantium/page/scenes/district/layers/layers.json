@@ -1,0 +1,403 @@
+{
+ "plates": [
+  "flat"
+ ],
+ "plate_sun": {},
+ "layers": [
+  {
+   "name": "tenement_large",
+   "file": "layers/tenement_large.png",
+   "x": 2064,
+   "y": 0,
+   "w": 65,
+   "h": 77,
+   "prisms": [
+    "tenement_large"
+   ],
+   "source": "block_props.py extract",
+   "depth": "layers/tenement_large_depth.png",
+   "height_m": null,
+   "matte": "box outline (the cut did not fit the box)",
+   "refit": false
+  },
+  {
+   "name": "shop_4",
+   "file": "layers/shop_4.png",
+   "x": 0,
+   "y": 0,
+   "w": 148,
+   "h": 623,
+   "prisms": [
+    "shop_4"
+   ],
+   "source": "block_props.py extract",
+   "depth": "layers/shop_4_depth.png",
+   "height_m": null,
+   "matte": "box outline (the cut did not fit the box)",
+   "refit": false
+  },
+  {
+   "name": "shop_5",
+   "file": "layers/shop_5.png",
+   "x": 10,
+   "y": 0,
+   "w": 983,
+   "h": 728,
+   "prisms": [
+    "shop_5"
+   ],
+   "source": "block_props.py extract",
+   "depth": "layers/shop_5_depth.png",
+   "height_m": null,
+   "matte": "box outline (the cut did not fit the box)",
+   "refit": false
+  },
+  {
+   "name": "awning",
+   "file": "layers/awning.png",
+   "x": 404,
+   "y": 618,
+   "w": 323,
+   "h": 286,
+   "prisms": [
+    "awning"
+   ],
+   "source": "block_props.py extract",
+   "depth": "layers/awning_depth.png",
+   "height_m": null,
+   "matte": "paint",
+   "refit": false
+  },
+  {
+   "name": "inn",
+   "file": "layers/inn.png",
+   "x": 979,
+   "y": 0,
+   "w": 1079,
+   "h": 880,
+   "prisms": [
+    "inn"
+   ],
+   "source": "block_props.py extract",
+   "depth": "layers/inn_depth.png",
+   "height_m": null,
+   "matte": "paint",
+   "refit": false
+  },
+  {
+   "name": "screen",
+   "file": "layers/screen.png",
+   "x": 989,
+   "y": 476,
+   "w": 880,
+   "h": 434,
+   "prisms": [
+    "inn_screen"
+   ],
+   "source": "block_props.py extract",
+   "depth": "layers/screen_depth.png",
+   "height_m": null,
+   "matte": "paint",
+   "refit": false
+  },
+  {
+   "name": "jars",
+   "file": "layers/jars.png",
+   "x": 3076,
+   "y": 986,
+   "w": 240,
+   "h": 102,
+   "prisms": [
+    "jars"
+   ],
+   "source": "block_props.py extract",
+   "depth": "layers/jars_depth.png",
+   "height_m": 0.8,
+   "matte": "paint",
+   "refit": true
+  },
+  {
+   "name": "fountain",
+   "file": "layers/fountain.png",
+   "x": 1683,
+   "y": 863,
+   "w": 427,
+   "h": 307,
+   "prisms": [
+    "fountain"
+   ],
+   "source": "block_props.py extract",
+   "depth": "layers/fountain_depth.png",
+   "height_m": 0.5,
+   "matte": "paint",
+   "refit": true
+  },
+  {
+   "name": "post_office",
+   "file": "layers/post_office.png",
+   "x": 2904,
+   "y": 0,
+   "w": 1304,
+   "h": 1098,
+   "prisms": [
+    "post_office"
+   ],
+   "source": "block_props.py extract",
+   "depth": "layers/post_office_depth.png",
+   "height_m": null,
+   "matte": "box outline (the cut did not fit the box)",
+   "refit": false
+  },
+  {
+   "name": "tree",
+   "file": "layers/tree.png",
+   "x": 2228,
+   "y": 764,
+   "w": 346,
+   "h": 461,
+   "prisms": [
+    "tree"
+   ],
+   "source": "block_props.py extract",
+   "depth": "layers/tree_depth.png",
+   "height_m": 0.4,
+   "matte": "paint",
+   "refit": true
+  },
+  {
+   "name": "cart",
+   "file": "layers/cart.png",
+   "x": 1697,
+   "y": 1310,
+   "w": 283,
+   "h": 157,
+   "prisms": [
+    "cart"
+   ],
+   "source": "block_props.py extract",
+   "depth": "layers/cart_depth.png",
+   "height_m": 0.8,
+   "matte": "paint",
+   "refit": true
+  },
+  {
+   "name": "stall",
+   "file": "layers/stall.png",
+   "x": 3209,
+   "y": 1415,
+   "w": 297,
+   "h": 260,
+   "prisms": [
+    "stall"
+   ],
+   "source": "block_props.py extract",
+   "depth": "layers/stall_depth.png",
+   "height_m": 0.9,
+   "matte": "paint",
+   "refit": true
+  },
+  {
+   "name": "sacks",
+   "file": "layers/sacks.png",
+   "x": 1459,
+   "y": 1594,
+   "w": 174,
+   "h": 130,
+   "prisms": [
+    "sacks"
+   ],
+   "source": "block_props.py extract",
+   "depth": "layers/sacks_depth.png",
+   "height_m": 0.6,
+   "matte": "paint",
+   "refit": true
+  },
+  {
+   "name": "warehouse_1",
+   "file": "layers/warehouse_1.png",
+   "x": 0,
+   "y": 633,
+   "w": 1578,
+   "h": 1423,
+   "prisms": [
+    "warehouse_1"
+   ],
+   "source": "block_props.py extract",
+   "depth": "layers/warehouse_1_depth.png",
+   "height_m": null,
+   "matte": "paint",
+   "refit": false
+  },
+  {
+   "name": "office_tower",
+   "file": "layers/office_tower.png",
+   "x": 3617,
+   "y": 640,
+   "w": 873,
+   "h": 1488,
+   "prisms": [
+    "office_tower"
+   ],
+   "source": "block_props.py extract",
+   "depth": "layers/office_tower_depth.png",
+   "height_m": null,
+   "matte": "paint",
+   "refit": false
+  },
+  {
+   "name": "harbour_office",
+   "file": "layers/harbour_office.png",
+   "x": 4174,
+   "y": 901,
+   "w": 946,
+   "h": 1318,
+   "prisms": [
+    "harbour_office"
+   ],
+   "source": "block_props.py extract",
+   "depth": "layers/harbour_office_depth.png",
+   "height_m": null,
+   "matte": "paint",
+   "refit": false
+  },
+  {
+   "name": "beacon",
+   "file": "layers/beacon.png",
+   "x": 1993,
+   "y": 2261,
+   "w": 112,
+   "h": 196,
+   "prisms": [
+    "beacon"
+   ],
+   "source": "block_props.py extract",
+   "depth": "layers/beacon_depth.png",
+   "height_m": 1.0,
+   "matte": "paint",
+   "refit": true
+  },
+  {
+   "name": "crates",
+   "file": "layers/crates.png",
+   "x": 2703,
+   "y": 2333,
+   "w": 173,
+   "h": 152,
+   "prisms": [
+    "crates"
+   ],
+   "source": "block_props.py extract",
+   "depth": "layers/crates_depth.png",
+   "height_m": 0.6,
+   "matte": "paint",
+   "refit": true
+  },
+  {
+   "name": "boat",
+   "file": "layers/boat.png",
+   "x": 1557,
+   "y": 2276,
+   "w": 520,
+   "h": 388,
+   "prisms": [
+    "boat"
+   ],
+   "source": "block_props.py extract",
+   "depth": "layers/boat_depth.png",
+   "height_m": null,
+   "matte": "paint",
+   "refit": true
+  },
+  {
+   "name": "bollards",
+   "file": "layers/bollards.png",
+   "x": 1334,
+   "y": 2345,
+   "w": 1972,
+   "h": 290,
+   "prisms": [
+    "bollards"
+   ],
+   "source": "block_props.py extract",
+   "depth": "layers/bollards_depth.png",
+   "height_m": 0.5,
+   "matte": "paint",
+   "refit": true
+  },
+  {
+   "name": "ships",
+   "file": "layers/ships.png",
+   "x": 2490,
+   "y": 2541,
+   "w": 587,
+   "h": 339,
+   "prisms": [
+    "ships"
+   ],
+   "source": "block_props.py extract",
+   "depth": "layers/ships_depth.png",
+   "height_m": null,
+   "matte": "paint",
+   "refit": false
+  }
+ ],
+ "zone_rules": {
+  "stair": {
+   "behind": [
+    "inn"
+   ],
+   "front": [
+    "screen"
+   ]
+  },
+  "gallery": {
+   "behind": [
+    "inn"
+   ],
+   "front": [
+    "screen"
+   ]
+  },
+  "under_gallery": {
+   "behind": [
+    "inn"
+   ],
+   "front": [
+    "screen"
+   ]
+  }
+ },
+ "include_root_anims": false,
+ "walk_open": [
+  {
+   "zone": "under_gallery",
+   "rect": [
+    -10.6,
+    -9.1,
+    2.5,
+    3.9
+   ],
+   "why": "the inn's lower door is reached through the bay between the second and third post"
+  },
+  {
+   "zone": "square",
+   "rect": [
+    -10.6,
+    -9.1,
+    1.0,
+    2.5
+   ],
+   "why": "way into that bay"
+  }
+ ],
+ "gates_open": [
+  [
+   "square",
+   "under_gallery",
+   [
+    -9.85,
+    2.5
+   ]
+  ]
+ ]
+}

@@ -5,6 +5,8 @@ description: The Blender-to-Godot export of a garrison-game location - scripts/g
 
 # Game export
 
+> Current approach (2026-12): painted scenes are exported as a scene folder for the browser page, not through `game.py`; see `painted-scene-pipeline` and the data contract in `ENGINE.md`. This skill applies to the Blender and Godot build only.
+
 `scripts/game.py` is the one entry point. All Blender runs that render go through the GPU queue
 (see `agent-workflow`).
 

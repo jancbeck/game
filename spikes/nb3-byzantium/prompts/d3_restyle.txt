@@ -1,0 +1,20 @@
+Image 1 is one frame of a large background painting for a point-and-click adventure game: a harbour quarter of Constantinople in the year 542, seen from above in a parallel (orthographic) projection. Its layout is right and final, but its finish is too rough: it is drawn like a comic, with dark ink outlines, roofs made of coarse stripes, flat clean surfaces and little detail.
+
+Image 2 is a sheet of four cut-outs from finished frames of the same painting, at the same scale. It is the standard for the finish.
+
+Repaint image 1 completely in the finish of image 2: the same brush work, level of detail, sharpness and grit. Things have the same size in pixels as in image 2: one clay roof tile, one brick, one paving slab, one plank is as large here as there.
+
+What "the finish of image 2" means, look closely at it:
+- Roofs are laid from single curved clay tiles (cover and pan), every tile formed on its own with a lit rounded back and a dark gap, in slightly irregular rows, some slipped, chipped, broken or replaced by a paler one, moss in the gaps. The coarse stripes of image 1 are replaced by tiles of the size they have in image 2. The roof keeps its outline, ridge and colour.
+- Walls are plaster over rubble and brick: single stones and single bricks are painted where the plaster has fallen, with stains running down from sills and eaves.
+- Paving is single slabs, each with its own tone, chipped edges and dirt in the joints.
+- There are NO drawn outlines. Every dark ink line, black contour and comic line of image 1 is removed: an edge is only the meeting of two colours, as in image 2. Joints and gaps are narrow, soft and brown-grey, never black.
+- Wood shows grain and nails; stone shows pits and chips.
+
+Geometry is fixed. Every building, roof edge, ridge, wall corner, window, door, balcony, step, quay edge, pier, jetty, boat and object keeps exactly the position, size, outline and proportion it has in image 1. Where a roof hides part of the building behind it, it still does. Nothing is moved, nothing is added, nothing is removed. Take only the finish from image 2, never its content: none of its buildings, galleries, posts, stairs or objects appears here. The open ground stays open and flat.
+
+What is in the frame:
+SCENE
+GROUND
+
+Gritty and lived-in, not clean and not new. Muted colours as in image 2. Light: flat, even, shadowless ambient daylight; nothing casts a shadow on the ground or on a wall; the game adds all shadows itself later. No people, no animals, no smoke, no text, no signature, no border. The painting fills the whole frame.

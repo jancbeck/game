@@ -1,0 +1,22 @@
+[
+ {
+  "file": "01_water_loop_played.webp",
+  "title": "Harbour water: the painted loop, played at 5 frames a second",
+  "caption": "Eight frames painted by the model in one call. Nothing in the page moves pixels; it only shows the frames in turn."
+ },
+ {
+  "file": "02_water_frames.jpg",
+  "title": "The eight frames",
+  "caption": "Quay, boat, ropes and bollards are the plate's own pixels: the frames are laid in through a mask of the water plane minus the painted objects."
+ },
+ {
+  "file": "03_change_frame_to_frame_x6.jpg",
+  "title": "Change from each frame to the next, times 6",
+  "caption": "Every step changes the water by about the same amount (2.8 of 255), the step from the last frame back to the first included (2.9)."
+ },
+ {
+  "file": "04_guides_fed_to_the_model.jpg",
+  "title": "What the model was given",
+  "caption": "The water blurred flat, with faint pale and dark bands that say where the crests and hollows are in each frame. The bands are made by script and close the loop; the model paints the water over them."
+ }
+]

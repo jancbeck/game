@@ -1,0 +1,62 @@
+[
+ {
+  "file": "dry_wet_whole.jpg",
+  "title": "Dry plate and wet plate, whole frame at half size",
+  "caption": "One call on the whole plate. Shift against the dry plate: 0.02 px median over 50 tiles."
+ },
+ {
+  "file": "dry_wet_square_1to1.jpg",
+  "title": "Dry and wet, square, 1:1",
+  "caption": "Left dry, right wet. Every stone and joint is on its pixel."
+ },
+ {
+  "file": "dry_wet_street_1to1.jpg",
+  "title": "Dry and wet, street, 1:1",
+  "caption": "Left dry, right wet. Every stone and joint is on its pixel."
+ },
+ {
+  "file": "puddle_matte_over_plate.jpg",
+  "title": "Puddle matte over the wet plate",
+  "caption": "Magenta = layers/puddles.png. Made by rule: cooler than the dry stone and not darker, on ground only, holes closed."
+ },
+ {
+  "file": "brazier_dusk_dry_wet.jpg",
+  "title": "Brazier at dusk: dry and wet, 1:1",
+  "caption": "Composited by the page's contract. Left: dry plate with the dry light patch. Right: wet plate with the wet light patch."
+ },
+ {
+  "file": "lamp_dusk_dry_wet.jpg",
+  "title": "Lamp at dusk: dry and wet, 1:1",
+  "caption": "Composited by the page's contract. Left: dry plate with the dry light patch. Right: wet plate with the wet light patch."
+ },
+ {
+  "file": "brazier_night_dry_wet.jpg",
+  "title": "Brazier at night: dry and wet, 1:1",
+  "caption": "Composited by the page's contract. Left: dry plate with the dry light patch. Right: wet plate with the wet light patch."
+ },
+ {
+  "file": "lamp_night_dry_wet.jpg",
+  "title": "Lamp at night: dry and wet, 1:1",
+  "caption": "Composited by the page's contract. Left: dry plate with the dry light patch. Right: wet plate with the wet light patch."
+ },
+ {
+  "file": "whole_frame_dusk_wet.jpg",
+  "title": "Whole frame at dusk, wet, both lights on",
+  "caption": "Reduced to 1600 px."
+ },
+ {
+  "file": "brazier_wet_dusk_8fps.webp",
+  "title": "Brazier on wet ground at dusk, 8 fps",
+  "caption": "Flame frames are the dry ones; the reflections were painted to each of them."
+ },
+ {
+  "file": "puddle_rings_frames.jpg",
+  "title": "Rain rings in one puddle: the 6 frames",
+  "caption": "One call on a 3 x 2 sheet of the same crop. Only pixels inside the puddle matte are used. 0.01 px shift in every cell."
+ },
+ {
+  "file": "puddle_rings_6fps.webp",
+  "title": "Rain rings, 6 fps",
+  "caption": "The loop over the wet plate. Entry puddle_rings, shown only while it rains."
+ }
+]

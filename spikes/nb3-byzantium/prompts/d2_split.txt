@@ -1,0 +1,8 @@
+Decompose image 1, a game background painting, into NTOTAL aligned layers on the original canvas, in back-to-front order. Keep every layer at its exact original position and size; every layer has the full canvas size. Do not repaint, restyle or move anything: each pixel of an object goes to its layer unchanged.
+
+Image 2 is a colour key of the same view. It marks each object that gets its own layer with one flat colour; everything else is dark grey. The key shows which object is meant and roughly where it is. The outline of each layer comes from the painting, not from the key: follow the painted edges exactly (roof tiles that stick out, leaves, ropes, posts).
+
+Layer 1: the opaque background plate. Everything not named below stays. Everything named below is removed and the ground, paving and water hidden behind it are reconstructed cleanly in the same painting style, without any leftover outline.
+LAYERS
+
+No layer from 2 on contains ground, paving, steps, quay wall or water. Where the edge of the picture cuts an object, its layer is cut there too.

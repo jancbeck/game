@@ -9,28 +9,23 @@
   html, body { margin: 0; height: 100%; background: #14110e; color: #d8cfbf; font: 13px/1.4 ui-monospace, Menlo, monospace; overflow: hidden; }
   body { display: flex; flex-direction: column; }
   #stage { position: relative; flex: 1; min-height: 0; overflow: hidden; }
-  canvas { position: absolute; left: 0; top: 0; transform-origin: 0 0; cursor: crosshair; image-rendering: auto; }
-  #bar { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; padding: 7px 12px; background: #201b16; white-space: nowrap; }
+  #stage::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, rgba(0,0,0,0) 58%, rgba(0,0,0,0.34) 100%); }
+  canvas { position: absolute; left: 0; top: 0; transform-origin: 0 0; cursor: crosshair; }
+  #bar { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; padding: 8px 12px; background: #201b16; white-space: nowrap; }
   #bar b { color: #f0c36a; font-weight: 600; }
-  kbd { background: #3a3128; border-radius: 3px; padding: 0 5px; }
+  #bar button { font: inherit; color: #b9ae9c; background: #332b23; border: 1px solid #4a3f33; border-radius: 4px; padding: 2px 8px; margin-left: 2px; cursor: pointer; }
+  #bar button.on { color: #1b1510; background: #f0c36a; border-color: #f0c36a; }
+  #bar input[type=range] { width: 220px; vertical-align: middle; accent-color: #f0c36a; }
+  #bar a { color: #8fc7ff; }
+  kbd { background: #1b1510; color: #b9ae9c; border-radius: 3px; padding: 0 4px; font-size: 11px; }
+  #bar button.on kbd { background: #caa04e; color: #1b1510; }
 </style>
 </head>
 <body>
 <div id="stage"><canvas id="c" width="2560" height="1440"></canvas></div>
-<div id="bar">
-  <span>click = walk</span>
-  <span><kbd>M</kbd> occlusion: <b id="mode"></b></span>
-  <span><kbd>P</kbd> plate: <b id="plate"></b></span>
-  <span><kbd>T</kbd> tint layers in front</span>
-  <span><kbd>Z</kbd> zones</span>
-  <span><kbd>F</kbd> footprints</span>
-  <span><kbd>2</kbd> zoom</span>
-  <span><kbd>R</kbd> tour</span>
-  <span><kbd>S</kbd> shadows (afternoon plate)</span>
-  <span><kbd>B</kbd> block walking by painted props</span>
-  <span><kbd>A</kbd> fountain loop (morning plate)</span>
-  <span id="info"></span>
-</div>
+<div id="bar">click = walk</div>
+<script src="vendor/three.min.js" onerror="0"></script>
+<script src="char3d.js" onerror="0"></script>
 <script src="app.js"></script>
 </body>
 </html>

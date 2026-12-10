@@ -31,6 +31,7 @@ BLOCK = (1000, 630, 2044, 1218)            # 2 x 2 screens in the map: inn and f
 TW, TH, NX, NY = 2560, 1440, 2, 2
 OVX, OVY = 320, 180                        # overlap of methods C and D, 12.5 %
 CAP = 7.0
+MAXPX = 4.1e6                              # 2880x1440 and 2560x1620 pass, 2880x1620 is refused
 TILES = [(i, j) for j in range(NY) for i in range(NX)]
 
 
@@ -99,7 +100,9 @@ def paint(m, i, j, canvas, lock):
                     images.append(rp)
                     prompt += (PR / f).read_text().replace("Image N", f"Image {len(images)}")
             prompt += (PR / "tile_ref_end.txt").read_text()
-        nb3.call(name(m, i, j), prompt, images, size=f"{size[0]}x{size[1]}", thinking="high", cap=50)
+        k = min(1.0, (MAXPX / (size[0] * size[1])) ** 0.5)      # the API refuses custom sizes above about 4.15 MP
+        ask = (int(size[0] * k) // 2 * 2, int(size[1] * k) // 2 * 2)
+        nb3.call(name(m, i, j), prompt, images, size=f"{ask[0]}x{ask[1]}", thinking="high", cap=50)
         got = result(m, i, j, size)
     with lock:
         canvas.paste(got.crop((core(i, j)[0] - win[0], core(i, j)[1] - win[1], size[0], size[1])), core(i, j)[:2])

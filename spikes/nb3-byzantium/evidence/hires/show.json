@@ -1,0 +1,32 @@
+[
+ {
+  "file": "01_wall_with_window_1to1.jpg",
+  "title": "2x plate, wall with window, shown 1:1",
+  "caption": "Left: the 1x plate enlarged. Middle: GPT image tiles (the one used). Right: Nano Banana tiles. Same spot, at the size it has at zoom 2."
+ },
+ {
+  "file": "02_cart_1to1.jpg",
+  "title": "2x plate, cart, shown 1:1",
+  "caption": "Left: the 1x plate enlarged. Middle: GPT image tiles (the one used). Right: Nano Banana tiles. Same spot, at the size it has at zoom 2."
+ },
+ {
+  "file": "03_fountain_1to1.jpg",
+  "title": "2x plate, fountain, shown 1:1",
+  "caption": "Left: the 1x plate enlarged. Middle: GPT image tiles (the one used). Right: Nano Banana tiles. Same spot, at the size it has at zoom 2."
+ },
+ {
+  "file": "04_tree_1to1.jpg",
+  "title": "2x plate, tree, shown 1:1",
+  "caption": "Left: the 1x plate enlarged. Middle: GPT image tiles (the one used). Right: Nano Banana tiles. Same spot, at the size it has at zoom 2."
+ },
+ {
+  "file": "05_where_four_tiles_meet_1to1.jpg",
+  "title": "2x plate, where four tiles meet, shown 1:1",
+  "caption": "Left: the 1x plate enlarged. Middle: GPT image tiles (the one used). Right: Nano Banana tiles. Same spot, at the size it has at zoom 2."
+ },
+ {
+  "file": "06_mattes_on_2x_plate.jpg",
+  "title": "The 1x cut-outs on the 2x plate",
+  "caption": "Red: the outline of the cart and jar layers, made for the 1x plate and enlarged. They still sit on the objects of the 2x plate."
+ }
+]

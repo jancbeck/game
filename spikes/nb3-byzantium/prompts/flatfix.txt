@@ -1,0 +1,7 @@
+This is a crop of a hand-painted game background: stone paving in front of old houses. The painting is meant to be lit by flat, even, shadowless daylight, because the game draws the sun's shadows itself. But the painter left cast shadows on the paving. Repaint the picture with those cast shadows removed.
+
+What to remove: every dark shadow streak or shadow shape that a wooden post, a pole or a cloth awning throws on the stone paving. They are darker, soft-edged diagonal bands that start at the foot of each post or pole and run across several paving stones, as far as the wall behind, and a darker shape on the paving under and beside the awning. A shadow band is not a stone and not a joint: the paving stones run on under it, and a stone that is half in the band is one stone of one colour. After the repaint a post or pole stands on evenly lit paving and throws nothing, and no diagonal dark band is left anywhere on the paving.
+
+Where a shadow lay, the stones get the same colour and brightness as the same stones next to the shadow. Every stone, joint, crack, stain and grass tuft stays exactly where it is, to the pixel: only the darkness of the shadow goes.
+
+Keep exactly as it is: the gentle dimness deep under the wooden gallery floor and deep under the awning, the soft dark line where a wall or post meets the ground, the dark narrow passage between the houses, and every post, pole, wall, door, cart and object. The camera and framing do not move. Add nothing, remove nothing else. Same gouache and oil style, same brush texture, same colours.

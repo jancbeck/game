@@ -1,0 +1,8 @@
+[
+ {"file": "04_walk_8_headings_on_plate.webp", "title": "The rigged figure walking, 8 headings, zoom 2, on the plate", "caption": "The painted man on a motion-capture skeleton. Game camera, rendered live with three.js."},
+ {"file": "05_on_plate_zoom2_with_old_sprites.jpg", "title": "Walk, idle, talk and pick-up; the old painted sprites below at the same size", "caption": "Top row: walk in 8 headings. Middle: idle (2), talk (2), pick-up (4 moments). Bottom: the sprites. His cloak is smaller in 3D than in the sprites."},
+ {"file": "01_reference_views.jpg", "title": "Three reference views painted for the model: front, back, left side", "caption": "Three Nano Banana calls, 0.15 USD together, each with the earlier view as reference. Front and back have the same outline."},
+ {"file": "03_rigged_figure_turnaround_walk_pickup.jpg", "title": "The rigged figure: turned around in rest pose, the walk clip, the pick-up clip", "caption": "Body, skin weights and the idle, talk and walk clips come from the old game's commander figure; body and joints were moved to the painted proportions and the paintings projected on as texture."},
+ {"file": "06_texture.jpg", "title": "The texture, projected from the three paintings", "caption": "Front half of the body from the front painting, back half from the back painting, the sides of the head from the side painting."},
+ {"file": "02_triposr_raw_mesh.jpg", "title": "What TripoSR makes of the front painting (not used)", "caption": "18 seconds on the container's CPU. The mesh comes out lying on its side, with the tunic pulled out into a slab and washed-out colour. It cannot be rigged."}
+]

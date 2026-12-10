@@ -1,0 +1,37 @@
+[
+ {
+  "file": "01_block_plate_half_size.jpg",
+  "title": "The block, repainted",
+  "caption": "All six frames by one method, 640 to 720 px overlap. The inn has its outside stair and gallery. 92 calls, 5.74 USD."
+ },
+ {
+  "file": "07_inn_left_block_right_full_size.jpg",
+  "title": "Inn corner (left) and block (right) at full size",
+  "caption": "Same finish and the same stone size."
+ },
+ {
+  "file": "06_square_at_full_size.jpg",
+  "title": "The square at full size",
+  "caption": "Painted shadow left on the ground: 1.56 m2 of the block (0.11 % of the paving), before 62.6 m2."
+ },
+ {
+  "file": "02_figure_around_the_cart.jpg",
+  "title": "The figure on four sides of the cart",
+  "caption": "The cart's box now follows the paint. Test of every free cell around every prop: 0 cells where the figure is drawn wrongly (before: 31 at the cart)."
+ },
+ {
+  "file": "03_fountain_stall_gallery_quay.jpg",
+  "title": "Behind the fountain rim, by the stall, on the gallery, on the quay",
+  "caption": "Stair and gallery of the inn are walk zones in the block."
+ },
+ {
+  "file": "04_water_night_rain.jpg",
+  "title": "Water loop, night with the hand lamp, rain",
+  "caption": "Water: 8 painted strips of 8 frames, up to the shore, 2.5 frames a second with fades. Rain has no wet plate yet."
+ },
+ {
+  "file": "05_whole_place_in_the_page.jpg",
+  "title": "Whole place",
+  "caption": "The page at zoom 'whole place', 15:00."
+ }
+]

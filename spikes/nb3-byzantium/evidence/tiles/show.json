@@ -1,0 +1,52 @@
+[
+ {
+  "file": "01_plan.jpg",
+  "title": "The labelled plan",
+  "caption": "Drawn by script from the layout document. This is the only input for the district map."
+ },
+ {
+  "file": "02_district_map.jpg",
+  "title": "The whole district in one call",
+  "caption": "Painted from the plan, 2720 x 1530. The red frame is the 2 x 2 block of game screens used in the tiling test."
+ },
+ {
+  "file": "03_upscale_vs_repaint_1to1.jpg",
+  "title": "Upscale against repaint, at 1:1",
+  "caption": "The same piece of the inn screen at play size. The upscale task sharpens the lines of the map and adds nothing. The repaint adds tiles, plaster, planks and paving."
+ },
+ {
+  "file": "04_best_mosaic.jpg",
+  "title": "Best method (C): four screens joined",
+  "caption": "5120 x 2880 at play size, shown at half size."
+ },
+ {
+  "file": "05_baseline_mosaic.jpg",
+  "title": "Baseline (A): four screens painted alone",
+  "caption": "The same block, every screen painted without knowing its neighbours."
+ },
+ {
+  "file": "06_join_1_1to1.jpg",
+  "title": "Join at 1:1: vertical join, upper half (inn | harbour office)",
+  "caption": "The join runs through the middle of each picture. Left: baseline. Right: best method."
+ },
+ {
+  "file": "07_join_2_1to1.jpg",
+  "title": "Join at 1:1: vertical join, lower half (piers | water)",
+  "caption": "The join runs through the middle of each picture. Left: baseline. Right: best method."
+ },
+ {
+  "file": "08_join_3_1to1.jpg",
+  "title": "Join at 1:1: horizontal join, left half (square over quay)",
+  "caption": "The join runs through the middle of each picture. Left: baseline. Right: best method."
+ },
+ {
+  "file": "09_join_4_1to1.jpg",
+  "title": "Join at 1:1: horizontal join, right half (office over water)",
+  "caption": "The join runs through the middle of each picture. Left: baseline. Right: best method."
+ },
+ {
+  "file": "10_all_methods_one_join.jpg",
+  "title": "All four methods at one join",
+  "caption": "The join runs across the middle. B (neighbours only as reference pictures) cuts the fountain in two. C and D, which keep a strip of the finished neighbour, run through."
+ }
+]

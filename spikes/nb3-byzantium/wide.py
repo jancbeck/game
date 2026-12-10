@@ -168,6 +168,79 @@ def paint_b2():
     run("wide_b2", (P / "wide_b.txt").read_text().replace("SCENE", desc).replace("KEEP", "left three quarters"), [f, LEFT], size=SZ)
 
 
+# ---- method t ("trust"): like b, but an object that the edge of the painted area cuts is not kept.
+# The painter drew it without seeing its whole shape, so its painted part is unreliable: in the
+# frame it is shown as blockout again, and the new call paints the whole object.
+CANVAS, KNOWN = OUT / "wide_canvas.png", OUT / "wide_known.png"
+LAYER_OF = {"post_office": "post_office"}       # object -> old matte in page/layers, where one exists
+
+
+def grow(m, r):
+    from PIL import ImageFilter
+    return np.asarray(Image.fromarray((m * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(2 * r + 1))) > 0
+
+
+def cut_mask(known):
+    """Pixels of the known area that belong to objects straddling the known border."""
+    ids = np.asarray(Image.open(GEO / "ids.png"))
+    objs = json.loads((GEO / "scene.json").read_text())["objects"]
+    old = json.loads((HERE / "page" / "layers" / "layers.json").read_text())["layers"]
+    out = np.zeros_like(known); names = []
+    for name, o in objs.items():
+        if name == "ground":
+            continue
+        m = ids == o["id"]
+        if not ((m & known).any() and (m & ~known).any()):
+            continue
+        names.append(name)
+        L = next((l for l in old if l["name"] == LAYER_OF.get(name)), None)
+        if L:                                    # its painted outline is known: blockout shape or paint, grown a little
+            a = np.zeros_like(known)
+            a[L["y"]:L["y"] + L["h"], L["x"]:L["x"] + L["w"]] = np.asarray(Image.open(HERE / "page" / L["file"]))[..., 3] > 30
+            out |= grow(m | a, 12)
+        else:                                    # no matte yet: the blockout shape, grown generously
+            out |= grow(m, 48)
+    return out & known, names
+
+
+def t_start():
+    c = np.asarray(Image.open(GEO / "blockout_flat.png").convert("RGB")).copy()
+    c[:, :HALF] = np.asarray(Image.open(LEFT).convert("RGB"))
+    Image.fromarray(c).save(CANVAS)
+    k = np.zeros((H, W), bool); k[:, :HALF] = True
+    Image.fromarray((k * 255).astype(np.uint8)).save(KNOWN)
+
+
+EDGE = 16       # the outermost pixels of a generated frame are not trusted (the model leaves a light line there)
+
+
+def t_step(n, x0, reuse=""):
+    """Paint the frame that starts at px x0. n is the step's number (names the call).
+    With reuse, an existing result of that call is taken and no call is made."""
+    x0 = int(x0)
+    blk = np.asarray(Image.open(GEO / "blockout_flat.png").convert("RGB"))
+    c = np.asarray(Image.open(CANVAS).convert("RGB")).copy()
+    known = np.asarray(Image.open(KNOWN)) > 0
+    cut, names = cut_mask(known)
+    show = known & ~cut
+    fr = np.where(show[..., None], c, blk)[:, x0:x0 + HALF]
+    f = OUT / f"wide_in_t{n}.png"; Image.fromarray(fr).save(f)
+    print("step", n, "frame", x0, "objects painted anew:", names)
+    if not (reuse and list(OUT.glob(f"wide_t{n}_0.*"))):
+        run(f"wide_t{n}", (P / "wide_t.txt").read_text().replace("SCENE", (P / "wide_scene.txt").read_text()), [f, LEFT], size=SZ)
+    r = np.asarray(Image.open(first(f"wide_t{n}")).convert("RGB").resize((HALF, H), Image.LANCZOS), np.float32)
+    # new paint goes where nothing trusted was shown; a soft edge of 8 px inside the untrusted side
+    from PIL import ImageFilter
+    w = np.asarray(Image.fromarray(((~show) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(4)), np.float32)[:, x0:x0 + HALF, None] / 255
+    w = np.where(show[:, x0:x0 + HALF, None], np.minimum(w, 0.0), w)          # trusted pixels are never touched
+    keep_err = np.abs(r - c[:, x0:x0 + HALF])[show[:, x0:x0 + HALF]].mean() if show[:, x0:x0 + HALF].any() else 0
+    c[:, x0:x0 + HALF] = np.clip(c[:, x0:x0 + HALF] * (1 - w) + r * w, 0, 255).astype(np.uint8)
+    known[:, x0:x0 + HALF - (EDGE if x0 + HALF < W else 0)] = True
+    Image.fromarray(c).save(CANVAS); Image.fromarray((known * 255).astype(np.uint8)).save(KNOWN)
+    Image.fromarray((cut * 255).astype(np.uint8)).save(OUT / f"wide_cut_t{n}.png")
+    print(f"kept part repainted by the model: mean abs diff {keep_err:.2f} of 255")
+
+
 def fade(a, b, x0, x1):
     """a left of x0, b right of x1, a linear cross-fade between."""
     w = np.clip((np.arange(a.shape[1]) - x0) / max(1, x1 - x0), 0, 1)[None, :, None]
@@ -192,6 +265,10 @@ def right_half(method):
 
 
 def plate(method="b"):
+    if method == "t":
+        (ROOT / "img").mkdir(parents=True, exist_ok=True)
+        Image.open(CANVAS).convert("RGB").save(ROOT / "img" / "plate_flat.jpg", quality=92)
+        return print("plate from method t")
     left, r, redo = right_half(method)
     full = np.concatenate([left, r], 1)
     if redo is not None and method == "b":
@@ -211,6 +288,12 @@ if __name__ == "__main__":
     elif cmd == "paint": paint(*sys.argv[2:])
     elif cmd == "b2": paint_b2()
     elif cmd == "plate": plate(*sys.argv[2:])
+    elif cmd == "t_start": t_start()
+    elif cmd == "t_step": t_step(*sys.argv[2:])
+    elif cmd == "c2":      # the one retry of method c at the largest size of this shape the API may take
+        blk = Image.open(GEO / "blockout_flat.png").convert("RGB"); blk.paste(Image.open(LEFT).convert("RGB"), (0, 0))
+        f = OUT / "wide_in_c2.png"; blk.resize((4096, 1152), Image.LANCZOS).save(f)
+        run("wide_c", (P / "wide_c.txt").read_text().replace("SCENE", (P / "wide_scene.txt").read_text()), [f], size="4096x1152")
     else:
         import wide_layers
         getattr(wide_layers, cmd)(*sys.argv[2:])

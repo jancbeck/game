@@ -1,0 +1,15 @@
+[
+ {
+  "name": "water",
+  "x": 4416,
+  "y": 0,
+  "w": 704,
+  "h": 1440,
+  "ext": "jpg",
+  "fps": 2.5,
+  "mask": "mask.png",
+  "frames_n": 8,
+  "blend": "normal",
+  "fade": true
+ }
+]

@@ -1,0 +1,15 @@
+{
+ "source": "skeleton, weights and motion capture of the old game's commander figure; body warped to the A-pose paintings; texture projected from them",
+ "height_m": 1.808,
+ "triangles": 6464,
+ "cloak_faces": 416,
+ "bytes": 903108,
+ "clips": {
+  "idle": 5.866666666666666,
+  "talk": 7.066666666666666,
+  "walk": 0.8666666666666667,
+  "pickup": 1.583
+ },
+ "stride_m": 1.274,
+ "leg_ratio": 0.84
+}

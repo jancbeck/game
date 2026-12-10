@@ -1,0 +1,22 @@
+TASK: paint-over. The input image is a 3D blockout render and it is the exact layout of the output. Treat it like a locked underdrawing: the output must overlay on the input with every outline in the same pixel position. Do not re-compose, do not change the viewpoint, do not rotate, do not zoom, do not crop, do not add a horizon or sky. The view is an orthographic (parallel) projection from above at 38 degrees, like an isometric strategy-game map: there is NO perspective and no vanishing point, and that must stay so.
+
+CHECKLIST before you finish: (1) the aqueduct still runs straight across the top edge, (2) the stone pier and the curved breakwater with the lighthouse are where they were, (3) the number of buildings is unchanged and each roof sits exactly on its blockout shape, (4) the stepped road in the middle is still a straight band, (5) no cast shadows anywhere.
+
+The input image is a plain 3D blockout of a whole harbour quarter of Constantinople in the year 542, seen from above in a parallel (orthographic) projection that looks north and down at about 38 degrees. No perspective: vertical edges are upright, parallel lines stay parallel, far things are as large as near things. Paint over it: turn it into one finished overview painting of the quarter for a point-and-click adventure game.
+
+Geometry is fixed. Every building, roof edge, ridge, wall corner, street, flight of steps, quay edge, pier, jetty, ship, tree, the breakwater, the lighthouse and the aqueduct keep exactly the position, size, outline and proportion they have in the blockout. The camera and the framing do not change. Paint detail only on and inside these shapes. Add no building, no street and no object on open ground. Do not add perspective.
+
+What the shapes are:
+- Bottom: the harbour water, calm, deep blue-green with small ripples. A stone breakwater curves out through it from the left to a small round lighthouse; it has a walkway on top and a high stone wall along its outer side.
+- From the paved harbour square in the middle one long stone pier runs out into the water, with three smaller wooden jetties on piles off its sides and wooden cargo ships with furled sails moored at them.
+- Left of the square: three long warehouses of banded grey stone and red brick with clay-tile roofs, a quay in front of them, and a row of shop houses along the wide west road behind them. A city wall with a gate tower closes the left edge.
+- Above the square: the inn (ochre plaster, a wooden balcony), and right of the wide stepped north road the post station, with the long low stables beside it. Right of the square: the harbour office, the largest and most official building, with a square corner tower. A city wall with a gate tower closes the right edge.
+- The north road climbs in four short flights of stone steps to a gate at the top. Left of it: tenements, then a bathhouse with a flat roof and two low domes. Right of it: a flour store, a bakery with chimneys and three round brick ovens in its yard, an open hall where bread is handed out, and a small chapel with a low dome.
+- Upper left: the ground climbs in shelves of bare rock to a steep cliff; small houses and dark cypress trees nestle on the shelves.
+- Across the whole top runs an aqueduct: a tall arcade of weathered stone piers with round brick arches between them, carrying a water channel. The north gate is a gate wall with one arched gateway between two of its piers. Beyond the aqueduct and beyond both walls: the plain roofs of the neighbouring quarters.
+
+Style: an expressive hand-painted game background in gouache and oil. Gritty and lived-in, not clean and not new: decades of use on a small budget. Plaster stained and fallen off in patches so that brick shows, mismatched repairs, roofs with slipped, broken and replaced tiles and moss, soot above chimneys, damp at the foot of walls, worn paving with mud, dung, straw and weeds in the joints, algae and stains on the quay wall. Every house differs a little from its neighbour in colour, height of its windows and state of repair. Muted colours: warm ochre and rose plaster, terracotta roofs, grey-violet stone, olive mud.
+
+Light: there is no sun and no direction of light at all. Flat, even, shadowless ambient daylight. Nothing casts a shadow on the ground, on a wall or on the water. Every wall has the same brightness whichever way it faces.
+
+No people, no animals, no text, no labels, no border. The painting fills the whole frame.

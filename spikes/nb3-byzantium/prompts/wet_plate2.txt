@@ -1,0 +1,9 @@
+This is a hand-painted game background, lit by soft shadowless daylight. Paint the same picture right after a long heavy rain, under the same soft shadowless light.
+
+What changes:
+- All paving stones are soaked: clearly darker, richer in colour and glossy. The joints between the stones stand full of water.
+- Many puddles lie on the paving, they are the main feature of the picture. Three or four broad shallow puddles, each two to three metres across, lie in the open square in front of the cart, in front of the fountain and in the lower right. Long narrow puddles run along the foot of the walls, along the lowest step of each stair and in the gutter of the street on the right. Small puddles sit in the hollows of single stones everywhere. A puddle is flat still water that reflects the pale grey sky, clearly lighter and cooler than the wet stone around it, with a dark wet rim; its outline follows the stone joints, and the stones under it show through faintly.
+- The roof tiles are wet: darker and glossy, with a pale sheen along the ridges of the tiles.
+- Plaster and stone walls are damp and darker, with dark streaks under the eaves and under the window sills. Wood is dark and soaked.
+
+What must not change: the camera, the framing, every building, wall, roof tile, stone, joint, step, post, window, door and object stay exactly where they are, to the pixel. Nothing is added and nothing is removed: no people, no rain drops in the air, no mist, no new objects. No new shadows: nothing casts a shadow that it does not cast now. Same hand-painted gouache and oil style, same brush texture.

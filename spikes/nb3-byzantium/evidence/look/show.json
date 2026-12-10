@@ -1,0 +1,112 @@
+[
+ {
+  "file": "01_inn_next_to_district_1to1.jpg",
+  "title": "Inn corner next to the district, before and now, 1:1",
+  "caption": "Same scale, 73 px per metre. Fine detail on roofs against the inn plate: before 0.61, now 0.97 (1.00 = the inn). Ink-dark thin lines off the roofs: inn 0.37 %, before 2.57 % on walls, now 0.52 %."
+ },
+ {
+  "file": "02_inn_next_to_district_wall_and_paving_1to1.jpg",
+  "title": "The same for a wall and paving, 1:1",
+  "caption": "Fine detail against the inn plate, walls: before 1.00, now 1.12; paving: before 0.74, now 0.85."
+ },
+ {
+  "file": "03_at_zoom_2_1to1.jpg",
+  "title": "At zoom 2: the inn's 2x plate next to the district's, 1:1",
+  "caption": "The district's 2x plate is NOT finished: 12 of 20 GPT image tiles, the upper 3672 of 5760 rows (the account ran out of credit). It is not in the scene. Fine detail against the inn's 2x plate: roofs 0.98, walls 1.06, paving 0.94."
+ },
+ {
+  "file": "04_2x_plate_more_spots_1to1.jpg",
+  "title": "Two more places of the 2x plate, 1:1",
+  "caption": "Single tiles, chipped stones, single bricks."
+ },
+ {
+  "file": "05_methods_on_one_screen_1to1.jpg",
+  "title": "The methods on one screen, same place, 1:1",
+  "caption": "a keeps the coarse stripes and makes giant tiles of them. b keeps the comic lines. Painting again from the box model with the inn plate as the standard for the finish (b') gives the inn's finish. So the user's diagnosis holds: the first painter was shown a blurred overview and matched it."
+ },
+ {
+  "file": "06_methods_at_2x_1to1.jpg",
+  "title": "GPT image at 2x: on the first block and on the new painting, 1:1",
+  "caption": "Same tile. GPT image is the better finisher but it follows what it is given: on the first block the roof becomes huge tiles. On the Nano Banana repaint it gives the inn's 2x quality. Winner: both in sequence."
+ },
+ {
+  "file": "07_roof_moved_and_fixed_half_size.jpg",
+  "title": "A painter that moves a roof to show a house front (left), and the cure (right)",
+  "caption": "Cyan: edges of the box model. Shown the inn plate, the painter lowered the warehouse roof to show the street and the inn's gallery posts. Measure: share of model roof not painted as roof 0.12 against 0.01. Cure by rule: the prompt now says which house stands behind which roof, taken from the model. The measure triggers a retry."
+ },
+ {
+  "file": "08_block_now_half_size.jpg",
+  "title": "The 2 by 2 block now (half size)",
+  "caption": "5120 x 2880 px. Four frames, each one command; 13 calls in all for the kept block, 6 of them retries after a failed check."
+ },
+ {
+  "file": "09_block_before_half_size.jpg",
+  "title": "The block before (half size)",
+  "caption": "The first track's painting, same model."
+ },
+ {
+  "file": "10_join_side_by_side_1to1.jpg",
+  "title": "Join of two frames side by side, 1:1",
+  "caption": "The join runs top to bottom through the middle. Brightness step on open ground: 6.5 grey levels at the worst line, 2.06 at a typical line away from it. Paving detail after / before the join: 0.98."
+ },
+ {
+  "file": "11_join_above_each_other_1to1.jpg",
+  "title": "Join of two frames above each other, 1:1",
+  "caption": "The join runs left to right through the middle. Step: 13.44 at the worst line, 7.56 typical. Paving detail ratio 0.96."
+ },
+ {
+  "file": "12_join_four_frames_1to1.jpg",
+  "title": "Where all four frames meet, 1:1",
+  "caption": "The fourth frame had finished paint on two sides."
+ },
+ {
+  "file": "13_defect_ship_before_now_1to1.jpg",
+  "title": "Defect 1, the double ship: before and now, 1:1",
+  "caption": "Cause: not the layers (they hold no colour). The frame on the left saw only a sliver of the ship at its edge, guessed the rest, and the next frame painted the model's ship beside it. Rule now: a small thing of which a frame sees less than half is left for the frame that sees more; the prompt counts the masts in the frame; paint on open water is measured."
+ },
+ {
+  "file": "14_defect_warehouse_before_now_half_size.jpg",
+  "title": "Defect 2, the warehouse with a detailed wall and a coarse roof: before and now (half size)",
+  "caption": "Cause: roof and wall lie in two frames, and each frame was only compared with its neighbour's paving. Rule now: every frame is measured against the inn plate on roofs, walls and paving."
+ },
+ {
+  "file": "15_tries_of_the_hardest_frame_half_size.jpg",
+  "title": "The hardest frame (bottom right): three rejected rounds and the kept one",
+  "caption": "Each round is two calls. Each fault got a rule, not a hand edit: no old painting as a sketch; hair lines removed from the box render and no holes of box render inside finished paint; masts counted from the model; wall heights in metres from the plan. Paint on open water, on open ground and inside the finished part is measured."
+ },
+ {
+  "file": "16_layers_on_the_new_plate.jpg",
+  "title": "The 19 layers, cut again for the new plate",
+  "caption": "Outlines from 4 model calls (10 parts) or the box outline (15 parts); lowest overlap with the model 0.71. Layer files with colour of their own: 0 of 19. A layer is alpha only; its colour is the plate's, so it cannot differ."
+ },
+ {
+  "file": "17_walk_area.jpg",
+  "title": "Where the figure cannot stand, on the new plate",
+  "caption": "walkmask.py, no hand edits. Free ground 1721.1 m2 in 16 zones; links closed: 0. Tour: samples 500 on blocked 0 zones square road0 west_road passage flight_a terrace1 errors 0 fps 4.5."
+ },
+ {
+  "file": "18_rule_D_hidden_walk_areas.jpg",
+  "title": "Ground rule D: walk area hidden behind buildings, whole district",
+  "caption": "Red: a figure standing there is more than 80 % behind a building, seen from the game camera. Orange: 50 to 80 %. Drawn where the figure would be. 964 m2 of 3740 m2 walkable ground are hidden; the roads behind the waterfront rows are the largest part. Measured only, the plan is unchanged."
+ },
+ {
+  "file": "19_game_1.jpg",
+  "title": "In the game page, zoom 1: the square",
+  "caption": "The page loads the 2x plate and shows it shrunk at zoom 1. Shadows are the page's."
+ },
+ {
+  "file": "20_game_2.jpg",
+  "title": "In the game page, zoom 2: at the fountain",
+  "caption": "The 2x plate at its own pixels."
+ },
+ {
+  "file": "21_game_3.jpg",
+  "title": "In the game page: on the apron by the pier",
+  "caption": "One ship. The figure stands in front of the beacon."
+ },
+ {
+  "file": "22_game_4.jpg",
+  "title": "In the game page: behind the warehouse corner",
+  "caption": "The figure is cut by the warehouse layer; the layer's colour is the plate's."
+ }
+]

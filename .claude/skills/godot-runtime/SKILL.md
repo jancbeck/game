@@ -5,6 +5,8 @@ description: The Godot 4.7 game of the garrison project (game/) - module map of 
 
 # Godot runtime
 
+> Current approach (2026-12): locations are painted scenes played in the browser page, which is the engine in the making; see `scene-page-engine` and `ENGINE.md`. The Godot game is the older build and stays the reference for dialogue, audio and UI.
+
 ```bash
 G=/Applications/Godot.app/Contents/MacOS/Godot
 $G --path game                                         # play

@@ -6,3 +6,45 @@ dusk_2,gpt-image-2.6-sunburst,2560x1440,high,37.0,0.0899,ok,213,1508,1843
 zoom_inn,gpt-image-2.6-sunburst,2560x1440,high,37.0,0.0896,ok,433,1372,1843
 dusk_1,gpt-image-2.6-sunburst,2560x1440,high,39.2,0.0899,ok,213,1508,1843
 paint_first,gpt-image-2.6-sunburst,2560x1440,high,47.9,0.0772,ok,698,0,1843
+hires_tile_0_0,gpt-image-2.6-sunburst,2816x1584,high,32.1,0.0955,ok,158,1100,2094
+hires_tile_1152_0,gpt-image-2.6-sunburst,2816x1584,high,33.4,0.0955,ok,158,1100,2094
+hires_tile_0_648,gpt-image-2.6-sunburst,2816x1584,high,37.5,0.0955,ok,158,1100,2094
+hires_tile_1152_648,gpt-image-2.6-sunburst,2816x1584,high,38.6,0.0955,ok,158,1100,2094
+d2_overview,gpt-image-2.6-sunburst,2400x1600,high,56.0,0.1102,ok,1022,1536,2243
+d3_tA,gpt-image-2.6-sunburst,2816x1584,high,42.9,0.1115,ok,337,2608,2094
+d3_tC,gpt-image-2.6-sunburst,2816x1584,high,39.0,0.0955,ok,158,1100,2094
+d3up_tile_0_0,gpt-image-2.6-sunburst,2816x1584,high,40.0,0.0955,ok,158,1100,2094
+d3up_tile_3712_0,gpt-image-2.6-sunburst,2816x1584,high,40.4,0.0955,ok,158,1100,2094
+d3up_tile_1237_0,gpt-image-2.6-sunburst,2816x1584,high,41.6,0.0955,ok,158,1100,2094
+d3up_tile_2475_0,gpt-image-2.6-sunburst,2816x1584,high,41.9,0.0955,ok,158,1100,2094
+d3up_tile_0_522,gpt-image-2.6-sunburst,2816x1584,high,38.5,0.0955,ok,158,1100,2094
+d3up_tile_3712_522,gpt-image-2.6-sunburst,2816x1584,high,37.8,0.0955,ok,158,1100,2094
+d3up_tile_1237_522,gpt-image-2.6-sunburst,2816x1584,high,40.8,0.0955,ok,158,1100,2094
+d3up_tile_2475_522,gpt-image-2.6-sunburst,2816x1584,high,41.9,0.0955,ok,158,1100,2094
+d3up_tile_0_1044,gpt-image-2.6-sunburst,2816x1584,high,37.2,0.0955,ok,158,1100,2094
+d3up_tile_0_1566,gpt-image-2.6-sunburst,2816x1584,high,0.5,0,HTTP 429,0,0,0
+d3up_tile_1237_1044,gpt-image-2.6-sunburst,2816x1584,high,36.9,0.0955,ok,158,1100,2094
+d3up_tile_1237_1566,gpt-image-2.6-sunburst,2816x1584,high,0.4,0,HTTP 429,0,0,0
+d3up_tile_2475_1044,gpt-image-2.6-sunburst,2816x1584,high,35.6,0.0955,ok,158,1100,2094
+d3up_tile_2475_1566,gpt-image-2.6-sunburst,2816x1584,high,0.6,0,HTTP 429,0,0,0
+d3up_tile_3712_1566,gpt-image-2.6-sunburst,2816x1584,high,0.5,0,HTTP 429,0,0,0
+d3up_tile_0_2088,gpt-image-2.6-sunburst,2816x1584,high,0.4,0,HTTP 429,0,0,0
+d3up_tile_1237_2088,gpt-image-2.6-sunburst,2816x1584,high,0.3,0,HTTP 429,0,0,0
+d3up_tile_3712_2088,gpt-image-2.6-sunburst,2816x1584,high,0.5,0,HTTP 429,0,0,0
+d3up_tile_2475_2088,gpt-image-2.6-sunburst,2816x1584,high,0.6,0,HTTP 429,0,0,0
+d3up_tile_3712_1044,gpt-image-2.6-sunburst,2816x1584,high,34.9,0.0955,ok,158,1100,2094
+d3up_tile_3712_1566,gpt-image-2.6-sunburst,2816x1584,high,0.5,0,HTTP 429,0,0,0
+d3up_tile_2475_1566,gpt-image-2.6-sunburst,2816x1584,high,0.6,0,HTTP 429,0,0,0
+d3up_tile_0_1566,gpt-image-2.6-sunburst,2816x1584,high,0.6,0,HTTP 429,0,0,0
+d3up_tile_1237_1566,gpt-image-2.6-sunburst,2816x1584,high,0.7,0,HTTP 429,0,0,0
+d3up_tile_0_2088,gpt-image-2.6-sunburst,2816x1584,high,0.2,0,HTTP 429,0,0,0
+d3up_tile_1237_2088,gpt-image-2.6-sunburst,2816x1584,high,0.4,0,HTTP 429,0,0,0
+d3up_tile_2475_2088,gpt-image-2.6-sunburst,2816x1584,high,0.7,0,HTTP 429,0,0,0
+d4up_tile_2475_0,gpt-image-2.6-sunburst,2816x1584,high,1.3,0,HTTP 429,0,0,0
+d4up_tile_1237_0,gpt-image-2.6-sunburst,2816x1584,high,1.3,0,HTTP 429,0,0,0
+d4up_tile_3712_0,gpt-image-2.6-sunburst,2816x1584,high,1.4,0,HTTP 429,0,0,0
+d4up_tile_0_0,gpt-image-2.6-sunburst,2816x1584,high,1.4,0,HTTP 429,0,0,0
+d4up_tile_0_522,gpt-image-2.6-sunburst,2816x1584,high,0.3,0,HTTP 429,0,0,0
+d4up_tile_2475_522,gpt-image-2.6-sunburst,2816x1584,high,0.3,0,HTTP 429,0,0,0
+d4up_tile_3712_522,gpt-image-2.6-sunburst,2816x1584,high,0.3,0,HTTP 429,0,0,0
+d4up_tile_1237_522,gpt-image-2.6-sunburst,2816x1584,high,0.4,0,HTTP 429,0,0,0

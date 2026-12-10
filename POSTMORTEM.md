@@ -1,168 +1,233 @@
-# Post-mortem: two ways to build a location
+# Post-mortem: three ways to build a location
 
-This repository holds two experiments on one engine. Both ask whether one person working with
-Claude can build a pre-rendered, voiced RPG of Disco Elysium style.
+This repository holds three experiments. All ask whether one person working with Claude can
+build a pre-rendered, voiced RPG in the style of Disco Elysium.
 
-| Experiment | Location | How the picture is made | State |
-|------------|----------|-------------------------|-------|
-| Rendered | The garrison: courtyard, cookhouse, commander's tower | Procedural Blender scene, path-traced in Cycles, split into light groups | A playable, voiced first chapter. Closed after the playtest of 2026-11-25. |
-| Painted | The harbour | A Blender blockout, painted over by gpt-image, with depth and walk map recovered from the painting | Playable, not convincing. Stopped after the playtest of 2026-12-06. |
+| Experiment | Place | How the picture is made | State |
+|------------|-------|-------------------------|-------|
+| Rendered | The garrison: courtyard, cookhouse, commander's tower | Procedural Blender scene, path-traced in Cycles, split into light groups, played in Godot | A playable, voiced first chapter. Closed after the playtest of 2026-11-25. |
+| Painted, geometry recovered | The first harbour | A Blender blockout painted over by gpt-image; depth and walk map recovered from the painting; played in Godot | Playable, not convincing. Stopped after the playtest of 2026-12-06. |
+| Painted, model first | An inn corner in Byzantium, then a harbour district | One box model is the source of everything; an image model paints each screen on the model's render; played in a browser page | The inn corner is finished (user, 2026-12-10: "brilliant"). The district block is in work. This is the current method. |
 
-Read this file before planning a new scene. The engine and its features are in
-[ENGINE.md](ENGINE.md). How to do each task is in the project skills (`.claude/skills/`);
-the painted method is in
-[painted-location](.claude/skills/painted-location/SKILL.md).
+Read this file before planning a new scene. The engine is in [ENGINE.md](ENGINE.md). How to do
+each step is in the skills `painted-location`, `painted-scene-pipeline`, `scene-page-engine`,
+`image-model-calls` and `painted-loops-and-weather`.
 
-## The two methods side by side
+## The three methods side by side
 
-| | Rendered | Painted |
-|--|----------|---------|
-| Look | Photoreal. Strong set, weak live figures next to it. | Painterly. Figures drawn in the same style sit well in it. |
-| Geometry and picture | Always agree: depth, walk mesh, click areas and light come from the same scene. | Disagree: the painter moves and reshapes things, and every layer is recovered from the paint. |
-| Cost of a change | A Blender edit and a render of up to 4 hours. | A new painting in minutes, then every recovered layer again. |
-| Time of day | One light state per render. | Plates per hour, mixed live. |
-| Layout quality | Depends on a plan nobody owned. | The painter composes a believable place by itself. |
-| Main failure | Layout, figures, performance at 5K. | Occlusion and walkability are right for about 90 % of the picture. |
+| | Rendered | Painted, geometry recovered | Painted, model first |
+|--|----------|-----------------------------|----------------------|
+| Look | Photoreal. Strong set, weak live figures next to it. | Painterly. | Painterly, gouache and oil, gritty. |
+| Do picture and geometry agree? | Always: both come from one scene. | No. The painter moves things, and every layer is an estimate taken from the paint. | Mostly. Buildings sit on the model. Small props drift and need a refit of their box. |
+| Depth, walk area, shadows | From the Blender scene. | Recovered from the paint; right for about 90 % of the picture. | From the box model, by rule. The paint gives only outlines (mattes). |
+| Time of day | One light state per render. | Plates per hour, mixed. | One flat plate; sun shadows, grade, lamps and weather are live. |
+| Cost of a change | A Blender edit and a render of up to 4 hours. | A new painting, then every recovered layer again. | Edit numbers in a Python file, repaint the screens it touches: about 5 minutes and 1 to 1.6 USD a screen. |
+| Main failure | Layout, figures, 10 to 15 fps at 5K. | Occlusion and walking wrong in about 10 % of the picture. | The painter invents objects; joins between screens show; no check finds an invented object. |
 
-Neither method is the answer yet. The rendered method is reliable and slow. The painted
-method is fast and looks better, and fails in play. See "Open question" at the end.
+## The model-first method: what was learned (spike of 2026-12-09 and -10)
 
-## What worked in both
+Sources: `spikes/nb3-byzantium/findings.md`, `findings_detail.md`, `evidence/*/notes.md`.
+357 model calls: 35.92 USD Nano Banana (cap 50), 2.45 USD GPT image.
+
+### What worked
+
+- **One box model as the single source.** Heights, walk zones and objects are numbers in one
+  Python file (`harbour_plan.py`). The overview picture, the screens, depth, layers, walk
+  area, sun shadows and lamp reach are all cut or computed from it. The height step where two
+  screens meet is 0 m, because there is one model.
+- **A picture sets the camera, words do not.** Given the camera in words, both image models
+  choose their own view (45 degrees isometric, or head-on). Painted over the box render,
+  posts, decks, stairs and walls land within a few pixels.
+- **A finished plate as the standard for the finish.** The first district block looked coarse
+  and comic-outlined next to the inn. The painter had been shown a blurred overview and had
+  matched it. Shown the finished inn plate as "the standard for the finish", the same model
+  painted the inn's finish: roof detail went from 0.61 to 0.97 of the inn's.
+- **Layers as alpha mattes with a proxy depth.** One model call splits a painting into named
+  layers at 0 px offset with clean alpha (leaf gaps, spokes, single balusters). Only the
+  alpha is used. The page draws the plate through it, so no seam can show and one set of
+  mattes serves the dry, wet and 2x plates.
+- **A flat plate and live light.** The plate has no cast shadows. The page casts the sun's
+  shadows from the box model for any time, and the figure's shadow from its own silhouette.
+  Shadows stop at walls and climb stairs, because the receiver is the model. Lamp light is
+  stopped by the model's walls in the same way.
+- **The walk area by rule** (`walkmask.py`): boxes, paint dropped to the ground by its proxy
+  depth, an audit of every free cell against the layers, and a minimum width. On the district
+  block: 1718 m2 free, 0 cells opened by hand, a tour with 0 steps on blocked ground.
+- **Painted loops as flipbooks.** Fountain, tree, fire, and harbour water. Water worked once
+  the model got a guide per frame (faint bands where crests are) and all 8 frames in one row
+  of one sheet.
+- **A wet plate from one call**, registered to 0.02 px and fused by rule so stone joints stay
+  on their pixel. Lamps and the brazier got wet twins.
+- **GPT image as the 2x upscaler** of a painting that already has the right finish. It adds
+  single chips, nails and grain. Tiles are moved back onto the 1x plate by script.
+- **Painted cast shadows found and removed by rule** (`flat_shadows.py`): 0 pixels changed
+  outside the mask in the 1x, 2x and wet plates.
+- **Evidence with every claim.** Each track wrote `evidence/<track>/notes.md`, pictures and a
+  `show.json`; `build_gallery.py` put them on one page next to the scene.
+
+### What failed, and why
+
+| Path | Result | Why |
+|------|--------|-----|
+| The whole district in one call, then upscale | A good map, unusable as game screens | With a plan only, the model flattens buildings so every street shows: a false projection. Upscaling 2K to 8K adds no content. The API refuses more than about 4.1 megapixels. |
+| Tiles repainted from that one map | Joins without a seam with a kept strip (method C) | The map is not a true projection, so no box model fits the tiles. It gives a picture and no depth. |
+| GPT image detail pass on a coarse painting | Giant roof tiles | It follows what it is given and turns coarse stripes into large shapes. |
+| Nano Banana restyle of a coarse painting, or an old draft as input | Comic lines stay; the old painting comes back | The model copies the finish of the picture it is shown. |
+| The split call's background plate | Repainted on 55 to 58 % of the frame, with invented terraces | The split is reliable for cutouts only. Never use its plate. |
+| Relight by words, sun plates per hour | Painted shadows 14 px off the model's | The painter's sun is its own. Live shadows on a flat plate replaced this. |
+| A chain of relights | Grain and dark outlines from turn 4 | Each pass costs about one JPEG save of quality. Edit in one hop from the master. |
+| Mesh from a painting (TripoSR) | Fountain leaning 45 degrees, cart 2.4 m thick | The model does not know the picture is taken from 38 degrees above. Boxes beat the meshes for shadows on all three props. |
+| TRELLIS.2 on the Mac | Did not run | Two helper models are gated on Hugging Face. The agent fell back to TripoSR without asking; the user wanted to be asked. |
+| Sprite-sheet figure | 4 directions, 8 frames, turns snap by 90 degrees | Every new action is a new set of paintings, and a lamp cannot light it. Decided: a rigged 3D figure. |
+| Two-screen harbour | A step in the wall at the join | The old painting had drawn a cut-off building 170 px lower than the model. An object cut by a frame edge must be painted whole in the next frame. |
+| Simulated water (pixel shift, live ripple) | Forbidden by the user | It had been used as a fallback about five times. Water is a painted loop, or it stays still. |
+| Harbour water by "move the ripples" | The model returned the input three times | Calm water has no feature to move. The guide per frame fixed it. |
+| Tree crown, awning, jets as chained frames | A rigid lean of 0.4 px; flicker; shimmer | The step size and the way back cannot be set by a prompt. |
+| First district block | Invented steps, a ledge at the water, a second ship, a kerb, extra crates | The painter fills open ground and frame edges. No measure caught the steps; an eye did. |
+
+### Lessons under these
+
+1. **The model decides, the painter decorates.** Every time geometry was taken from a
+   painting (depth maps, meshes, the tile map) it was wrong somewhere. Every time it came
+   from the box model it was right by construction.
+2. **The painter matches what it sees.** A reference picture sets the finish, the camera and
+   the layout more strongly than any sentence. Choose each input picture for what it should
+   copy, and give nothing it should not copy.
+3. **Fix the model, the prompt or the rule, never the pixels.** A defect fixed by hand comes
+   back on the next screen. Three rounds of one frame were thrown away by eye, and each time
+   a rule or a check was written before the next round.
+4. **A check finds only what it was written for.** The invented steps passed every measure.
+   Someone has to look at each screen at 1:1 with the figure in it. That is Claude's job
+   before the report; the user said: "I have to do quality control to achieve a level of
+   quality that was already established."
+5. **Props are where paint and model part.** A cart painted 0.5 m off its box hides the figure
+   at the wrong place ("the man stuck in the cart"). Prop boxes must be refitted to the paint
+   and checked. This is in work on the district block.
+6. **Layout is design work.** Rule D measures walk area that a building hides by more than
+   80 %: 964 of 3740 m2 (26 %) in the first district plan. No pipeline fixes that; the plan
+   has to change, and the plan is the user's.
+7. **A second scene is the test of a method.** The inn corner got four rounds of the user's
+   eye. The district block got the method only, and came out below the inn: painted shadows
+   on walls and props, a man stuck in a cart, joins that show, frames made in two ways. All
+   of these had been solved or seen on the inn. What was missing was a list of the inn's
+   defects turned into checks and prompt sentences before the block was painted. The user:
+   "I almost don't want to tell you what I see here because I don't want to encourage this
+   behavior where you miss things that should be really your job."
+8. **The user's one example stands for a kind.** "Don't fix it, explain how it happened and
+   then fix so it doesn't happen again." The cart was one prop; the rule that came out of it
+   covers every prop.
+9. **Shortcuts must be named as shortcuts.** Two of four frames were repaired instead of
+   repainted and the report called that an "uneven method". The user read it as dodging
+   blame, and was right.
+10. **Too many demo scenes hide the state.** Three scenes with different feature sets made
+    the user unsure which one was current. One scene should carry everything.
+11. **Knowledge has to be written down in the round it is made.** The session was compacted
+    six times. The docs were then handed to a sub-agent that had read the files but not the
+    conversation; it got the facts right and missed what the user had said. The main session
+    owns the docs.
+
+### Cost and time per screen
+
+| Step | Calls | USD | Time |
+|------|-------|-----|------|
+| Flat plate, Nano Banana, with checks and one retry | 2 to 4 | 0.4 to 0.8 | 3 to 7 min |
+| Layer split | 1 per window | 0.3 | 2 min |
+| 2x plate, GPT image tiles | 4 to 5 | 0.4 to 0.5 | 2 to 3 min |
+| Painted shadow removal, where needed | 2 to 3 at 1x, the same at 2x | 0.5 | 5 min |
+| Wet plate | 1 | about 0.1 | 1 min |
+| One loop (water, fire) | 1 | 0.10 to 0.21 | 1 min |
+| Walk area, export, checks | 0 | 0 | 1 min |
+
+The inn corner with everything: about 8 to 10 calls after the model is authored. The whole
+district (38 frames with land, 35 splits, about 195 tiles) is estimated at 45 to 60 USD and
+2.5 to 4.5 hours of painting in order, plus about an hour of looking. Style drift beyond a
+2 by 2 block has not been tested.
+
+### Still open (2026-12-10)
+
+- District block: the 2x plate (the OpenAI account was empty again), a wet plate and lamps.
+  One join line between upper and lower frames still steps by 13.5 grey levels. Done on
+  10 December: shadows out by rule, prop boxes fitted to the paint with an audit, a check for
+  invented objects by a vision model, loops for fountain, tree and all water.
+- The figure is the old game's commander body with the painted man's proportions and paint.
+  Clothes are paint, the cloak does not swing. A true mesh needs TRELLIS.2 on the Mac and the
+  two gated models accepted.
+- Zones are rectangles; the mole's angled walkway needs polygon zones.
+- The page has not run more than one block, and its frame rate in a real browser is not
+  measured.
+- No sound, dialogue or hotspots in the page.
+- The 2x plate redraws small things (13.5 % of pixels differ by more than 24 of 255). Nothing
+  moved.
+
+## The rendered garrison and the first harbour (compressed)
+
+### What worked and still holds
 
 - **Everything is data.** Locations, people, items, sounds and chapters are JSON or Ink.
-  A new person is a recipe and one command.
 - **Disco Elysium systems in Ink:** passive skill voices, white and red checks, a journal, an
-  inventory, chapters and a summary of choices. The engine only reads tags.
-- **Talking portraits and designed voices.** InfiniteTalk clips of a generated portrait with a
-  voice designed from a text description are the strongest part of a conversation.
-- **Checks that play the game.** `--playthrough-check` plays the quest through real clicks and
-  doors, and `--crowd-check` simulates the crowd, so a broken quest or a walker inside a wall
-  fails `game.py check`.
-- **The single-GPU queue.** `scripts/gpu.py` runs Blender, Godot and model jobs one at a time
-  and logs timings.
-- **Live layers on a still picture.** Fire light, rain, crows and smoke on the render; lamps,
-  moving water, a tree in the wind and a crowd on the painting.
-- **Sound makes the place.** With music and a busy street ambience the harbour reads as a real
-  place. The user added both by hand.
-
-## What worked in the painted harbour
-
-- **Figures in the painting's style:** a dark contour, three tones, brush texture. The user
-  rates the look and the animations as good.
+  inventory, chapters. The engine only reads tags.
+- **Talking portraits and designed voices** are the strongest part of a conversation.
+- **Checks that play the game:** a scripted playthrough and a crowd simulation in
+  `game.py check`.
 - **A crowd of standers with tasks, lanes and routines.** About 80 % stand; every single
   person does something.
-- **One detail for every hour.** Only the light of a relit painting is used, on the base
-  painting's detail, so two hours mix without double edges.
-- **Upscaling by tiles that are joined, not blended.** No ghost outlines.
-- **Moving things as video-model clips** that replace the painted object: tree, banner, water.
-- **Figure shadows that bend** onto walls and crates, from the picture's depth.
+- **Sound makes the place.** With music and a busy street ambience the harbour read as a real
+  place.
+- **One GPU queue** (`scripts/gpu.py`) for Blender, Godot and model jobs on the Mac.
 
-## What failed in the painted harbour
+### What failed
 
-The user's summary: it works 90 %, and when it does not work it breaks immersion. Six defects
-from ten minutes of play:
-
-| Defect | Cause |
-|--------|-------|
-| The figure walks over a cart, a pile and a bench | The walk map counts things under 0.5 m as steps. |
-| An empty patch of ground is blocked and cuts the figure and its shadow | The depth model reads a thing where the paint shows ground. |
-| The figure walks around washing that hangs overhead | A hanging thing has no true depth or footprint in a painting. |
-| A roof outline cuts the figure by a few pixels | The recovered depth lies 1–2 px off the painted outline along long edges. |
-| Lamp light looks like bloom from an old game | Lamp layers have half the plates' resolution and a wide blur. |
-| A shadow goes on behind the wall it climbs | The shadow is not tested against other things between surface and light. |
-
-Three lessons sit under these defects.
-
-### The picture and the geometry disagree
-
-The blockout fixes camera and scale. The painter then adds barrels, moves ropes and reshapes
-roofs. From that moment depth, walk map, click areas, lamp light and shadows are estimates
-taken from the paint. Three ways to get depth were built one after another (the blockout's
-own, a board per painted object, a depth model fitted to the blockout). Each was better than
-the one before, and none was right everywhere.
-
-### The checks compared estimates with estimates
-
-Every reported defect became a fix, a check and a rule. The checks grew to eight and all
-passed: outlines 1.2 px from the paint, no stand point with wrong pixels. The user then found
-the six defects above. A check built on the recovered depth cannot tell that the depth is
-wrong. Only a look at the figure in the place can.
-
-### The scene was too large for an experiment
-
-The harbour has two screens, about 560 painted objects, five clips, eleven lamps and a crowd.
-Every fix in one layer moved a defect to another. A method has to be proven on a small scene
-before the scene grows.
-
-## What failed in the rendered garrison
-
-### Layout followed a reference image, not a plan
-
-The courtyard grew from an AI image, and changes came one request at a time. Nobody owned
-the function of the place. Marl talks about a stable the player cannot recognise, the
-building at the bottom is cut off, and wall joints stayed wrong for 20 rounds.
-
-### Checks proved that code runs, not that the game is good
-
-`game.py check` caught script errors and broken quests. It did not catch a slow frame on a
-5K screen, rain that looks like snow, or a crow sound with a car in it. This is the same
-lesson as in the harbour.
-
-### Automatic audio picking
-
-A script picked one of several generated takes by loudness and timbre. Some picks are bad.
-Generated effects also lack the weight of a recorded library.
-
-### Figures
-
-MPFB humans with CMU motion capture are good enough for a demo, not next to a photograph:
-high shoulders, large hands, a tunic that reads as a skirt.
-
-### Playtest findings of 2026-11-25
-
-| Finding | Cause | Fix |
-|---------|-------|-----|
-| 10–15 fps fullscreen on a 5K display | The 3D viewport renders at the window's pixel size | A fixed internal resolution, scaled up |
-| Rain looks like snow | Drops are drawn short | A streak as long as the drop's travel in 1/48 s |
-| Shadow does not follow the body, and passes through objects | A capsule projected on the floor, with no occluder test | Project the mesh; test against proxy geometry |
-| A/B sometimes do nothing in menus | A mouse hover takes the focus away | Give focus back on pad input |
-| Walking into a door teleports | An exit triggers on contact | Confirm with A or a click |
-| The camera does not follow the player | The frame is exactly the screen | A picture larger than the screen (built for the harbour) |
-| Zoom at 2x looks softer | Tiles stream one layer per frame | Preload tiles near the player |
-| Hard to find the stable | Layout and texts were written apart | A location brief; check that every place a line names is a hotspot |
+| Build | Failure | Cause |
+|-------|---------|-------|
+| First harbour | The figure walks over a cart and a bench; open ground is blocked; a roof outline cuts the figure; a shadow goes on behind a wall | Depth, walk map and shadows were recovered from the paint. The model-first method takes them from the box model. |
+| First harbour | Lamp light looks like bloom | Lamp layers at half resolution with a wide blur. Now: pools computed against the model's walls, plus painted glow patches. |
+| First harbour | Eight checks passed while the user found six defects in ten minutes | The checks compared one estimate with another. |
+| First harbour | Every fix moved a defect | Two screens, about 560 objects, a crowd: too large for an experiment. |
+| Garrison | Layout nobody owned; a stable the player cannot recognise | The courtyard grew from an AI image, one request at a time. |
+| Garrison | 10 to 15 fps on a 5K display | The 3D viewport rendered at the window's pixel size. |
+| Garrison | Figures weak next to a photoreal set | MPFB humans with motion capture: high shoulders, large hands. |
+| Both | Some bad audio picks | A script picked takes by loudness and timbre. The user picks by ear; scripts only reject. |
 
 ## Rules for the next scene
 
-1. **Write a brief first.** One page: what every building is for, the camera, the walk
-   routes, the exits, what must be readable. The user approves it. A change is a new revision
-   of the brief.
-2. **Prove the method on one screen.** Under 50 objects, one or two clips, a few lamps. The
-   user plays it. Only a scene that plays without a defect grows.
-3. **Keep the walk area and the occluders few and authored.** Open ground decided before
-   painting, every thing on the ground an obstacle, nothing hanging over the walk area, a
-   short list of things a figure can pass behind. The full list is in the
-   [painted-location](.claude/skills/painted-location/SKILL.md) skill.
-4. **Look at the game before reporting.** Record a walk through every zone and read the
-   frames at full size, at the target screen. A passing check is not a result.
-5. **Stop patching after the second fix of the same kind.** When a fix moves the defect, the
-   foundation is wrong. Say so and propose another foundation.
-6. **The user's ear and eye decide.** Audio takes and character art go to the user on a
-   contact sheet. Scripts only reject.
-7. **Sound early.** Ambience and music change how a scene is judged. Use recorded libraries
-   first (see "Sound sources").
-8. **Keep the workspace small.** One raw take per clip, no archive of old versions, recorded
-   frames outside Godot's import (`game/shots/.gdignore`). The experiments reached 60 GB.
+1. **Start from the box model.** Author heights, zones and objects as numbers. Run the ground
+   rules (A, B, C must be 0) and read rule D before any painting.
+2. **The user owns the layout.** Walk areas should never be fully hidden behind buildings. If
+   rule D shows hidden ground, bring it to the user; do not hide it with a trick.
+3. **Paint each screen on the model's render, with a finished plate as the standard for the
+   finish.** No overview crop and no old draft as input.
+4. **The plate is flat.** No painted cast shadows, no lit lamps, nothing that moves. Find
+   painted shadows by rule and take them out.
+5. **Never use geometry from a painting.** No depth map, mesh or walk polygon from an image
+   model replaces the box model. Mattes are the only thing taken from the paint.
+6. **Refit prop boxes to the paint, then check blocking and hiding** with the figure on every
+   side of every prop.
+7. **The walk area is derived, never drawn.** Exceptions go into `layers.json` with a reason.
+8. **Water and other loops are painted frames.** Never simulate water. Slow water is painted
+   frames faded into each other at about 2.5 frames a second.
+9. **Look before reporting.** Each screen at 1:1, the figure walked through every zone, at
+   zoom 1 and 2, day and night. A passing check is not a result.
+10. **Stop patching after the second fix of the same kind.** Change the foundation and say so.
+11. **No hand edits of pixels.** Fix the model, the prompt or the rule and run again.
+12. **Prove a method on one screen.** The inn corner was that screen. Grow only what plays
+    without a defect.
+13. **Sound early**, from recorded libraries first (below).
+14. **Log money.** Every model call goes through `nb3.py` or `gpt_img.py` and lands in a
+    ledger with a cap.
 
-## Open question: which foundation next
+## Working with agents
 
-The painted look is worth keeping. The recovered geometry is not good enough. Three ways to
-close the gap, none tried yet:
-
-| Way | Idea | Risk |
-|-----|------|------|
-| Simple painted scene | The painted method with the rules above: authored walk area, few occluders | May still leave outline errors at the occluders |
-| Geometry first, in detail | Model every object the figure can touch or pass behind; the painter only restyles surfaces and must not move an outline | gpt-image does not keep outlines exactly; needs a per-object or masked paint step |
-| Paint first, geometry by hand | Paint freely, then build proxy boxes and a walk polygon by hand on the finished picture | Hand work per scene; sloped and round things need more than boxes |
+- **Parallel agents with named files each work.** In the spike each track owned its scripts
+  and its `evidence/<track>/` folder, and nobody but the coordinator edited `page/app.js`.
+- **A brief that worked:** the user's own words quoted, a budget cap in USD, a list of files
+  not to touch, "no hand edits of pixels: fix model, prompt or rule and rerun", an evidence
+  folder with `notes.md`, `show.json` and pictures, and a required list of what the agent
+  looked at itself.
+- **Ask when blocked.** A gated model or an empty account is one click for the user. Name the
+  click, carry on with the rest, and label any fallback as a stopgap.
+- **The coordinator should not judge its own build.** A fresh look with a fixed checklist
+  finds what build rounds miss.
+- **Name the model for an agent.** Open work (layout, look, shaders) needs the strongest one.
 
 ## Sound sources
 
@@ -175,27 +240,12 @@ close the gap, none tried yet:
 | BBC Sound Effects | Non-commercial only | Do not use in a game that is sold. |
 
 Ambiences, footsteps, weather, fire, animals and doors come from a library. Stable Audio fills
-gaps. Automatic filters only reject takes: energy below 80 Hz on a bird call, broadband noise,
-clipping.
-
-## Working with agents
-
-- **Parallel agents in private worktrees, each owning named files, work.** Conflicts happen in
-  hub files: `main.gd`, `project.godot`, `scene_data.gd`, `game.py`, the Ink entry file.
-- **Fresh agents with a good brief work.** The skills carry the context. Continue an agent
-  only for follow-ups on its own diff.
-- **Opus for open work** (layout, look, shaders, systems), a cheaper model for renames and
-  data entry. The default subagent model is the cheaper one: name the model.
-- **Sequence work that shares a contract.** Contract first, then both sides.
-- **The coordinator should not judge its own build.** A separate reviewer with a fixed
-  checklist finds what three build rounds miss.
-- **One GPU queue.** Preview tiers answer most questions; long renders run overnight.
+gaps. Automatic filters only reject takes.
 
 ## A code base that follows art direction
 
-1. **Direction lives in data, never in code.** `scripts/harbour_assemble.py` breaks this: it
-   holds the harbour's paths, lamps and texts. So do `terrain.py`, `game_walk.py` and
-   `orbit_audio.py` for the courtyard.
-2. **One contract file per seam**, with a validator in `game.py check`.
+1. **Direction lives in data, never in code.** The district's plan is one data file. The page
+   still holds the scene list, the tour and prop names in code (see ENGINE.md).
+2. **One contract per seam.** The scene folder described in ENGINE.md is the contract between
+   the pipeline and the page.
 3. **Every location-specific branch in shared code is a bug.**
-4. **A brief per revision** is the source of truth, not the conversation.

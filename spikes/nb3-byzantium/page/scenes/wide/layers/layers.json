@@ -1,0 +1,231 @@
+{
+ "plates": [
+  "flat"
+ ],
+ "plate_sun": {},
+ "layers": [
+  {
+   "name": "shop",
+   "file": "layers/shop.png",
+   "x": 0,
+   "y": 54,
+   "w": 644,
+   "prisms": [
+    "shop"
+   ],
+   "source": "dec_all_1.png",
+   "depth": "layers/shop_depth.png",
+   "h": 968,
+   "height_m": null
+  },
+  {
+   "name": "inn",
+   "file": "layers/inn.png",
+   "x": 611,
+   "y": 26,
+   "w": 1099,
+   "prisms": [
+    "inn"
+   ],
+   "source": "dec_all_3.png",
+   "depth": "layers/inn_depth.png",
+   "h": 1060,
+   "height_m": null
+  },
+  {
+   "name": "awning",
+   "file": "layers/awning.png",
+   "x": 27,
+   "y": 793,
+   "w": 337,
+   "prisms": [
+    "awning"
+   ],
+   "source": "dec_all_2.png",
+   "depth": "layers/awning_depth.png",
+   "h": 306,
+   "height_m": null
+  },
+  {
+   "name": "screen",
+   "file": "layers/screen.png",
+   "x": 622,
+   "y": 650,
+   "w": 881,
+   "prisms": [
+    "inn_screen"
+   ],
+   "source": "screen_b_0.png",
+   "depth": "layers/screen_depth.png",
+   "h": 436,
+   "height_m": null
+  },
+  {
+   "name": "cart",
+   "file": "layers/cart.png",
+   "x": 579,
+   "y": 1047,
+   "w": 314,
+   "prisms": [
+    "cart"
+   ],
+   "source": "dec_all_6.png",
+   "depth": "layers/cart_depth.png",
+   "h": 207,
+   "height_m": 0.8
+  },
+  {
+   "name": "jars",
+   "file": "layers/jars.png",
+   "x": 2188,
+   "y": 1101,
+   "w": 182,
+   "prisms": [
+    "jars"
+   ],
+   "source": "dec_all_9.png",
+   "depth": "layers/jars_depth.png",
+   "h": 268,
+   "height_m": 0.8
+  },
+  {
+   "name": "fountain",
+   "file": "layers/fountain.png",
+   "x": 1317,
+   "y": 1036,
+   "w": 430,
+   "prisms": [
+    "fountain"
+   ],
+   "source": "dec_all_7.png",
+   "depth": "layers/fountain_depth.png",
+   "h": 306,
+   "height_m": 0.5
+  },
+  {
+   "name": "tree",
+   "file": "layers/tree.png",
+   "x": 1797,
+   "y": 894,
+   "w": 341,
+   "prisms": [
+    "tree",
+    "tree_crown"
+   ],
+   "source": "dec_all_8.png",
+   "depth": "layers/tree_depth.png",
+   "h": 454,
+   "height_m": 0.4
+  },
+  {
+   "name": "post_office",
+   "file": "layers/post_office.png",
+   "x": 2248,
+   "y": 0,
+   "w": 1414,
+   "prisms": [
+    "post_office"
+   ],
+   "source": "wide_dec_1.png",
+   "depth": "layers/post_office_depth.png",
+   "h": 1371,
+   "height_m": null
+  },
+  {
+   "name": "shed",
+   "file": "layers/shed.png",
+   "x": 3706,
+   "y": 0,
+   "w": 735,
+   "prisms": [
+    "shed"
+   ],
+   "source": "wide_dec_2.png",
+   "depth": "layers/shed_depth.png",
+   "h": 836,
+   "height_m": null
+  },
+  {
+   "name": "crates",
+   "file": "layers/crates.png",
+   "x": 3723,
+   "y": 959,
+   "w": 146,
+   "prisms": [
+    "crates"
+   ],
+   "source": "wide_dec_3.png",
+   "depth": "layers/crates_depth.png",
+   "h": 133,
+   "height_m": 0.6
+  },
+  {
+   "name": "beacon",
+   "file": "layers/beacon.png",
+   "x": 3952,
+   "y": 1095,
+   "w": 116,
+   "prisms": [
+    "beacon"
+   ],
+   "source": "wide_dec_4.png",
+   "depth": "layers/beacon_depth.png",
+   "h": 196,
+   "height_m": 1.0
+  },
+  {
+   "name": "bollards",
+   "file": "layers/bollards.png",
+   "x": 4088,
+   "y": 915,
+   "w": 162,
+   "prisms": [
+    "bollards"
+   ],
+   "source": "wide_dec_5.png",
+   "depth": "layers/bollards_depth.png",
+   "h": 452,
+   "height_m": 0.5
+  },
+  {
+   "name": "boat",
+   "file": "layers/boat.png",
+   "x": 4090,
+   "y": 825,
+   "w": 426,
+   "prisms": [
+    "boat"
+   ],
+   "source": "wide_dec_6.png",
+   "depth": "layers/boat_depth.png",
+   "h": 591,
+   "height_m": null
+  }
+ ],
+ "zone_rules": {
+  "stair": {
+   "behind": [
+    "inn"
+   ],
+   "front": [
+    "screen"
+   ]
+  },
+  "gallery": {
+   "behind": [
+    "inn"
+   ],
+   "front": [
+    "screen"
+   ]
+  },
+  "under_gallery": {
+   "behind": [
+    "inn"
+   ],
+   "front": [
+    "screen"
+   ]
+  }
+ }
+}

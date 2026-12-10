@@ -5,6 +5,8 @@ description: Build and change the procedural Blender scene of the garrison game 
 
 # The Blender scene
 
+> Current approach (2026-12): new locations are not built in Blender. They are painted on a box model written as numbers in Python; see `painted-location` and `painted-scene-pipeline`. This skill applies to the garrison scene only.
+
 Headless Blender 5.2 builds every location from data. Shared code is in `scene/`, place data
 in `locations/<name>/`.
 

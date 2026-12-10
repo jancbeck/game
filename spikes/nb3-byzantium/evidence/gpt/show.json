@@ -1,0 +1,10 @@
+[
+ {"file": "01_shadow_removal_full.jpg", "title": "Shadow removal: master, Nano Banana 3, GPT image", "caption": "GPT removes every cast shadow (shadow brightness 0.95 of sunlit, NB3 0.70) but repaints 74 % of the picture and brightens it."},
+ {"file": "02_shadow_removal_street_1to1.jpg", "title": "Shadow removal at full size, the street beside the inn", "caption": "NB3 keeps every stone and leaves a grey veil. GPT has no veil, but the stones are other stones."},
+ {"file": "04_dusk_gpt_three_runs.jpg", "title": "The same dusk prompt three times with GPT image", "caption": "Mean brightness 80.6, 81.9, 81.4. NB3 gave 85 and 67."},
+ {"file": "05_dusk_nb3_vs_gpt.jpg", "title": "Dusk: two NB3 runs and one GPT run", "caption": "NB3 differs between runs but has deeper darks. GPT is repeatable and flatter."},
+ {"file": "06_district_crop_full.jpg", "title": "District crop brought to one screen", "caption": "Both keep the inn. GPT shifts colour and style and slides content 2 to 10 px."},
+ {"file": "07_district_crop_1to1.jpg", "title": "District crop at full size", "caption": "Both add real detail. GPT changes shutters and windows more than NB3."},
+ {"file": "08_figure_camera_by_words.jpg", "title": "Figure camera from words alone", "caption": "NB3 about 23 degrees, GPT about 34, the mannequin method 38 as asked."},
+ {"file": "09_paint_first_camera.jpg", "title": "The scene from words, no box model", "caption": "NB3 turns it into a 45 degree isometric view. GPT keeps an upright view from above but head-on. The box model is on the right."}
+]

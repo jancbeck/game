@@ -1,5 +1,7 @@
 # Pictures: what gpt-image draws, plates, upscaling, extending
 
+> Older pipeline (first harbour in Godot, stopped 2026-12-06). The current method takes depth and walk area from a box model and paints loops as flipbooks: see `painted-scene-pipeline` and `painted-loops-and-weather`. Read this file only when working on `game/locations/harbour`.
+
 ## What gpt-image can draw from a painting
 
 Tested with `gpt-image-2.6-sunburst`, edits at 2560 x 1440 and 2560 x 2880.

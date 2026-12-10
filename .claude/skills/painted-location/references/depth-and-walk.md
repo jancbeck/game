@@ -1,5 +1,7 @@
 # Depth, walk map and occlusion from a painting
 
+> Older pipeline (first harbour in Godot, stopped 2026-12-06). The current method takes depth and walk area from a box model and paints loops as flipbooks: see `painted-scene-pipeline` and `painted-loops-and-weather`. Read this file only when working on `game/locations/harbour`.
+
 The painter adds barrels, widens a trough and moves ropes, so the blockout's depth and masks
 do not match the picture. The game's depth is read from the painting, and the walk map and
 the click areas follow from it. Read "Verdict of the harbour" in [../SKILL.md](../SKILL.md)

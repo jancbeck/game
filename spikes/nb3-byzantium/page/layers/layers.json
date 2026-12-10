@@ -1,18 +1,7 @@
 {
  "plates": [
-  "morning",
-  "afternoon",
-  "dusk",
-  "night",
-  "flat",
-  "sun_afternoon",
-  "sun_early"
+  "flat"
  ],
- "plate_sun": {
-  "afternoon": "afternoon",
-  "sun_afternoon": "afternoon",
-  "sun_early": "early"
- },
  "layers": [
   {
    "name": "shop",
@@ -159,12 +148,36 @@
    ]
   }
  },
- "solid": {
-  "file": "layers/solid.png",
-  "of": [
-   "fountain",
-   "cart",
-   "jars"
+ "walk_open": [
+  {
+   "zone": "under_gallery",
+   "rect": [
+    -10.6,
+    -9.1,
+    2.5,
+    3.9
+   ],
+   "why": "the inn's lower door is reached through the bay between the second and third post"
+  },
+  {
+   "zone": "square",
+   "rect": [
+    -10.6,
+    -9.1,
+    1.0,
+    2.2
+   ],
+   "why": "way into that bay"
+  }
+ ],
+ "gates_open": [
+  [
+   "square",
+   "under_gallery",
+   [
+    -9.85,
+    2.35
+   ]
   ]
- }
+ ]
 }

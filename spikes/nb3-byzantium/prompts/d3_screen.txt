@@ -1,0 +1,26 @@
+Image 1 is one frame of a large background painting for a point-and-click adventure game: a harbour quarter of Constantinople in the year 542, seen from above in a parallel (orthographic) projection that looks north and down at about 38 degrees. No perspective: vertical edges are upright.
+
+KNOWN
+
+Image 2 is a finished frame of the same painting: another corner of the same town, same camera, same scale. Image 2 is the standard for the finish. Paint image 1 with exactly its brush work, its level of detail, its sharpness and its grit. Things have the same size in pixels as in image 2: one clay roof tile, one brick, one paving slab, one plank is as large here as there. Take only the finish from image 2, not its content: do not copy its buildings, its gallery, its stair, its fountain or its layout.DRAFT
+
+What "the finish of image 2" means, look closely at it:
+- Roofs are laid from single curved clay tiles (cover and pan), every tile formed on its own with a lit rounded back and a dark gap, in slightly irregular rows, some slipped, chipped, broken or replaced by a paler one, moss in the gaps. A roof is never a set of flat stripes or scribbled lines.
+- Walls are plaster over rubble and brick: single stones and single bricks are painted where the plaster has fallen, with stains running down from sills and eaves.
+- Paving is single slabs, each with its own tone, chipped edges and dirt in the joints.
+- There are NO drawn outlines. No dark ink line, no black contour and no comic line runs around a roof, a wall, a window, an object or a stone. An edge is only the meeting of two colours, as in image 2. Joints and gaps are narrow, soft and brown-grey, never black.
+- Wood shows grain and nails; stone shows pits and chips.
+
+What the blockout shapes are:
+SCENE
+- Open ground: large worn limestone paving slabs of uneven size with mud, straw and weeds in the joints.
+GROUND
+HIDDEN
+
+Geometry is fixed and comes only from image 1. Image 1 is a measured model of the real place: where it shows a roof, there is roof; where it shows wall, there is wall; where it shows ground, there is ground, to the pixel. Every building, roof edge, ridge, wall corner, step, quay edge, pier, jetty, boat and object keeps exactly the position, size, outline and proportion it has in the blockout. Vertical edges stay upright. The camera and the framing do not change. Paint detail only on and inside these shapes. An object that the edge of the frame cuts is painted only as far as the blockout shows it, exactly where the blockout has it. Add no object on the open ground, on the steps or on the water: dirt on the ground is flat (stains, mud, scattered straw, weeds in joints), never a thing that stands up. Doors and windows go on walls only. Buildings are not plain boxes with a texture: give walls what a real, old, used building has, flat on the wall and within its outline (small arched windows with shutters or grilles, plank doors with worn thresholds, brick relieving arches, beam ends under the eaves, a downpipe stain, a patched corner). Nothing is built out from a wall onto the ground: no gallery on posts, no porch, no outside stair, no lean-to, unless the blockout has it.
+
+Style: an expressive hand-painted game background in gouache and oil, as image 2. Gritty and lived-in, not clean and not new: plaster stained and fallen off in patches so that brick shows, mismatched repairs, roofs with slipped, broken and replaced tiles and moss, damp and green at the foot of walls, worn thresholds, algae on the quay wall. Muted colours as in image 2: warm ochre and rose plaster, terracotta roofs, grey-violet stone, olive mud.
+
+Light: there is no sun and no direction of light at all. Flat, even, shadowless ambient daylight, like a colour chart of the place. Nothing casts a shadow: no dark shape lies on the paving beside or behind a building, a tree, a fountain, a cart, a stall or a jar, and none under a balcony, an awning or the eaves of a roof. The paving has the same brightness right up to the foot of every wall and around every object. The only darkening allowed is a hair-thin contact line where an object touches the ground. Every wall has the same brightness whichever way it faces. No lamp is lit and no fire burns. The game adds all shadows itself later, so any painted shadow is a fault.
+
+No people, no animals, no smoke, no text, no signature, no border. The painting fills the whole frame.

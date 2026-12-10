@@ -1,5 +1,7 @@
 # Things that move in the picture
 
+> Older pipeline (first harbour in Godot, stopped 2026-12-06). The current method takes depth and walk area from a box model and paints loops as flipbooks: see `painted-scene-pipeline` and `painted-loops-and-weather`. Read this file only when working on `game/locations/harbour`.
+
 A tree in the wind, washing, a banner, a fountain and the harbour's water are clips from a
 video model, shown frame by frame in place of the painting. The user accepted the tree, the
 banner and the water. Never move, warp or displace painted pixels to fake motion, also not
